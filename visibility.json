@@ -1,0 +1,62 @@
+{
+  "actors": [
+    "public",
+    "subscriber",
+    "other_subscribers",
+    "creator",
+    "keeper",
+    "authorized_viewer",
+    "zama_kms_threshold",
+    "rpc_and_relayer"
+  ],
+  "facts": [
+    {
+      "fact": "Order quantity q and limit tier L",
+      "visible_to": ["subscriber", "zama_kms_threshold"],
+      "granted_to": ["authorized_viewer"],
+      "how": "FHE encrypted input (euint64, euint8); persistent ACL granted only to Launcher, order owner, and up to 3 explicit viewers via disclose(). Trust boundary (F-09): viewers receive permanent ACL on disclosed handles and should be fully trusted auditors/counterparties."
+    },
+    {
+      "fact": "Required escrow need = q * p_L and actual transferred escrow t",
+      "visible_to": ["subscriber", "zama_kms_threshold"],
+      "granted_to": ["authorized_viewer"],
+      "how": "Computed homomorphically via 5-bit encrypted mux and ERC-7984 confidentialTransferFrom; persistent ACL limited to Launcher, owner, and viewers. Note (F-09): under OZ ERC7984 v0.5.3, any account holding ACL on a token handle can call requestDiscloseEncryptedAmount() to request public decryption on-chain."
+    },
+    {
+      "fact": "Per-tier cumulative demand DL_k (non-clearing tiers) and per-order snapshots",
+      "visible_to": ["zama_kms_threshold"],
+      "granted_to": [],
+      "how": "Encrypted euint64 storage totals with allowThis only; never made publicly decryptable"
+    },
+    {
+      "fact": "Individual fill x_i, delivered cToken amount, payment x_i * p*, cWBNB refund, and shortfall debts",
+      "visible_to": ["subscriber", "zama_kms_threshold"],
+      "granted_to": ["authorized_viewer"],
+      "how": "Computed homomorphically in Orders.deliver(); delivered via ERC-7984 confidentialTransfer; plaintext becomes public when the user unwraps OR if an explicitly authorized viewer invokes ERC7984.requestDiscloseEncryptedAmount() on a shared handle (F-09)"
+    },
+    {
+      "fact": "Batch clearing outcome (ok, k*, volume S, priority demand A_p, clearing-tier cumulative demand A_lvl)",
+      "visible_to": ["public", "subscriber", "other_subscribers", "creator", "keeper", "authorized_viewer", "zama_kms_threshold", "rpc_and_relayer"],
+      "granted_to": [],
+      "how": "Published once at end of Clearing phase 4 via makePubliclyDecryptable and verified on-chain with FHE.checkSignatures; failed batches mask all numeric fields to 0 and reveal only ok=false"
+    },
+    {
+      "fact": "Total raised native BNB R = S * p*, launched token/pool/wrapper addresses, and initial V2 pool reserves (S, R)",
+      "visible_to": ["public", "subscriber", "other_subscribers", "creator", "keeper", "authorized_viewer", "zama_kms_threshold", "rpc_and_relayer"],
+      "granted_to": [],
+      "how": "Public on-chain during two-step cWBNB unwrap and atomic Flap Portal launchTaxTokenV2"
+    },
+    {
+      "fact": "Bidder wallet address, submission timestamp, order count, per-order BNB keeper fee, disclose() viewer address, and wrap/unwrap amounts",
+      "visible_to": ["public", "subscriber", "other_subscribers", "creator", "keeper", "authorized_viewer", "zama_kms_threshold", "rpc_and_relayer"],
+      "granted_to": [],
+      "how": "Standard public EVM transaction metadata and ERC-20 wrap/unwrap events; wrapping cWBNB inside the sale window leaks a wallet's budget ceiling"
+    },
+    {
+      "fact": "Client IP address and RPC/relayer request metadata",
+      "visible_to": ["rpc_and_relayer"],
+      "granted_to": [],
+      "how": "Observed at network transport layer by RPC provider and Zama relayer; out of scope for on-chain FHE"
+    }
+  ]
+}

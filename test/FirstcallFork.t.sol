@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.27;
+
+import {TestFhevm} from "@fhevm/forge/TestFhevm.sol";
+import {EncryptedInput, LibEncryptedInput} from "@fhevm/forge/LibEncryptedInput.sol";
+import {Plaintexts} from "@fhevm/forge/LibPlaintexts.sol";
+import {euint64} from "encrypted-types/EncryptedTypes.sol";
+import {console2} from "forge-std/console2.sol";
+import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
+import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
+import {ERC7984} from "@openzeppelin/confidential-contracts/token/ERC7984/ERC7984.sol";
+import {FirstcallLauncher} from "../contracts/FirstcallLauncher.sol";
+import {FirstcallLauncherFactory} from "../contracts/FirstcallLauncherFactory.sol";
+import {FirstcallConfig} from "../contracts/FirstcallFlapLib.sol";
+import {ConfidentialWBNB} from "../contracts/wrappers/ConfidentialWBNB.sol";
+import {FirstcallWrapperDeployer} from "../contracts/wrappers/FirstcallWrapperDeployer.sol";
+import {FirstcallTokenWrapper} from "../contracts/wrappers/FirstcallTokenWrapper.sol";
+import {IPortal} from "../contracts/flap/IPortal.sol";
+import {State, Result} from "../contracts/core/Clearing.sol";
+import {Receipt as OrderReceipt} from "../contracts/core/Orders.sol";
+
+interface IFlapTokenView {
+    function mainPool() external view returns (address);
+    function buyTaxRate() external view returns (uint16);
+    function sellTaxRate() external view returns (uint16);
+    function taxExpirationTime() external view returns (uint256);
+    function quoteToken() external view returns (address);
+    function totalSupply() external view returns (uint256);
+    function balanceOf(address) external view returns (uint256);
+}
+
+interface IV2PairView {
+    function getReserves() external view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast);
+    function token0() external view returns (address);
+    function token1() external view returns (address);
+    function totalSupply() external view returns (uint256);
+    function balanceOf(address) external view returns (uint256);
+}
+
+interface IACLv {
+    function persistAllowed(bytes32 handle, address account) external view returns (bool);
+}
+
+/// @notice End-to-end fork tests against the real Flap Pool Launch Portal (v1.3.0) and Zama FHEVM on BSC Testnet (chain 97).
+/// @dev Requires env `BNB_SMART_CHAIN_TESTNET_RPC_URL` (optional `FORK_BLOCK`, default 149161339). Zero real tBNB spent.
+contract FirstcallForkTest is TestFhevm {
+    using LibEncryptedInput for EncryptedInput;
+
+    address internal constant PORTAL_97 = 0x000042108465206185A077Edc3F3fd2b49060000;
+    address internal constant GUARDIAN_97 = 0x00004d58290854c5E9880F4b5B1993c6Ad8b0000;
+    address internal constant WBNB_97 = 0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd;
+    address internal constant TOKEN_IMPL_97 = 0x7777c57ff7dc441c1715b2e36fa581c48B782222;
+    address internal constant DEAD = 0x000000000000000000000000000000000000dEaD;
+
+    uint256 internal constant FEE = 1e14;
+    uint256 internal constant QUOTE_RATE = 1e12;
+
+    bool internal forked;
+    uint256 internal saltCounter;
+    address internal creator = address(uint160(0xF00D0001));
+
+    ConfidentialWBNB internal cWbnb;
+    FirstcallWrapperDeployer internal deployer;
+    FirstcallLauncher internal impl;
+    FirstcallLauncherFactory internal factory;
+
+    function setUp() public override {
+        super.setUp();
+        if (bytes(vm.envOr("BNB_SMART_CHAIN_TESTNET_RPC_URL", string(""))).length == 0) return;
+        fhevm.createSelectFork(getFhevmChain("bnb_smart_chain_testnet"), vm.envOr("FORK_BLOCK", uint256(149193331)));
+        forked = true;
+
+        cWbnb = new ConfidentialWBNB(IERC20(WBNB_97));
+        deployer = new FirstcallWrapperDeployer();
+        impl = new FirstcallLauncher();
+        factory = new FirstcallLauncherFactory(
+            PORTAL_97, GUARDIAN_97, WBNB_97, address(cWbnb), address(deployer), address(impl)
+        );
+        vm.deal(creator, 50 ether);
+    }
+
+    function _user(uint256 i) internal pure returns (address) {
+        return address(uint160(0xCAFE0000 + i));
+    }
+
+    function _mine7777Salt(bytes32 seed) internal returns (bytes32 salt) {
+        uint256 start = ++saltCounter << 128;
+        for (uint256 i = start;; ++i) {
+            assembly ("memory-safe") {
+                mstore(0x00, seed)
+                mstore(0x20, i)
+                salt := keccak256(0x00, 0x40)
+            }
+            address predicted = Clones.predictDeterministicAddress(TOKEN_IMPL_97, salt, PORTAL_97);
+            if (uint16(uint160(predicted)) == 0x7777) return salt;
+        }
+    }
+
+    function _cfg() internal pure returns (FirstcallConfig memory) {
+        return FirstcallConfig({
+            name: "Firstcall Fork",
+            symbol: "FCFK",
+            meta: "bafkreig4y5nwb4izyilbbmiydumvkld446d4k7j4ohg3x3q2lfel3fo4yq",
+            supplyLots: 50_000,
+            tokensPerLot: 10_000, // U = 1_000_000_000 tokens (18 dec), S = 500_000_000 tokens
+            basePriceRaw: 50, // floor = 2.5 BNB
+            stepBps: 500, // 5% per tier, K=32
+            window: 120,
+            deadline: 600,
+            buyTaxRate: 300,
+            sellTaxRate: 500,
+            marketingBps: 5000
+        });
+    }
+
+    function _createViaRealPortal(FirstcallConfig memory c) internal returns (FirstcallLauncher l) {
+        uint256 creationFee = factory.quoteCreationFee();
+        assertEq(creationFee, IPortal(PORTAL_97).SALT_LOCK_FEE() + 0.005 ether);
+        vm.prank(creator);
+        address addr = IPortal(PORTAL_97).newLauncher{value: creationFee}(address(factory), abi.encode(c));
+        l = FirstcallLauncher(payable(addr));
+        assertEq(IPortal(PORTAL_97).getLauncher(addr).launcherFactory, address(factory));
+    }
+
+    function _fundAndBuy(FirstcallLauncher l, address u, uint256 bnbWrap, uint64 q, uint8 L)
+        internal
+        returns (uint256 id)
+    {
+        vm.deal(u, bnbWrap + 1 ether);
+        vm.startPrank(u);
+        cWbnb.wrapNative{value: bnbWrap}(u);
+        cWbnb.setOperator(address(l), uint48(block.timestamp + 2 days));
+        vm.stopPrank();
+
+        EncryptedInput memory e = encryptValues(tvUint64(q), tvUint8(L), address(l), u);
+        (,,, bytes32 ladder,,) = l.info(1);
+        vm.prank(u);
+        id = l.submitBuy{value: FEE}(
+            ladder, type(uint64).max, e.externalEuint64At(0), e.externalEuint8At(1), e.inputProof()
+        );
+    }
+
+    function _bal(address confToken, address u) internal returns (uint64) {
+        euint64 h = ERC7984(confToken).confidentialBalanceOf(u);
+        if (euint64.unwrap(h) == bytes32(0)) return 0;
+        return plaintextOf(h);
+    }
+
+    function test_fork_endToEndRealFlapPortalAndPoolPriceParity() public {
+        vm.skip(!forked);
+        assertEq(block.chainid, 97);
+
+        FirstcallConfig memory c = _cfg();
+        FirstcallLauncher l = _createViaRealPortal(c);
+
+        string memory desc = l.description();
+        assertGt(bytes(desc).length, 100);
+        assertLe(bytes(desc).length, 4096);
+
+        (uint64 pStar, uint256 expectedRaiseWei) = _submitClearAndUnwrapFork(l);
+
+        // Mine real 0x7777 vanity salt for FlapDirectTaxToken and execute atomically on real Portal
+        bytes32 salt = _mine7777Salt("firstcall-fork-e2e");
+        vm.prank(_user(77));
+        l.execute(salt);
+        assertEq(l.batchState(), uint256(State.SETTLED));
+
+        _verifyRealPortalAndPoolFork(l, c, pStar, expectedRaiseWei);
+        _verifyClaimsAndUnwrapFork(l, c, pStar);
+    }
+
+    function _submitClearAndUnwrapFork(FirstcallLauncher l)
+        private
+        returns (uint64 pStar, uint256 expectedRaiseWei)
+    {
+        uint64[5] memory qs = [uint64(15_000), 20_000, 20_000, 10_000, 15_000];
+        uint8[5] memory ls = [uint8(12), 8, 5, 5, 1];
+        for (uint256 i; i < 5; i++) {
+            _fundAndBuy(l, _user(i), 8 ether, qs[i], ls[i]);
+        }
+
+        // Verify persistent FHE ACL on escrow handle
+        OrderReceipt memory r0 = l.receipt(0);
+        address acl = fhevm.protocol().acl;
+        assertTrue(IACLv(acl).persistAllowed(euint64.unwrap(r0.escrow), address(l)), "persistAllowed(escrow, launcher)");
+
+        (, uint64 closeAt,,,,) = l.info(1);
+        vm.warp(closeAt + 1);
+        for (uint256 s; s < 6; s++) {
+            l.clearStep(1);
+        }
+        (Plaintexts memory p, bytes memory clearProof) = decryptPublicWithSignatures(l.handles(1));
+        l.settle(1, p.abiEncoded(), clearProof);
+
+        Result memory res = l.result(1);
+        assertTrue(res.ok);
+        assertEq(res.k, 5);
+        assertEq(res.volume, 50_000);
+
+        pStar = l.prices(1)[5];
+        expectedRaiseWei = uint256(50_000) * uint256(pStar) * QUOTE_RATE;
+        console2.log("Fork clearing tier k* =", res.k);
+        console2.log("Fork clearing price p* (raw/lot) =", pStar);
+        console2.log("Fork total raised R (wei) =", expectedRaiseWei);
+
+        l.requestUnwrap();
+        bytes32[] memory uHandles = new bytes32[](1);
+        uHandles[0] = l.requestId();
+        (, bytes memory uProof) = decryptPublicWithSignatures(uHandles);
+        l.finalizeUnwrap(uProof);
+        assertEq(l.batchState(), uint256(State.UNWRAPPED));
+    }
+
+    function _verifyRealPortalAndPoolFork(
+        FirstcallLauncher l,
+        FirstcallConfig memory c,
+        uint64 pStar,
+        uint256 expectedRaiseWei
+    ) private view {
+        address token = l.launchedToken();
+        address pool = l.launchedPool();
+        address wrapper = l.wrappedToken();
+        assertEq(uint16(uint160(token)), 0x7777, "token address must end with 0x7777");
+        assertTrue(pool != address(0) && wrapper != address(0));
+
+        {
+            (uint256 allocTotal, uint256 allocPoolTok, uint256 allocPoolQuote) =
+                IPortal(PORTAL_97).getLaunchAllocation(token);
+            assertEq(allocTotal, 1_000_000_000 ether);
+            assertEq(allocPoolTok, 500_000_000 ether);
+            assertEq(allocPoolQuote, expectedRaiseWei);
+        }
+
+        {
+            IV2PairView pair = IV2PairView(pool);
+            (uint112 res0, uint112 res1,) = pair.getReserves();
+            uint256 poolTokRes = pair.token0() == token ? uint256(res0) : uint256(res1);
+            uint256 poolWbnbRes = pair.token0() == token ? uint256(res1) : uint256(res0);
+            assertEq(poolTokRes, 500_000_000 ether, "pool token reserve == S");
+            assertEq(poolWbnbRes, expectedRaiseWei, "pool WBNB reserve == R = S * p*");
+            assertEq(poolWbnbRes / c.supplyLots, uint256(pStar) * QUOTE_RATE, "initial pool price == clearing price p*");
+
+            uint256 lpTotal = pair.totalSupply();
+            assertEq(pair.balanceOf(DEAD), lpTotal - 1000, "all LP burned to DEAD");
+            assertEq(pair.balanceOf(address(l)), 0, "launcher holds 0 LP");
+            assertEq(pair.balanceOf(creator), 0, "creator holds 0 LP");
+            console2.log("FORK E2E OK: poolWbnbRes =", poolWbnbRes);
+            console2.log("FORK E2E OK: poolTokRes =", poolTokRes);
+        }
+
+        uint64 expectedW = uint64(uint256(c.supplyLots) * uint256(c.tokensPerLot) * 1e6);
+        assertEq(l.receivedTokenWei(), 500_000_000 ether, "initializeDistribution received exact 50% supply");
+        assertEq(l.wrappedBase(), expectedW, "wrapper received exact 50% supply without tax");
+        assertEq(IFlapTokenView(token).buyTaxRate(), 300);
+        assertEq(IFlapTokenView(token).sellTaxRate(), 500);
+        assertEq(IFlapTokenView(token).quoteToken(), WBNB_97);
+
+        console2.log("FORK E2E OK: token =", token);
+        console2.log("FORK E2E OK: pool =", pool);
+        console2.log("FORK E2E OK: wrapper =", wrapper);
+    }
+
+    function _verifyClaimsAndUnwrapFork(FirstcallLauncher l, FirstcallConfig memory c, uint64 pStar) private {
+        address token = l.launchedToken();
+        address wrapper = l.wrappedToken();
+        uint64 wrapRaw = uint64(8 ether / QUOTE_RATE);
+        uint64 expectedW = uint64(uint256(c.supplyLots) * uint256(c.tokensPerLot) * 1e6);
+
+        uint256[] memory b1 = new uint256[](2);
+        b1[0] = 0;
+        b1[1] = 1;
+        l.claim(b1);
+        uint256[] memory b2 = new uint256[](2);
+        b2[0] = 2;
+        b2[1] = 3;
+        l.claim(b2);
+        uint256[] memory b3 = new uint256[](1);
+        b3[0] = 4;
+        l.claim(b3);
+
+        uint64[5] memory expLots = [uint64(15_000), 20_000, 10_000, 5_000, 0];
+        uint64 unitScale = uint64(uint256(c.tokensPerLot) * 1e6);
+        uint64 sumTok;
+        for (uint256 i; i < 5; i++) {
+            uint64 gotTok = _bal(wrapper, _user(i));
+            uint64 gotQuote = _bal(address(cWbnb), _user(i));
+            assertEq(gotTok, expLots[i] * unitScale);
+            assertEq(gotQuote, wrapRaw - expLots[i] * pStar);
+            sumTok += gotTok;
+        }
+        assertEq(sumTok, expectedW);
+        assertEq(_bal(wrapper, address(l)), 0);
+        assertEq(_bal(address(cWbnb), address(l)), 0);
+
+        uint64 u0Raw = expLots[0] * unitScale;
+        vm.startPrank(_user(0));
+        euint64 u0BalH = ERC7984(wrapper).confidentialBalanceOf(_user(0));
+        bytes32 tokUnwrapReq = FirstcallTokenWrapper(wrapper).unwrap(_user(0), _user(0), u0BalH);
+        vm.stopPrank();
+        bytes32[] memory tHs = new bytes32[](1);
+        tHs[0] = tokUnwrapReq;
+        (, bytes memory tProof) = decryptPublicWithSignatures(tHs);
+        FirstcallTokenWrapper(wrapper).finalizeUnwrap(tokUnwrapReq, u0Raw, tProof);
+        assertEq(IFlapTokenView(token).balanceOf(_user(0)), uint256(u0Raw) * QUOTE_RATE);
+    }
+
+    function test_fork_saltFrontrunAndTimeoutRewrapRefund() public {
+        vm.skip(!forked);
+        assertEq(block.chainid, 97);
+
+        FirstcallConfig memory c = _cfg();
+        FirstcallLauncher l = _createViaRealPortal(c);
+
+        uint256 wrapWei = 5 ether;
+        uint64 wrapRaw = uint64(wrapWei / QUOTE_RATE);
+        for (uint256 i; i < 3; i++) {
+            _fundAndBuy(l, _user(20 + i), wrapWei, 20_000, 3);
+        }
+
+        (, uint64 closeAt,,,,) = l.info(1);
+        vm.warp(closeAt + 1);
+        for (uint256 s; s < 6; s++) {
+            l.clearStep(1);
+        }
+        (Plaintexts memory p, bytes memory clearProof) = decryptPublicWithSignatures(l.handles(1));
+        l.settle(1, p.abiEncoded(), clearProof);
+
+        l.requestUnwrap();
+        bytes32[] memory uHandles = new bytes32[](1);
+        uHandles[0] = l.requestId();
+        (, bytes memory uProof) = decryptPublicWithSignatures(uHandles);
+        l.finalizeUnwrap(uProof);
+
+        // Front-runner locks vanity salt on real Portal before Launcher
+        bytes32 stolenSalt = _mine7777Salt("firstcall-fork-frontrun");
+        address frontrunner = _user(99);
+        vm.deal(frontrunner, 1 ether);
+        vm.prank(frontrunner);
+        IPortal(PORTAL_97).lockSalt{value: IPortal(PORTAL_97).SALT_LOCK_FEE()}(stolenSalt, 0);
+
+        // Launcher execute reverts atomically on SaltAlreadyLockedByAnotherUser
+        vm.expectRevert();
+        l.execute(stolenSalt);
+        assertEq(l.batchState(), uint256(State.UNWRAPPED));
+
+        // After deadline expires, abort rewraps native BNB -> real WBNB -> cWBNB and refunds 100%
+        vm.warp(uint256(closeAt) + c.deadline + 1);
+        l.abort(1);
+        assertEq(l.batchState(), uint256(State.REFUNDING));
+
+        for (uint256 i; i < 3; i++) {
+            l.claimRefund(i);
+            assertEq(_bal(address(cWbnb), _user(20 + i)), wrapRaw);
+        }
+        assertEq(_bal(address(cWbnb), address(l)), 0);
+        console2.log("FORK REWRAP OK: 100% cWBNB restored and refunded after real Portal salt front-run + timeout");
+    }
+}

@@ -1,0 +1,90 @@
+import visibilityRaw from "@repo/visibility.json";
+import evidenceRaw from "@repo/evidence.json";
+import widgetManifestRaw from "@repo/widget/manifest.json";
+import widgetI18nRaw from "@repo/widget/i18n.json";
+import liveDeploymentRaw from "@repo/deployments/bsc-testnet-97.json";
+
+export interface VisibilityFact {
+  fact: string;
+  visible_to: string[];
+  granted_to: string[];
+  how: string;
+}
+
+export interface VisibilityMatrix {
+  actors: string[];
+  facts: VisibilityFact[];
+}
+
+export interface EvidenceEntry {
+  kind: string;
+  chain: string;
+  ref: string;
+  what: string;
+  at: string;
+}
+
+export interface WidgetReadDescriptor {
+  functionName: string;
+  returns: string;
+}
+
+export interface WidgetManifest {
+  schemaVersion: number;
+  kind: string;
+  entry: string;
+  configContract: string;
+  surfaces: string[];
+  identity: {
+    chainId: number;
+    factoryAddress: string;
+  };
+  reads: Record<string, WidgetReadDescriptor>;
+}
+
+export interface DeployedContractRecord {
+  name: string;
+  source: string;
+  address: string;
+  txHash: string;
+  blockNumber: number;
+  gasUsed: number;
+  runtimeBytes: number;
+  sourcifyStatus: string;
+  sourcifyJobId: string;
+}
+
+export interface LiveDeploymentManifest {
+  network: string;
+  chainId: number;
+  deployedAt: string;
+  deployer: string;
+  script: string;
+  gasPriceWei: string;
+  totalGasUsed: number;
+  externalDependencies: {
+    hub: string;
+    guardian: string;
+    wbnb: string;
+  };
+  contracts: DeployedContractRecord[];
+  liveSanityChecks: {
+    factorySpecVersion: string;
+    quoteCreationFeeWei: string;
+    ladderLevels: number;
+    executionBondWei: string;
+    launcherCount: number;
+    cWbnbName: string;
+    cWbnbSymbol: string;
+    cWbnbRate: string;
+  };
+}
+
+export type WidgetLocale = "en" | "zh" | "ko";
+export type WidgetMessagesByLocale = Record<WidgetLocale, Record<string, string>>;
+
+export const VISIBILITY_DATA: VisibilityMatrix = visibilityRaw as VisibilityMatrix;
+export const EVIDENCE_DATA: EvidenceEntry[] = evidenceRaw as EvidenceEntry[];
+export const WIDGET_MANIFEST: WidgetManifest = widgetManifestRaw as WidgetManifest;
+export const WIDGET_I18N: WidgetMessagesByLocale = widgetI18nRaw as WidgetMessagesByLocale;
+export const LIVE_DEPLOYMENT: LiveDeploymentManifest = liveDeploymentRaw as LiveDeploymentManifest;

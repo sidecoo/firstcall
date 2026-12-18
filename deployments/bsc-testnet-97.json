@@ -1,0 +1,103 @@
+{
+  "network": "bsc-testnet",
+  "chainId": 97,
+  "deployedAt": "2026-12-18T16:20:00Z",
+  "deployer": "0x34C6CAB59c8b40889bfCef4D9Fe741e9c9FD6c36",
+  "script": "script/DeployFirstcall.s.sol",
+  "gasPriceWei": "100000000",
+  "totalGasUsed": 18616902,
+  "externalDependencies": {
+    "hub": "0x000042108465206185A077Edc3F3fd2b49060000",
+    "guardian": "0x00004d58290854c5E9880F4b5B1993c6Ad8b0000",
+    "wbnb": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd"
+  },
+  "contracts": [
+    {
+      "name": "FirstcallLauncherFactory",
+      "source": "contracts/FirstcallLauncherFactory.sol",
+      "address": "0x0b615a3844EddC41c62E7a091f47fbc435c54fA9",
+      "txHash": "0xc9c6d093b2597d2f168b8f7571aff3cad1d0a5d1f2189dcaf98f993005879e7e",
+      "blockNumber": 149224436,
+      "gasUsed": 2055771,
+      "runtimeBytes": 9211,
+      "sourcifyStatus": "exact_match",
+      "sourcifyJobId": "d0269751-68a6-42fe-a01f-290bea20d00f"
+    },
+    {
+      "name": "FirstcallLauncher",
+      "source": "contracts/FirstcallLauncher.sol",
+      "address": "0x7F1c8D6165A92329409be94Ff7C2746B2C06BCFE",
+      "txHash": "0xa062dd87e6b17397b84c93ebc29da632118461f90aaaf87f8a9951172963efa8",
+      "blockNumber": 149224429,
+      "gasUsed": 5289457,
+      "runtimeBytes": 24114,
+      "sourcifyStatus": "match",
+      "sourcifyJobId": "1c29f4ab-961a-40ee-8064-974294a4dad7"
+    },
+    {
+      "name": "FirstcallWrapperDeployer",
+      "source": "contracts/wrappers/FirstcallWrapperDeployer.sol",
+      "address": "0x719d3397D6feea180C50C2d4B2Faa6D26C786d35",
+      "txHash": "0xe50f8552442eec5a780f822fb539df4a12ca9a052fd542d1c57fce8599b49e0d",
+      "blockNumber": 149224422,
+      "gasUsed": 2990747,
+      "runtimeBytes": 13600,
+      "sourcifyStatus": "exact_match",
+      "sourcifyJobId": "aefd6715-029c-4612-8029-9b0156397b1b"
+    },
+    {
+      "name": "ConfidentialWBNB",
+      "source": "contracts/wrappers/ConfidentialWBNB.sol",
+      "address": "0x2f9840B697081a3996D340544Bcbd9d55EEce0D3",
+      "txHash": "0x67935aca6e681fdb7e88b2635b742e153d01a74c9fe50e7d4e7162977caa5ce2",
+      "blockNumber": 149224414,
+      "gasUsed": 2645100,
+      "runtimeBytes": 11271,
+      "sourcifyStatus": "exact_match",
+      "sourcifyJobId": "e8265fe9-1b84-495e-a4d3-6e1bfde9a618"
+    },
+    {
+      "name": "FirstcallFlapLib",
+      "source": "contracts/FirstcallFlapLib.sol",
+      "address": "0x11CbA8d998C63fc094de6DAee83bE5436c1226e0",
+      "txHash": "0x777cc606b441542c9774f6c13d7966264916cb6247d39fdd5617a9a143c99e9d",
+      "blockNumber": 149224409,
+      "gasUsed": 2004479,
+      "runtimeBytes": 9006,
+      "sourcifyStatus": "exact_match",
+      "sourcifyJobId": "581b2871-d34d-4169-abc7-bab4a7bff7fc"
+    },
+    {
+      "name": "Orders",
+      "source": "contracts/core/Orders.sol",
+      "address": "0x854FcbEe8996D2DAE3Ed8b5D8bc23d586bC35181",
+      "txHash": "0xf8145b9ce5632d61ee67fc9c2315a66cedaf4fdcfa9dfb06a7e2a32318301c8b",
+      "blockNumber": 149224401,
+      "gasUsed": 1989744,
+      "runtimeBytes": 8937,
+      "sourcifyStatus": "exact_match",
+      "sourcifyJobId": "765b5304-fa23-41c1-9c2c-aa89a2891c5a"
+    },
+    {
+      "name": "Clearing",
+      "source": "contracts/core/Clearing.sol",
+      "address": "0x3d6C10B297Feb5248f15f02fdd3D680b5166E27a",
+      "txHash": "0x6e0ea870e3eeb484cf1a61a43a884a3795d7404ca2bf7e4e80260df18f3a055e",
+      "blockNumber": 149224394,
+      "gasUsed": 1641604,
+      "runtimeBytes": 7331,
+      "sourcifyStatus": "exact_match",
+      "sourcifyJobId": "814b5479-03de-48e1-a174-01a5eda94fc5"
+    }
+  ],
+  "liveSanityChecks": {
+    "factorySpecVersion": "lf-v1",
+    "quoteCreationFeeWei": "10000000000000000",
+    "ladderLevels": 32,
+    "executionBondWei": "5000000000000000",
+    "launcherCount": 0,
+    "cWbnbName": "Confidential WBNB",
+    "cWbnbSymbol": "cWBNB",
+    "cWbnbRate": "1000000000000"
+  }
+}

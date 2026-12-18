@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 2,
+  "kind": "launcher-ui",
+  "entry": "Component.tsx",
+  "configContract": "launcher-detail/v1",
+  "surfaces": ["launcher-ui"],
+  "identity": {
+    "chainId": 97,
+    "factoryAddress": "0x0b615a3844EddC41c62E7a091f47fbc435c54fA9"
+  },
+  "reads": {
+    "batchState": {
+      "functionName": "batchState",
+      "returns": "uint256"
+    },
+    "orderCount": {
+      "functionName": "orderCount",
+      "returns": "uint256"
+    },
+    "closeAt": {
+      "functionName": "closeAt",
+      "returns": "uint256"
+    },
+    "clearingPriceWei": {
+      "functionName": "clearingPriceWei",
+      "returns": "uint256"
+    },
+    "raisedWei": {
+      "functionName": "raisedWei",
+      "returns": "uint256"
+    },
+    "launchedToken": {
+      "functionName": "launchedToken",
+      "returns": "address"
+    },
+    "launchedPool": {
+      "functionName": "launchedPool",
+      "returns": "address"
+    },
+    "wrappedToken": {
+      "functionName": "wrappedToken",
+      "returns": "address"
+    }
+  }
+}

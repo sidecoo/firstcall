@@ -1,0 +1,93 @@
+[
+  {
+    "kind": "test",
+    "chain": "local-fhevm",
+    "ref": "test/FirstcallUnit.t.sol",
+    "what": "15/15 unit, state-machine, immutability, floor-recheck, salt front-run rewrap, fake initializeDistribution, reentrancy, batch-cap-6, unfunded-escrow, proportional-scaling, and Gate-4 red-team F-03/F-06/F-11a regression tests passed",
+    "at": "2026-12-18T13:14:05Z"
+  },
+  {
+    "kind": "test",
+    "chain": "local-fhevm",
+    "ref": "test/FirstcallDifferential.t.sol",
+    "what": "256/256 randomized 32-tier differential fuzz runs (covering both exact W % S == 0 and transfer-tax W % S != 0 scaling, plus unfunded orders) matched plaintext brute-force oracle with 0 counterexamples",
+    "at": "2026-12-18T12:06:12Z"
+  },
+  {
+    "kind": "test",
+    "chain": "bsc-testnet-fork",
+    "ref": "test/FirstcallFork.t.sol",
+    "what": "2/2 end-to-end fork tests passed against real Flap Pool Launch Portal v1.3.0 (0x000042108465206185A077Edc3F3fd2b49060000), WBNB, Pancake V2, and Zama FHEVM at BSC Testnet block 149193331: launched 0x16f1Dd413FeF8Ea512A982a9A5900B594B8B7777 at k*=5 (p*=60 raw/lot, R=3.0 BNB, pool reserve 500M token / 3.0 BNB -> exact pool price == p*, LP burned to 0x...dEaD, 0 wrap tax W==5e14, 5/5 confidential claims + real ERC-20 unwrap, plus salt front-run timeout rewrap refund)",
+    "at": "2026-12-18T12:38:15Z"
+  },
+  {
+    "kind": "benchmark",
+    "chain": "local-fhevm",
+    "ref": "docs/HCU.md",
+    "what": "All 23 metered K=32 operations satisfy <=15M HCU and <=4M depth (submitBuy 12.71M, clearStep max 14.71M, rationed claim x2 14.84M, full claim x6 14.97M, scaled W%S!=0 prepare+claim 4.87M/6.19M depth <=2.45M)",
+    "at": "2026-12-18T12:06:12Z"
+  },
+  {
+    "kind": "audit",
+    "chain": "local-fhevm",
+    "ref": "script/mutation.log",
+    "what": "6/6 targeted mutations killed (off-by-one k*, wrong rationed denominator, refund-from-need escrow drain, missing EXECUTING guard, full-claim batch cap >6, disabled live Portal floor recheck) with byte-for-byte source restore",
+    "at": "2026-12-18T12:45:32Z"
+  },
+  {
+    "kind": "audit",
+    "chain": "local-fhevm",
+    "ref": "docs/STATIC-ANALYSIS.md",
+    "what": "Slither 0.11.6 analyzed 66 contracts (102 detectors, 94 findings); all 2 High and 66 Medium findings audited and disposed with zero unresolved issues; all 5 deployable contracts pass EIP-170 (<=24,576 B)",
+    "at": "2026-12-18T12:39:43Z"
+  },
+  {
+    "kind": "audit",
+    "chain": "local-fhevm",
+    "ref": "docs/REDTEAM-REPORT.md",
+    "what": "Independent blind red-team audit (0 Critical, 0 High, 4 Medium, 6 Low) and Gate-4 remediation completed: fixed F-03 min-supply bound, F-06 ABORTING/REFUNDING getters, F-07 formatUtc guard, F-05 PENDING LIVE DEPLOYMENT status, F-08 ERC-1363 wrap guard, F-11a repeat abort guard, and documented F-01/F-02/F-04/F-09/F-10 boundaries; 19/19 Foundry & 16/16 Web tests green, FirstcallLauncher 24,114 B <= 24,576 B",
+    "at": "2026-12-18T13:14:05Z"
+  },
+  {
+    "kind": "route",
+    "chain": "bsc-testnet-fork",
+    "ref": "script/DeployFirstcall.s.sol",
+    "what": "Dry-run deployment script verified on BSC Testnet fork block 149192996 without broadcast (24.7M gas, ~0.00247 tBNB at 0.1 gwei, factorySpecVersion='lf-v1', live quoteCreationFee=0.01 BNB)",
+    "at": "2026-12-18T12:26:08Z"
+  },
+  {
+    "kind": "proof",
+    "chain": "bsc",
+    "ref": "docs/BSC-SNIPER-DATA.md",
+    "what": "Empirical BSC Mainnet 72h measurement (blocks 139,445,529-140,021,132, 27,622 Flap launches): 9.3% external block-0 sniping, 19.7% within 3 blocks, 87.7% creator block-0 self-buy, +60.1 BNB realized profit by 979 first-block wallets",
+    "at": "2026-12-18T06:57:55Z"
+  },
+  {
+    "kind": "ui",
+    "chain": "local-web",
+    "ref": "apps/web/",
+    "what": "Static Launch Auction Desk console built with Vite + React 19 + TypeScript strict (0 errors, zero external CDNs, Cloudflare Pages COOP/COEP/CSP _headers); 16/16 Vitest tests passed covering K=32 clearing parity, 50% split table, live Flap widget EN/ZH/KO preview, PENDING LIVE DEPLOYMENT guard, formatUtc crash protection, visibility.json & evidence.json parity, and ZIP/header compliance",
+    "at": "2026-12-18T13:14:55Z"
+  },
+  {
+    "kind": "package",
+    "chain": "flap-workbench",
+    "ref": "widget/firstcall-launcher-detail-v1.zip",
+    "what": "Flap launcher-detail/v1 Workbench ZIP verified with --strict-production (4,855 B, 3 flat root entries: Component.tsx, i18n.json, manifest.json; 8 zero-arg getters; 27 symmetric EN/ZH/KO keys; byte-for-byte CRC32 verified; BOUND LIVE FACTORY 0x0b615a3844EddC41c62E7a091f47fbc435c54fA9 on Chain 97)",
+    "at": "2026-12-18T16:21:30Z"
+  },
+  {
+    "kind": "deploy",
+    "chain": "bsc-testnet",
+    "ref": "deployments/bsc-testnet-97.json",
+    "what": "Live BSC Testnet (Chain 97) broadcast of script/DeployFirstcall.s.sol (blocks 149224394-149224436, 18,616,902 total gas / 0.00186 tBNB at 0.1 gwei): FirstcallLauncherFactory 0x0b615a3844EddC41c62E7a091f47fbc435c54fA9 (tx 0xc9c6d093...9e7e), FirstcallLauncher impl 0x7F1c8D6165A92329409be94Ff7C2746B2C06BCFE (tx 0xa062dd87...3efa8), FirstcallWrapperDeployer 0x719d3397D6feea180C50C2d4B2Faa6D26C786d35 (tx 0xe50f8552...49e0d), ConfidentialWBNB 0x2f9840B697081a3996D340544Bcbd9d55EEce0D3 (tx 0x67935aca...a5ce2), FirstcallFlapLib 0x11CbA8d998C63fc094de6DAee83bE5436c1226e0, Orders 0x854FcbEe8996D2DAE3Ed8b5D8bc23d586bC35181, Clearing 0x3d6C10B297Feb5248f15f02fdd3D680b5166E27a; live cast call verified factorySpecVersion='lf-v1', quoteCreationFee=0.01 BNB, cWBNB rate=1e12",
+    "at": "2026-12-18T16:20:00Z"
+  },
+  {
+    "kind": "verify",
+    "chain": "bsc-testnet",
+    "ref": "contracts/FirstcallLauncherFactory.sol",
+    "what": "7/7 live BSC Testnet (Chain 97) contracts verified on Sourcify via forge verify-contract: exact_match on FirstcallLauncherFactory, FirstcallWrapperDeployer, ConfidentialWBNB, FirstcallFlapLib, Orders, and Clearing; match on library-linked FirstcallLauncher implementation",
+    "at": "2026-12-18T16:22:30Z"
+  }
+]

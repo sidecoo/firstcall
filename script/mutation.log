@@ -1,0 +1,8 @@
+Baseline | Suite result: ok. 13 passed; 0 failed; 0 skipped; finished in 995.67ms (6.45s CPU time)
+KILLED | off-by-one clearing tier k* | [FAIL: KMSInvalidSigner(0x9f41f6f27aC94Ab7Bc6B72109432625aA227C1DA)] test_fullClaimBatchCap6AndRationedCap2() (gas: 83880665) | [FAIL: next call did not revert as expected] test_proportionalScalingWithTransferTaxOnWrap() (gas: 46361802) | [FAIL: assertion failed: 7 != 6] test_successFullLifecycleAndInitialPoolPriceParity() (gas: 50516931) | [FAIL: assertion failed: 500000000000000 != 0] test_unfundedOrderInSettledBatchCannotDrainEscrow() (gas: 50449534)
+KILLED | wrong rationed denominator (level instead of level-priority) | [FAIL: assertion failed: 288089403416 != 338933095832] test_proportionalScalingWithTransferTaxOnWrap() (gas: 53111973) | [FAIL: assertion failed: 46150000000000 != 100000000000000] test_successFullLifecycleAndInitialPoolPriceParity() (gas: 60074371)
+KILLED | refund from need instead of actual escrow | [FAIL: assertion failed: 116000 != 0] test_unfundedOrderInSettledBatchCannotDrainEscrow() (gas: 46525880)
+KILLED | bypass EXECUTING guard on initializeDistribution | [FAIL: Error != expected error: ERC20InsufficientAllowance(0x62818Ea567f8051454663d9969f8271F28CB2Ae7, 0, 100000000000000000000 [1e20]) != NotExecuting()] test_fakeInitializeDistributionRejected() (gas: 1662976)
+KILLED | relax full-claim batch cap above 6 (15M HCU bound) | [FAIL: next call did not revert as expected] test_fullClaimBatchCap6AndRationedCap2() (gas: 93808690)
+KILLED | disable live Portal liquidity floor recheck | [FAIL: assertion failed: 5 != 8] test_floorRecheckFailureAndGuardianRestriction() (gas: 37732875)
+All 6 mutants KILLED and all source files restored byte-for-byte.

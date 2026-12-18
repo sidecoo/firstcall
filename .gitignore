@@ -1,0 +1,11 @@
+node_modules/
+apps/web/dist/
+out/
+cache/
+broadcast/
+.env
+.env.*
+*.key
+.secrets/
+coverage/
+lcov.info
