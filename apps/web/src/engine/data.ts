@@ -50,6 +50,7 @@ export interface DeployedContractRecord {
   blockNumber: number;
   gasUsed: number;
   runtimeBytes: number;
+  compilerNote?: string;
   sourcifyStatus: string;
   sourcifyJobId: string;
 }

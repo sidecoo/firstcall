@@ -76,6 +76,7 @@
       "blockNumber": 149224422,
       "gasUsed": 2990747,
       "runtimeBytes": 13600,
+      "compilerNote": "Reused verified v1 deployment (optimizer_runs=200)",
       "sourcifyStatus": "exact_match",
       "sourcifyJobId": "aefd6715-029c-4612-8029-9b0156397b1b"
     },
@@ -87,6 +88,7 @@
       "blockNumber": 149224414,
       "gasUsed": 2645100,
       "runtimeBytes": 11271,
+      "compilerNote": "Reused verified v1 deployment (optimizer_runs=200)",
       "sourcifyStatus": "exact_match",
       "sourcifyJobId": "e8265fe9-1b84-495e-a4d3-6e1bfde9a618"
     },
@@ -163,6 +165,10 @@
       "submitBuy_1": "0x88753fb490c95c2fa43ae14e21f55971ebe8fcfa0450131f1003675ed4198030",
       "submitBuy_2": "0xa6ce8a82f019b6af74a8d9a8a0478d44d431db47bbdde624383f7936d1df5e8c",
       "clearStep_0": "0xf8787e7852115066392c474a453dd635d93079b349dc6737e73024095e8d3661",
+      "clearStep_1": "0x6d7299ff2b55d1be9e7423f46029aacc052590b6f22d25b9a614d931aed78656",
+      "clearStep_2": "0x36dd7c64d4e85f4905aa9a1aad8fedb671517300ff73e36e75e218de857bde45",
+      "clearStep_3": "0x80e5b7fad159fce26726f27fc1fbd31c43ffbb38c986fcde02f8393ac4276ea2",
+      "clearStep_4": "0x8a8711b6ad9a8dca8c4d8447ed2e2945dbe9b712fd05a189f8f8664e0cc3150c",
       "clearStep_5": "0x34397737c04c1aeac156fb87ee4e685bb4150bb2e0d97cd5866c73835b17406c",
       "settle": "0xff65b58fd658e3008e23582327c3ea1e31b5264fc67d85247cbb126d1b4c989f",
       "requestUnwrap": "0xfea3cb4accb82a7197de6b699962668d91202f62e235fbd46e5911805e260f29",
@@ -172,7 +178,9 @@
       "claim_2": "0xdf3dde0bd84ec4bffa9a2963250ec3d4133c78320c0c17c84b7b488a0dce13a7",
       "confidentialTransferToFreshB": "0x9510caad25213d82fcdefbc510841668469dbab526aa830a35eb25a122dd8734",
       "withdrawCredits": "0xc437a288dd04eedd3a48c624752f807fb6ca425475dcbfa1a43e24ff720f87f2",
-      "createOpenDemoLauncher": "0x93bccd58c5c5dffe26cc9d1f71b68df73afa949d98fa4a777eca9082c4692df8"
+      "createOpenDemoLauncher": "0x93bccd58c5c5dffe26cc9d1f71b68df73afa949d98fa4a777eca9082c4692df8",
+      "openDemoTeamSeedBid_0": "0xc4555bf05cb8823c317d3f3869066c2a83124431bc3c082d8dbe122e52478c5f",
+      "openDemoTeamSeedBid_1": "0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5"
     }
   }
 }

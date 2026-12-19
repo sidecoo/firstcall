@@ -41,7 +41,8 @@ export function LiveTestnetDesk() {
   const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
   const defaultOpenLauncher = (liveRun?.openDemoLauncher ?? ZERO_ADDRESS) as Address;
   const settledLauncher = (liveRun?.settledLauncher ?? ZERO_ADDRESS) as Address;
-  const cUsdAddress = (LIVE_DEPLOYMENT.contracts.find((c) => c.name === "ConfidentialUSD")?.address ??
+  const cUsdAddress = (LIVE_DEPLOYMENT.contracts.find((c) => c.name.includes("cUSD"))?.address ??
+    liveRun?.quoteWrapper ??
     ZERO_ADDRESS) as Address;
 
   const [wallet, setWallet] = useState<WalletSession | null>(null);
@@ -466,6 +467,44 @@ export function LiveTestnetDesk() {
               </div>
             </div>
 
+            <div
+              className="callout callout-emerald"
+              style={{
+                marginTop: "12px",
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <strong>Indexed on Official Flap Testnet Frontend (abc.flap.sh):</strong>{" "}
+                Both our settled USD launch (<code className="mono">FCLV</code>) and 40-day open demo launcher are
+                live-indexed directly by Flap&apos;s official testnet app.
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                <a
+                  href={`https://abc.flap.sh/launcher/${liveRun.settledLauncher}?chain=bnb-testnet`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-active"
+                  style={{ textDecoration: "none" }}
+                >
+                  Open Settled Launch on Flap ↗
+                </a>
+                <a
+                  href={`https://abc.flap.sh/launcher/${liveRun.openDemoLauncher}?chain=bnb-testnet`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn"
+                  style={{ textDecoration: "none" }}
+                >
+                  Open 40-Day Demo on Flap ↗
+                </a>
+              </div>
+            </div>
+
             <div className="table-wrapper" style={{ marginTop: "12px" }}>
               <table className="data-table">
                 <thead>
@@ -657,6 +696,9 @@ export function LiveTestnetDesk() {
               <span className="kpi-value">{snapshot.stateName}</span>
               <span className="kpi-foot">
                 Quote: {quoteSymbol} · Orders: {snapshot.orderCount}
+                {snapshot.launcherAddress.toLowerCase() === defaultOpenLauncher.toLowerCase()
+                  ? " (includes team-seeded testnet bids)"
+                  : ""}
               </span>
             </div>
             <div className="kpi-tile">

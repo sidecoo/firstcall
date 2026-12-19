@@ -179,32 +179,34 @@ export const DEPTH_LIMIT = 4_000_000;
 export const DEPTH_CHAIN_CEILING = 5_000_000;
 
 /**
- * Exact 23-row HCU, critical-path depth, and local gas table from docs/HCU.md.
+ * Exact 25-row HCU, critical-path depth, and gas table from docs/HCU.md (v2).
  */
 export const HCU_MEASUREMENTS: HcuRow[] = [
-  { operation: "newLauncher (K=32, clone + FHE init)", hcu: 1_024, depth: 32, localGas: 2_487_652, status: "PASS" },
-  { operation: "submitBuy first (K=32, 5-bit mux + 32 totals)", hcu: 12_712_216, depth: 1_665_000, localGas: 6_349_896, status: "PASS" },
-  { operation: "submitBuy subsequent (K=32)", hcu: 12_712_152, depth: 1_665_000, localGas: 6_433_433, status: "PASS" },
-  { operation: "disclose (3rd viewer)", hcu: 0, depth: 0, localGas: 256_228, status: "PASS" },
-  { operation: "clearStep phase 0 (32 flags + count tree)", hcu: 7_593_056, depth: 592_032, localGas: 3_872_396, status: "PASS" },
-  { operation: "clearStep phase 1 (32 edges + a/b trees)", hcu: 14_339_096, depth: 890_002, localGas: 4_334_080, status: "PASS" },
-  { operation: "clearStep phase 2 (choose k*, volume, ok)", hcu: 755_064, depth: 429_000, localGas: 586_305, status: "PASS" },
-  { operation: "clearStep phase 3a (levels 0..15 select)", hcu: 14_065_032, depth: 758_000, localGas: 3_302_844, status: "PASS" },
-  { operation: "clearStep phase 3b (levels 16..31 select)", hcu: 14_713_032, depth: 920_000, localGas: 3_320_467, status: "PASS" },
-  { operation: "clearStep phase 4 (publish 5 handles)", hcu: 220_064, depth: 110_000, localGas: 602_799, status: "PASS" },
-  { operation: "settle (KMS signature verification, 5 handles)", hcu: 0, depth: 0, localGas: 307_698, status: "PASS" },
-  { operation: "requestUnwrap (cWBNB burn + decrypt request)", hcu: 586_064, depth: 369_032, localGas: 529_574, status: "PASS" },
-  { operation: "finalizeUnwrap (cWBNB -> WBNB -> BNB)", hcu: 0, depth: 0, localGas: 348_231, status: "PASS" },
-  { operation: "execute (atomic lockSalt + launchTaxTokenV2 + wrap)", hcu: 217_128, depth: 217_032, localGas: 3_870_767, status: "PASS" },
-  { operation: "claim rationed x1 (W % S == 0, 3 viewers)", hcu: 7_419_256, depth: 3_465_096, localGas: 2_300_719, status: "PASS" },
-  { operation: "claim rationed x2 (W % S == 0, 3 viewers)", hcu: 14_838_512, depth: 3_682_064, localGas: 4_481_438, status: "PASS" },
-  { operation: "claim full x1 (W % S == 0)", hcu: 2_495_128, depth: 1_003_000, localGas: 1_471_272, status: "PASS" },
-  { operation: "claim full x6 (W % S == 0, max batch)", hcu: 14_970_768, depth: 2_088_000, localGas: 8_199_972, status: "PASS" },
-  { operation: "prepareClaim (W % S != 0 scaled path)", hcu: 4_869_160, depth: 2_407_064, localGas: 526_936, status: "PASS" },
-  { operation: "claim scaled x1 (W % S != 0 floor difference)", hcu: 6_189_224, depth: 2_452_064, localGas: 1_585_535, status: "PASS" },
-  { operation: "claimShortfall (retry debt)", hcu: 1_496_064, depth: 369_000, localGas: 1_334_222, status: "PASS" },
-  { operation: "abort + rewrap (UNWRAPPED -> cWBNB -> REFUNDING)", hcu: 586_064, depth: 531_032, localGas: 525_372, status: "PASS" },
-  { operation: "claimRefund x1", hcu: 748_064, depth: 369_000, localGas: 788_884, status: "PASS" },
+  { operation: "newLauncher (K=32, clone + FHE init)", hcu: 1_024, depth: 32, localGas: 2_496_773, status: "PASS" },
+  { operation: "lockSaltEarly (v2 creator vanity salt pre-lock)", hcu: 0, depth: 0, localGas: 121_043, status: "PASS" },
+  { operation: "submitBuy first (K=32, 5-bit mux + 32 totals)", hcu: 12_712_216, depth: 1_665_000, localGas: 6_352_478, status: "PASS" },
+  { operation: "submitBuy subsequent (K=32)", hcu: 12_712_152, depth: 1_665_000, localGas: 6_436_018, status: "PASS" },
+  { operation: "disclose (3rd viewer)", hcu: 0, depth: 0, localGas: 256_646, status: "PASS" },
+  { operation: "clearStep phase 0 (32 flags + count tree)", hcu: 7_593_056, depth: 592_032, localGas: 3_868_651, status: "PASS" },
+  { operation: "clearStep phase 1 (32 edges + a/b trees)", hcu: 14_339_096, depth: 890_002, localGas: 4_329_095, status: "PASS" },
+  { operation: "clearStep phase 2 (choose k*, volume, ok)", hcu: 755_064, depth: 429_000, localGas: 586_271, status: "PASS" },
+  { operation: "clearStep phase 3a (levels 0..15 select)", hcu: 14_065_032, depth: 758_000, localGas: 3_299_138, status: "PASS" },
+  { operation: "clearStep phase 3b (levels 16..31 select)", hcu: 14_713_032, depth: 920_000, localGas: 3_316_617, status: "PASS" },
+  { operation: "clearStep phase 4 (publish 5 handles)", hcu: 220_064, depth: 110_000, localGas: 602_924, status: "PASS" },
+  { operation: "settle (KMS signature verification, 5 handles)", hcu: 0, depth: 0, localGas: 308_192, status: "PASS" },
+  { operation: "requestUnwrap (cWBNB / cUSD burn + decrypt request)", hcu: 586_064, depth: 369_032, localGas: 533_389, status: "PASS" },
+  { operation: "finalizeUnwrap (BNB: cWBNB -> WBNB -> BNB)", hcu: 0, depth: 0, localGas: 353_447, status: "PASS" },
+  { operation: "finalizeUnwrap (v2 USD: cUSD -> Flap Testnet USD)", hcu: 0, depth: 0, localGas: 445_481, status: "PASS" },
+  { operation: "execute (atomic lockSalt + launchTaxTokenV2 + wrap)", hcu: 217_128, depth: 217_032, localGas: 3_670_511, status: "PASS" },
+  { operation: "claim rationed x1 (W % S == 0, 3 viewers)", hcu: 7_419_256, depth: 3_465_096, localGas: 2_302_607, status: "PASS" },
+  { operation: "claim rationed x2 (W % S == 0, 3 viewers)", hcu: 14_838_512, depth: 3_682_064, localGas: 4_484_915, status: "PASS" },
+  { operation: "claim full x1 (W % S == 0)", hcu: 2_495_128, depth: 1_003_000, localGas: 1_472_362, status: "PASS" },
+  { operation: "claim full x6 (W % S == 0, max batch)", hcu: 14_970_768, depth: 2_088_000, localGas: 8_205_047, status: "PASS" },
+  { operation: "prepareClaim (W % S != 0 scaled path)", hcu: 4_869_160, depth: 2_407_064, localGas: 527_406, status: "PASS" },
+  { operation: "claim scaled x1 (W % S != 0 floor difference)", hcu: 6_189_224, depth: 2_452_064, localGas: 1_586_631, status: "PASS" },
+  { operation: "claimShortfall (retry debt)", hcu: 1_496_064, depth: 369_000, localGas: 1_336_084, status: "PASS" },
+  { operation: "abort + rewrap (UNWRAPPED -> cWBNB/cUSD -> REFUNDING)", hcu: 586_064, depth: 531_032, localGas: 529_973, status: "PASS" },
+  { operation: "claimRefund x1", hcu: 748_064, depth: 369_000, localGas: 789_863, status: "PASS" },
 ];
 
 export interface ContractSizeRow {
@@ -232,13 +234,13 @@ export interface SlitherDispositionRow {
 
 export const SLITHER_SUMMARY = {
   version: "Slither 0.11.6",
-  compiler: "Solidity 0.8.27 (Cancun, optimizer=200)",
-  contractsAnalyzed: 66,
+  compiler: "Solidity 0.8.27 (Cancun, optimizer_runs=20, production via_ir=true)",
+  contractsAnalyzed: 68,
   detectors: 102,
-  totalFindings: 94,
+  totalFindings: 96,
   highCount: 2,
-  mediumCount: 66,
-  lowCount: 14,
+  mediumCount: 67,
+  lowCount: 15,
   infoCount: 12,
   unaddressedHighMedium: 0,
   rows: [
@@ -273,9 +275,9 @@ export const SLITHER_SUMMARY = {
     {
       severity: "Medium",
       detector: "uninitialized-local",
-      count: 10,
-      status: "Verified zero-initialized structs/arrays",
-      rationale: "All local arrays, structs, and counters are fully written before reduction or intentionally zeroed (CreatorBuyParams = 0).",
+      count: 11,
+      status: "Verified zero-initialized structs/arrays/locals",
+      rationale: "All local arrays, structs, and counters are fully written before reduction or intentionally zeroed (CreatorBuyParams = 0; _execute.lockFee = 0 when lockedSalt != 0).",
     },
     {
       severity: "Medium",

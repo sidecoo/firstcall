@@ -122,8 +122,8 @@ export function EvidenceLedger() {
         <div className="outcome-grid">
           <div className="metric-box">
             <div className="metric-box-label">Offline + Fork Suites</div>
-            <div className="metric-box-value">21/21 + 3/3 PASS</div>
-            <div className="metric-box-sub">17 Unit · 3 HCU · 1 Diff + 3 Portal Fork E2E (BNB &amp; USD)</div>
+            <div className="metric-box-value">22/22 + 3/3 PASS</div>
+            <div className="metric-box-sub">18 Unit · 3 HCU · 1 Diff + 3 Portal Fork E2E (BNB &amp; USD)</div>
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Differential Fuzzing</div>
@@ -132,13 +132,13 @@ export function EvidenceLedger() {
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Mutation Testing</div>
-            <div className="metric-box-value">7 / 7 KILLED</div>
-            <div className="metric-box-sub">Clearing, escrow, guard, floor &amp; early-salt mutants</div>
+            <div className="metric-box-value">9 / 9 KILLED</div>
+            <div className="metric-box-sub">Clearing, escrow, guard, floor, salt &amp; USD-path mutants</div>
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Slither Static Audit</div>
             <div className="metric-box-value">0 Unaddressed H/M</div>
-            <div className="metric-box-sub">66 contracts · 102 detectors · 94 disposed</div>
+            <div className="metric-box-sub">68 contracts · 102 detectors · 96 disposed</div>
           </div>
         </div>
 

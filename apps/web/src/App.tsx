@@ -125,8 +125,8 @@ export function App() {
           </div>
           <div className="kpi-tile">
             <span className="kpi-label">Verification Suite</span>
-            <span className="kpi-value">21+3 Tests · 256 Fuzz</span>
-            <span className="kpi-foot">7/7 mutants killed · 23/23 HCU &lt;= 15M</span>
+            <span className="kpi-value">22+3 Tests · 256 Fuzz</span>
+            <span className="kpi-foot">9/9 mutants killed · 25/25 HCU &lt;= 15M</span>
           </div>
           <div className="kpi-tile">
             <span className="kpi-label">72h BSC Mainnet Context</span>

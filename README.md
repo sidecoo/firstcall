@@ -17,7 +17,7 @@ Firstcall v2 executed a **complete, live, end-to-end Zama FHE token launch** on 
 
 | Live On-Chain Milestone (Chain 97) | Verified Value / Explorer Link |
 | --- | --- |
-| Settled USD Launcher Clone | [`0xc0Df8A16E33711C6443CD0557224C721eb821E9E`](https://testnet.bscscan.com/address/0xc0Df8A16E33711C6443CD0557224C721eb821E9E) ([`newLauncher` tx](https://testnet.bscscan.com/tx/0xa649bc94708e43891b80644c3f085147c1caaab4e7d5bdc8c41aff8655fb5ef0)) |
+| Settled USD Launcher Clone | [`0xc0Df8A16E33711C6443CD0557224C721eb821E9E`](https://testnet.bscscan.com/address/0xc0Df8A16E33711C6443CD0557224C721eb821E9E) ([`newLauncher` tx](https://testnet.bscscan.com/tx/0xa649bc94708e43891b80644c3f085147c1caaab4e7d5bdc8c41aff8655fb5ef0) · [Official Flap Page](https://abc.flap.sh/launcher/0xc0Df8A16E33711C6443CD0557224C721eb821E9E?chain=bnb-testnet)) |
 | Early Vanity Salt Lock (`F-04`) | [`lockSaltEarly` tx](https://testnet.bscscan.com/tx/0x32eb9495b45b1a191a8dded26c39bc91ae29d0baa5d5247a374bb9367a569fab) |
 | 3 Real Zama FHE Encrypted Bids | [`bid #0`](https://testnet.bscscan.com/tx/0xca5e6a36f7f22363a053f7958b76f64f92d751249b09dc697bf362ddac458f16) · [`bid #1`](https://testnet.bscscan.com/tx/0x88753fb490c95c2fa43ae14e21f55971ebe8fcfa0450131f1003675ed4198030) · [`bid #2`](https://testnet.bscscan.com/tx/0xa6ce8a82f019b6af74a8d9a8a0478d44d431db47bbdde624383f7936d1df5e8c) |
 | Real Zama KMS Settlement & Unwrap | [`settle` tx](https://testnet.bscscan.com/tx/0xff65b58fd658e3008e23582327c3ea1e31b5264fc67d85247cbb126d1b4c989f) · [`finalizeUnwrap` tx](https://testnet.bscscan.com/tx/0x2ddaefa48a7c07ddd65d5e9a753000dcd969520f55c01c121647f63aaf8bd151) |
@@ -26,7 +26,7 @@ Firstcall v2 executed a **complete, live, end-to-end Zama FHE token launch** on 
 | Real PancakeSwap V2 USD Pool | [`0x28a488AB859BaAF18C18bD38A2677F247782C0B6`](https://testnet.bscscan.com/address/0x28a488AB859BaAF18C18bD38A2677F247782C0B6) (`300,000,000 FCLV` / `3,477.819 USD`, **`0 wei` spread**, `100%` LP burned to `0x...dEaD`) |
 | Per-Launch `ERC-7984` Token Wrapper | [`0x460675D05a1eCCeC06eA45f9f2bC6Da30B7ddCDc`](https://testnet.bscscan.com/address/0x460675D05a1eCCeC06eA45f9f2bC6Da30B7ddCDc) |
 | Permissionless Claims + Post-Claim `confidentialTransfer` | [`claim(0,1)`](https://testnet.bscscan.com/tx/0xa7043f27857cc92f0235e2a8841c847587ad0f89b31d1e867f45086c8dd9c221) · [`claim(2)`](https://testnet.bscscan.com/tx/0xdf3dde0bd84ec4bffa9a2963250ec3d4133c78320c0c17c84b7b488a0dce13a7) · [`confidentialTransfer -> Fresh B`](https://testnet.bscscan.com/tx/0x9510caad25213d82fcdefbc510841668469dbab526aa830a35eb25a122dd8734) |
-| **Live 40-Day `OPEN` Demo Launcher (Interactive Bidding)** | [`0xA2Bb9bf629D193B272c3Df1e759278Da402A6749`](https://testnet.bscscan.com/address/0xA2Bb9bf629D193B272c3Df1e759278Da402A6749) (open until `2027-01-28`, testable directly in `apps/web` Live Chain-97 Desk with free Testnet USD) |
+| **Live 40-Day `OPEN` Demo Launcher (Interactive Bidding)** | [`0xA2Bb9bf629D193B272c3Df1e759278Da402A6749`](https://testnet.bscscan.com/address/0xA2Bb9bf629D193B272c3Df1e759278Da402A6749) ([Official Flap Page](https://abc.flap.sh/launcher/0xA2Bb9bf629D193B272c3Df1e759278Da402A6749?chain=bnb-testnet), open until `2027-01-28`, pre-populated with 2 team-seeded FHE bids [`#0`](https://testnet.bscscan.com/tx/0xc4555bf05cb8823c317d3f3869066c2a83124431bc3c082d8dbe122e52478c5f) / [`#1`](https://testnet.bscscan.com/tx/0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5), testable in `apps/web` Live Chain-97 Desk with free Testnet USD) |
 
 ---
 
@@ -91,8 +91,8 @@ Deployed live on **BSC Testnet (Chain 97)** via `FOUNDRY_PROFILE=production` (`v
 | `FirstcallTokenWrapper (cUSD)` | [`0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7`](https://testnet.bscscan.com/address/0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7) | 9,251 B | `exact_match` | OZ `ERC7984ERC20Wrapper` over Flap Testnet USD (`rate = 10^12`, 6 decimals) |
 | `FirstcallLauncherFactory (BNB)` | [`0x431c32855261689a68be7175218C11Ee9D226408`](https://testnet.bscscan.com/address/0x431c32855261689a68be7175218C11Ee9D226408) | 8,179 B | `exact_match` | Flap `LauncherFactoryBase` (`lf-v1`) bound to native BNB / `cWBNB` |
 | `FirstcallLauncher (BNB impl)` | [`0x13715179765D4bf4AbB4Fd65E9F0007869Ed3F8C`](https://testnet.bscscan.com/address/0x13715179765D4bf4AbB4Fd65E9F0007869Ed3F8C) | **21,624 B** | `match` | Immutable native-BNB Launcher (`2,952 B` EIP-170 margin), `lockSaltEarly`, `IStrategy` callback, 8 widget getters |
-| `FirstcallWrapperDeployer` | [`0x719d3397D6feea180C50C2d4B2Faa6D26C786d35`](https://testnet.bscscan.com/address/0x719d3397D6feea180C50C2d4B2Faa6D26C786d35) | 13,600 B | `exact_match` | Dedicated per-launch `FirstcallTokenWrapper` deployer |
-| `ConfidentialWBNB` | [`0x2f9840B697081a3996D340544Bcbd9d55EEce0D3`](https://testnet.bscscan.com/address/0x2f9840B697081a3996D340544Bcbd9d55EEce0D3) | 11,271 B | `exact_match` | OZ `ERC7984ERC20Wrapper` over canonical WBNB (`rate = 10^12`) with `wrapNative()` |
+| `FirstcallWrapperDeployer` | [`0x719d3397D6feea180C50C2d4B2Faa6D26C786d35`](https://testnet.bscscan.com/address/0x719d3397D6feea180C50C2d4B2Faa6D26C786d35) | 13,600 B | `exact_match` | Dedicated per-launch `FirstcallTokenWrapper` deployer (reused verified v1 deployment built at `runs=200`; `12,192 B` under v2 production profile) |
+| `ConfidentialWBNB` | [`0x2f9840B697081a3996D340544Bcbd9d55EEce0D3`](https://testnet.bscscan.com/address/0x2f9840B697081a3996D340544Bcbd9d55EEce0D3) | 11,271 B | `exact_match` | OZ `ERC7984ERC20Wrapper` over canonical WBNB (`rate = 10^12`) with `wrapNative()` (reused verified v1 deployment built at `runs=200`; `9,712 B` under v2 production profile) |
 | `FirstcallFlapLib` (lib) | [`0xF934806FD70001ffB04a0fF3FDbAd79a8f642833`](https://testnet.bscscan.com/address/0xF934806FD70001ffB04a0fF3FDbAd79a8f642833) | 8,781 B | `exact_match` | Linked library: Flap `description()` JSON, live floor recheck, dual-quote unwrap/rewrap, `launchTaxTokenV2` builder |
 | `Orders` (lib) | [`0x708040Ec694793bB49BB3DE34D13DBF91cE263AA`](https://testnet.bscscan.com/address/0x708040Ec694793bB49BB3DE34D13DBF91cE263AA) | 9,347 B | `exact_match` | Linked library: Callbook v0.3 K=32 encrypted order intake, snapshot, claims, and shortfall settlement |
 | `Clearing` (lib) | [`0x4E99b09D0BC2703571833fc98E364e47a9BccF7F`](https://testnet.bscscan.com/address/0x4E99b09D0BC2703571833fc98E364e47a9BccF7F) | 6,626 B | `exact_match` | Linked library: 6-step K=32 homomorphic clearing price discovery (`<= 14.71M` HCU per step) |
@@ -102,7 +102,7 @@ Deployed live on **BSC Testnet (Chain 97)** via `FOUNDRY_PROFILE=production` (`v
 ## Architecture
 
 ```
-Flap Default Form (/create/launcher?chain=bnb-testnet&factory=...)
+Direct Portal Call (`Portal.newLauncher` via `script/live-usd-launch.mjs` or Web Console; Flap `/create/launcher` UI registration pending Workbench submission)
    │
    ▼  Portal.newLauncher{value: SALT_LOCK_FEE + 0.005 BNB}(factory, abi.encode(FirstcallConfig))
 FirstcallLauncherFactory ("lf-v1", immutable Launchers — dedicated BNB or ERC-20 USD quote factory)
@@ -138,7 +138,7 @@ Aligned cell-for-cell with [`visibility.json`](visibility.json) and [`THREAT-MOD
 1. **Early Vanity Salt Pre-Lock (`F-04` Mitigated in v2):** Creators can lock their `0x7777` vanity salt via `lockSaltEarly(salt)` immediately after creation (using the pre-funded `saltFeeReserve` before `execute`). If left unlocked until `execute(salt)`, keepers should use a private RPC or set `deadline >= 1800s`; repeated griefing can only cause a 100% refund and never steal funds.
 2. **Zero-Capital Orderbook Slot Exhaustion (`F-01`):** Filling all `MAX_ORDERS = 1,024` slots with unfunded (`0 cWBNB`/`0 cUSD`) orders costs ~`0.66 BNB` gas at `0.1 gwei` (`0.1024 BNB` keeper `FEE` is recoverable if the attacker acts as keeper). Zero escrow theft is possible (`r.q = 0`, `<3` funded bids cancel cleanly and refund 100%).
 3. **Authorized Viewer Trust Boundary (`F-09`):** `disclose(orderId, viewer)` grants permanent `FHE.allow` on order handles. Under OpenZeppelin `ERC7984` v0.5.3, any account holding ACL on a token handle can call `requestDiscloseEncryptedAmount()` to request public on-chain decryption. Disclose only to trusted auditors or counterparties.
-4. **Factory Multiplier Timing (`F-02`) & Default Form Encoding (`F-10`):** Creation-time `_checkFloor` runs before `Portal.newLauncher` records `records[launcher]`, so custom `launcherFactoryMultiplier` values take effect in `_canLaunch` during `requestUnwrap()` and `execute()` (safely rewrapping and refunding on mismatch).
+4. **Factory Multiplier Timing (`F-02`) & Flap Default Form UI Registration (`F-10`):** Creation-time `_checkFloor` runs before `Portal.newLauncher` records `records[launcher]`, so custom `launcherFactoryMultiplier` values take effect in `_canLaunch` during `requestUnwrap()` and `execute()` (safely rewrapping and refunding on mismatch). Flap's testnet preview page `abc.flap.sh/launcher/<addr>?chain=bnb-testnet` already indexes and renders Firstcall launchers, while `abc.flap.sh/create/launcher?chain=bnb-testnet&factory=...` currently requires Workbench UI registration (`This Launcher factory has no registered UI`); creation currently runs via `Portal.newLauncher` directly until Workbench registration is completed.
 5. **Pre-Window Wrapping & Pending Unwrap Dependency:** Wrapping quote tokens during `State.OPEN` reveals a wallet's budget ceiling (pre-wrap round amounts before open). While in `UNWRAP_REQUESTED`, `finalizeUnwrap` depends on Zama KMS decryption availability before rewrap/refund can complete.
 6. **Testnet Quote Disclosure:** The live Chain-97 official Portal launch proof (`0xc0Df...1E9E` -> token `0x8807...7777`) uses Flap's official publicly mintable Testnet USD quote (`0x190C...0157`) rather than real capital at risk; native BNB launch parity is verified in `test/FirstcallFork.t.sol`.
 
@@ -149,20 +149,20 @@ Aligned cell-for-cell with [`visibility.json`](visibility.json) and [`THREAT-MOD
 ### 1. Live BSC Testnet (Chain 97) Official Flap Portal FHE Launch (`script/live-usd-launch.mjs`)
 - **Settled Launcher:** `0xc0Df8A16E33711C6443CD0557224C721eb821E9E` (`lockSaltEarly` -> 3 real Zama FHE `submitBuy` txs -> 6x `clearStep` -> real Zama KMS `settle` & `finalizeUnwrap` -> `execute(0x0)` calling real `Portal.launchTaxTokenV2`).
 - **Outcome:** Launched `0x8807C62935c2C4B854da9B77Eb1208488e177777` (`FCLV`), real PancakeSwap V2 pool `0x28a488AB859BaAF18C18bD38A2677F247782C0B6` (`300M FCLV` / `3,477.819 USD`, `k* = 5`, `p* = 1.159273 USD/lot`, **`0 wei` opening spread**, `100%` LP burned to `0x...dEaD`), wrapper `0x460675D05a1eCCeC06eA45f9f2bC6Da30B7ddCDc`, permissionless claims + buyer 0 `confidentialTransfer` to fresh wallet B.
-- **Open Interactive Demo Launcher:** `0xA2Bb9bf629D193B272c3Df1e759278Da402A6749` (`OPEN` for 40 days until `2027-01-28`, connected to `apps/web` Live Chain-97 Desk).
+- **Open Interactive Demo Launcher:** `0xA2Bb9bf629D193B272c3Df1e759278Da402A6749` (`OPEN` for 40 days until `2027-01-28`, pre-populated with 2 team-seeded FHE bids so reviewers can inspect an active encrypted book, connected to `apps/web` Live Chain-97 Desk and indexed on [`abc.flap.sh`](https://abc.flap.sh/launcher/0xA2Bb9bf629D193B272c3Df1e759278Da402A6749?chain=bnb-testnet)).
 
 ### 2. Real BSC Testnet 97 Flap Portal Fork E2E (`test/FirstcallFork.t.sol` — 3/3 PASS)
-Executed against live BSC Testnet block **`149,377,163`** (Portal `0x000042108465206185A077Edc3F3fd2b49060000`, WBNB, official Testnet USD, real Pancake V2 Pairs, real Zama FHEVM + `HCULimit`):
+Verified against live BSC Testnet Flap Portal v1.3.0 (`0x000042108465206185A077Edc3F3fd2b49060000`), WBNB, official Testnet USD, real Pancake V2 Pairs, and real Zama FHEVM + `HCULimit` (tested at block `149,377,163` and independently re-verified on latest `publicnode` blocks `149,405,517+`):
 - **`test_fork_endToEndRealFlapPortalAndPoolPriceParity`**: **PASS** (`k* = 5`, `R = 3.0 BNB`, token `0x16f1...7777`, pool `0xa350...9556`, `0 wei` spread, LP burned, 5/5 claims + ERC-20 unwrap).
 - **`test_fork_endToEndRealFlapPortalUsdQuoteAndEarlySaltLock`**: **PASS** (`k* = 4`, `R = 3,376.524 USD`, `lockSaltEarly` + `execute(0x0)` with 0 native value, token `0xDe94...7777`, pool `0x7b90...8f98`, `0 wei` spread, LP burned).
 - **`test_fork_saltFrontrunAndTimeoutRewrapRefund`**: **PASS** (real Portal salt front-run reverts atomically; post-deadline `abort(1)` rewraps and refunds 100%).
 
 ### 3. Local Unit, Differential, HCU, Mutation, Static Analysis & Web Suite
-- **Foundry Offline Suites (`forge test --no-match-path "test/*Fork*.t.sol"`)**: **21/21 PASS** (`17` Unit + `3` HCU + `1` Differential `256/256` fuzz runs, 0 counterexamples).
-- **HCU & Depth Bounds (`docs/HCU.md`)**: All 23 operations `<= 15M` HCU & `<= 4M` depth (`claim full x6`: **14.97M**, `claim rationed x2`: **14.84M**, `clearStep` max: **14.71M**).
-- **Mutation Testing (`script/mutation.ps1`, `script/mutation.log`)**: **7/7 KILLED** with byte-for-byte source restore.
-- **Slither 0.11.6 (`docs/STATIC-ANALYSIS.md`)** & **Red-Team Audit (`docs/REDTEAM-REPORT.md`)**: 0 Critical, 0 High, all Medium/Low disposed or mitigated (`F-04` fixed in v2).
-- **Web Console & Widget (`apps/web/`, `widget/`)**: **16/16 Vitest tests PASS**, `tsc --noEmit` 0 errors, `vite build` clean (with `/encrypt.worker.js`), strict-production Flap `launcher-detail/v1` Widget ZIP bound to `0xBE2A2bD902788b366250E962497a046158e6199d`.
+- **Foundry Offline Suites (`forge test --no-match-path "test/*Fork*.t.sol"`)**: **22/22 PASS** (`18` Unit — including full 55.9M-gas USD factory end-to-end + rewrap test and separate mismatched-wrapper revert test — + `3` HCU + `1` Differential `256/256` fuzz runs, 0 counterexamples).
+- **HCU & Depth Bounds (`docs/HCU.md`)**: All 25 metered operations `<= 15M` HCU & `<= 4M` depth (`claim full x6`: **14.97M**, `claim rationed x2`: **14.84M**, `clearStep` max: **14.71M**, `lockSaltEarly`: **0 HCU**, USD `finalizeUnwrap`: **0 HCU**).
+- **Mutation Testing (`script/mutation.ps1`, `script/mutation.log`)**: **9/9 KILLED** (including 2 USD-quote Portal approval & zero-native-value mutants) with byte-for-byte source restore.
+- **Slither 0.11.6 (`docs/STATIC-ANALYSIS.md`)** & **Red-Team Audit (`docs/REDTEAM-REPORT.md`)**: 68 contracts, 102 detectors, 96 findings (0 Critical, 0 High unresolved; all High/Medium disposed), `F-04` mitigated in v2 via `lockSaltEarly`.
+- **Web Console & Widget (`apps/web/`, `widget/`)**: **16/16 Vitest tests PASS**, `tsc --noEmit` 0 errors, `vite build` clean (with `/encrypt.worker.js` and Zama S3 CRS CSP allowlist verified in headless Chromium), strict-production Flap `launcher-detail/v1` Widget ZIP (`4,931 B`) bound to `0xBE2A2bD902788b366250E962497a046158e6199d`.
 
 ---
 
@@ -175,13 +175,16 @@ npm install --legacy-peer-deps
 # 2. Build & check production EIP-170 contract sizes (via_ir=true, runs=20 -> 21,624 B)
 FOUNDRY_PROFILE=production forge build --sizes --skip 'test/**' 'script/**'
 
-# 3. Run unit, HCU, and 256-run differential suites (21/21 PASS)
+# 3. Run unit, HCU, and 256-run differential suites (22/22 PASS)
 forge test --no-match-path "test/*Fork*.t.sol" -vv
 
-# 4. Run real BSC Testnet 97 Flap Portal fork E2E tests (3/3 PASS; 0 tBNB spent)
-BNB_SMART_CHAIN_TESTNET_RPC_URL="https://bsc-testnet-rpc.publicnode.com" FORK_BLOCK=149377163 forge test --match-contract FirstcallForkTest -vv
+# 4. Run real BSC Testnet 97 Flap Portal fork E2E tests on latest block (0 tBNB spent; pinning old FORK_BLOCK requires an archive RPC)
+# On free public RPCs, running individual fork tests avoids node pruning timeouts:
+BNB_SMART_CHAIN_TESTNET_RPC_URL="https://bsc-testnet-rpc.publicnode.com" forge test --match-test test_fork_endToEndRealFlapPortalUsdQuoteAndEarlySaltLock -vv
+BNB_SMART_CHAIN_TESTNET_RPC_URL="https://bsc-testnet-rpc.publicnode.com" forge test --match-test test_fork_endToEndRealFlapPortalAndPoolPriceParity -vv
+BNB_SMART_CHAIN_TESTNET_RPC_URL="https://bsc-testnet-rpc.publicnode.com" forge test --match-test test_fork_saltFrontrunAndTimeoutRewrapRefund -vv
 
-# 5. Run 7-mutant mutation suite (Windows PowerShell)
+# 5. Run 9-mutant mutation suite (Windows PowerShell)
 powershell -ExecutionPolicy Bypass -File script/mutation.ps1
 
 # 6. Package & verify Flap launcher-detail/v1 Workbench ZIP, typecheck, test (16/16), and build Web Console
@@ -222,4 +225,4 @@ npm run build
 - [`docs/HCU.md`](docs/HCU.md) — Full 23-row HCU, depth, and gas measurement table
 - [`docs/STATIC-ANALYSIS.md`](docs/STATIC-ANALYSIS.md) — Slither 0.11.6 full disposition report
 - [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md) — Independent blind red-team audit & Gate-4 / v2 remediation report
-- [`script/mutation.log`](script/mutation.log) — 7-mutant kill transcript
+- [`script/mutation.log`](script/mutation.log) — 9-mutant kill transcript

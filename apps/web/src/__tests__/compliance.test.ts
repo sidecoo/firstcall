@@ -35,6 +35,11 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
     expect(content).toContain("frame-ancestors 'none'");
     expect(content).toContain("X-Frame-Options: DENY");
     expect(content).toContain("X-Content-Type-Options: nosniff");
+    expect(content).toContain("https://relayer.testnet.zama.org");
+    expect(content).toContain("https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com");
+
+    const viteConfig = fs.readFileSync(path.join(WEB_ROOT, "vite.config.ts"), "utf8");
+    expect(viteConfig).toContain("https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com");
   });
 
   it("packages widget/firstcall-launcher-detail-v1.zip with exact 3 flat files matching sources", () => {
@@ -100,6 +105,7 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
     ]);
     const allowedWebPrefixes = [
       "https://testnet.bscscan.com",
+      "https://abc.flap.sh",
     ];
 
     for (const file of widgetFiles) {

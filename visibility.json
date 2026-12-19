@@ -29,7 +29,7 @@
       "how": "Encrypted euint64 storage totals with allowThis only; never made publicly decryptable"
     },
     {
-      "fact": "Individual fill x_i, delivered cToken amount, payment x_i * p*, cWBNB refund, and shortfall debts",
+      "fact": "Individual fill x_i, delivered cToken amount, payment x_i * p*, cWBNB / cUSD refund, and shortfall debts",
       "visible_to": ["subscriber", "zama_kms_threshold"],
       "granted_to": ["authorized_viewer"],
       "how": "Computed homomorphically in Orders.deliver(); delivered via ERC-7984 confidentialTransfer; plaintext becomes public when the user unwraps OR if an explicitly authorized viewer invokes ERC7984.requestDiscloseEncryptedAmount() on a shared handle (F-09)"
@@ -41,16 +41,16 @@
       "how": "Published once at end of Clearing phase 4 via makePubliclyDecryptable and verified on-chain with FHE.checkSignatures; failed batches mask all numeric fields to 0 and reveal only ok=false"
     },
     {
-      "fact": "Total raised native BNB R = S * p*, launched token/pool/wrapper addresses, and initial V2 pool reserves (S, R)",
+      "fact": "Total raised quote (BNB / USD) R = S * p*, launched token/pool/wrapper addresses, and initial V2 pool reserves (S, R)",
       "visible_to": ["public", "subscriber", "other_subscribers", "creator", "keeper", "authorized_viewer", "zama_kms_threshold", "rpc_and_relayer"],
       "granted_to": [],
-      "how": "Public on-chain during two-step cWBNB unwrap and atomic Flap Portal launchTaxTokenV2"
+      "how": "Public on-chain during two-step cWBNB / cUSD unwrap and atomic Flap Portal launchTaxTokenV2"
     },
     {
       "fact": "Bidder wallet address, submission timestamp, order count, per-order BNB keeper fee, disclose() viewer address, and wrap/unwrap amounts",
       "visible_to": ["public", "subscriber", "other_subscribers", "creator", "keeper", "authorized_viewer", "zama_kms_threshold", "rpc_and_relayer"],
       "granted_to": [],
-      "how": "Standard public EVM transaction metadata and ERC-20 wrap/unwrap events; wrapping cWBNB inside the sale window leaks a wallet's budget ceiling"
+      "how": "Standard public EVM transaction metadata and ERC-20 wrap/unwrap events; wrapping cWBNB / cUSD inside the sale window leaks a wallet's budget ceiling"
     },
     {
       "fact": "Client IP address and RPC/relayer request metadata",

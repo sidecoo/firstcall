@@ -26,7 +26,9 @@ $mutants = @(
     @('bypass EXECUTING guard on initializeDistribution', 'contracts/FirstcallLauncher.sol', 'if (!_executing || _receivedDistribution) revert NotExecuting();', 'if (_receivedDistribution) revert NotExecuting();'),
     @('relax full-claim batch cap above 6 (15M HCU bound)', 'contracts/core/CallbookBook.sol', 'uint256 public constant MAX_FULL_CLAIM_BATCH = 6;', 'uint256 public constant MAX_FULL_CLAIM_BATCH = 8;'),
     @('disable live Portal liquidity floor recheck', 'contracts/FirstcallLauncher.sol', 'return FirstcallFlapLib.canLaunch(hub, _cfg, quoteUnderlying, lots, price);', 'return true;'),
-    @('bypass creator guard on lockSaltEarly', 'contracts/FirstcallLauncher.sol', 'if (msg.sender != creator) revert Unauthorized();', 'if (msg.sender == address(0)) revert Unauthorized();')
+    @('bypass creator guard on lockSaltEarly', 'contracts/FirstcallLauncher.sol', 'if (msg.sender != creator) revert Unauthorized();', 'if (msg.sender == address(0)) revert Unauthorized();'),
+    @('send native value on ERC-20 quote launchTaxTokenV2', 'contracts/FirstcallFlapLib.sol', '(token, pool) = IPortal(hub).launchTaxTokenV2{value: 0}(p, dist, cb);', '(token, pool) = IPortal(hub).launchTaxTokenV2{value: poolQuoteWei}(p, dist, cb);'),
+    @('omit ERC-20 quote approval before Portal launchTaxTokenV2', 'contracts/FirstcallFlapLib.sol', 'IERC20(quoteUnderlying).forceApprove(hub, poolQuoteWei);', 'IERC20(quoteUnderlying).forceApprove(hub, 0);')
 )
 
 $clean = Invoke-UnitSuite

@@ -696,6 +696,16 @@ contract FirstcallUnitTest is FirstcallBase {
         assertEq(launcher.credits(CREATOR), launcher.BOND(), "sponsor gets bond back, not spent salt fee");
     }
 
+    /// @notice WP-2: factory constructor rejects mismatched quote wrapper underlying (e.g. cWBNB with USD impl).
+    function test_v2_factoryRejectsMismatchedQuoteWrapper() public {
+        MockUsdQuote usd = new MockUsdQuote();
+        FirstcallLauncher usdImpl = new FirstcallLauncher(address(usd));
+        vm.expectRevert(FirstcallLauncherFactory.InvalidQuoteWrapper.selector);
+        new FirstcallLauncherFactory(
+            address(portal), GUARDIAN, address(wbnb), address(cWbnb), address(deployer), address(usdImpl)
+        );
+    }
+
     /// @notice WP-2: dedicated ERC-20 quote factory (immutable quoteUnderlying) end-to-end launch + abort rewrap.
     function test_v2_erc20UsdQuoteFactoryEndToEndAndRewrap() public {
         MockUsdQuote usd = new MockUsdQuote();
@@ -703,12 +713,6 @@ contract FirstcallUnitTest is FirstcallBase {
         portal.setTokenQuoteConfig(address(usd), true, 1e18); // $1.00 / USD
 
         FirstcallLauncher usdImpl = new FirstcallLauncher(address(usd));
-
-        // Mismatched wrapper (passing cWbnb to a USD impl) reverts InvalidQuoteWrapper
-        vm.expectRevert(FirstcallLauncherFactory.InvalidQuoteWrapper.selector);
-        new FirstcallLauncherFactory(
-            address(portal), GUARDIAN, address(wbnb), address(cWbnb), address(deployer), address(usdImpl)
-        );
 
         FirstcallLauncherFactory usdFactory = new FirstcallLauncherFactory(
             address(portal), GUARDIAN, address(wbnb), address(cUsd), address(deployer), address(usdImpl)
@@ -777,6 +781,7 @@ contract FirstcallUnitTest is FirstcallBase {
         usdL.execute(SALT_A);
         assertEq(usdL.batchState(), uint256(State.SETTLED));
         assertEq(usd.balanceOf(address(usdL)), 0);
+        assertEq(usd.allowance(address(usdL), address(portal)), 0, "residual portal allowance cleared");
         assertEq(usd.balanceOf(usdL.launchedPool()), expectedRaiseWei);
         assertEq(MockV2Pool(usdL.launchedPool()).reserveQuote() / c.supplyLots, uint256(pStar) * QUOTE_RATE);
 

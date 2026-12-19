@@ -3,8 +3,8 @@
     "kind": "test",
     "chain": "local-fhevm",
     "ref": "test/FirstcallUnit.t.sol",
-    "what": "17/17 unit, state-machine, immutability, floor-recheck, salt front-run rewrap, fake initializeDistribution, reentrancy, batch-cap-6, unfunded-escrow, proportional-scaling, Gate-4 F-03/F-06/F-11a, v2 lockSaltEarly (F-04), and v2 dual-quote ERC-20 USD factory tests passed",
-    "at": "2026-12-19T11:20:00Z"
+    "what": "18/18 unit, state-machine, immutability, floor-recheck, salt front-run rewrap, fake initializeDistribution, reentrancy, batch-cap-6, unfunded-escrow, proportional-scaling, Gate-4 F-03/F-06/F-11a, v2 lockSaltEarly (F-04), mismatched-wrapper revert, and full v2 dual-quote ERC-20 USD factory end-to-end + rewrap tests passed (55.9M gas executed)",
+    "at": "2026-12-19T15:38:45Z"
   },
   {
     "kind": "test",
@@ -24,22 +24,22 @@
     "kind": "benchmark",
     "chain": "local-fhevm",
     "ref": "docs/HCU.md",
-    "what": "All 23 metered K=32 operations satisfy <=15M HCU and <=4M depth (submitBuy 12.71M, clearStep max 14.71M, rationed claim x2 14.84M, full claim x6 14.97M, scaled W%S!=0 prepare+claim 4.87M/6.19M depth <=2.45M)",
-    "at": "2026-12-19T11:20:00Z"
+    "what": "All 25 metered K=32 operations (including v2 lockSaltEarly 0 HCU and USD finalizeUnwrap 0 HCU) satisfy <=15M HCU and <=4M depth (submitBuy 12.71M, clearStep max 14.71M, rationed claim x2 14.84M, full claim x6 14.97M, scaled W%S!=0 prepare+claim 4.87M/6.19M depth <=2.45M)",
+    "at": "2026-12-19T15:38:45Z"
   },
   {
     "kind": "audit",
     "chain": "local-fhevm",
     "ref": "script/mutation.log",
-    "what": "7/7 targeted mutations killed (off-by-one k*, wrong rationed denominator, refund-from-need escrow drain, missing EXECUTING guard, full-claim batch cap >6, disabled live Portal floor recheck, bypassed creator guard on lockSaltEarly) with byte-for-byte source restore",
-    "at": "2026-12-19T12:02:57Z"
+    "what": "9/9 targeted mutations killed (off-by-one k*, wrong rationed denominator, refund-from-need escrow drain, missing EXECUTING guard, full-claim batch cap >6, disabled live Portal floor recheck, bypassed creator guard on lockSaltEarly, ERC-20 launch native-value regression, omitted ERC-20 Portal approval) with byte-for-byte source restore",
+    "at": "2026-12-19T15:44:00Z"
   },
   {
     "kind": "audit",
     "chain": "local-fhevm",
     "ref": "docs/STATIC-ANALYSIS.md",
-    "what": "Slither 0.11.6 analyzed 66 contracts (102 detectors, 94 findings); all 2 High and 66 Medium findings audited and disposed with zero unresolved issues; production via-IR build shrinks FirstcallLauncher to 21,624 B (2,952 B EIP-170 margin)",
-    "at": "2026-12-18T12:39:43Z"
+    "what": "Slither 0.11.6 v2 re-run analyzed 68 contracts (102 detectors, 96 findings); all 2 High and 67 Medium findings audited and disposed with zero unresolved issues; production via-IR build shrinks FirstcallLauncher to 21,624 B (2,952 B EIP-170 margin)",
+    "at": "2026-12-19T15:18:00Z"
   },
   {
     "kind": "audit",
@@ -73,8 +73,8 @@
     "kind": "launch",
     "chain": "bsc-testnet",
     "ref": "script/live-usd-launch.mjs",
-    "what": "Live end-to-end Zama FHE launch executed on the real official Flap Pool Launch Portal (0x000042108465206185A077Edc3F3fd2b49060000) via official mintable Testnet USD: Launcher 0xc0Df8A16E33711C6443CD0557224C721eb821E9E, lockSaltEarly tx 0x32eb...9fab, 3 real FHE bids + 6x clearStep + real Zama KMS settle/finalizeUnwrap, execute tx 0xbb61...13f7 launching vanity token 0x8807C62935c2C4B854da9B77Eb1208488e177777 and real PancakeSwap V2 pool 0x28a488AB859BaAF18C18bD38A2677F247782C0B6 (k*=5, p*=1.159273 USD/lot, R=3,477.819 USD, 0-wei opening spread, 100% LP burned to 0x...dEaD), permissionless claims, buyer confidentialTransfer to fresh wallet B (tx 0x9510...8734), plus live 40-day OPEN Demo Launcher 0xA2Bb9bf629D193B272c3Df1e759278Da402A6749",
-    "at": "2026-12-19T12:15:00Z"
+    "what": "Live end-to-end Zama FHE launch executed on the real official Flap Pool Launch Portal (0x000042108465206185A077Edc3F3fd2b49060000) via official mintable Testnet USD: Launcher 0xc0Df8A16E33711C6443CD0557224C721eb821E9E (indexed on abc.flap.sh), lockSaltEarly tx 0x32eb...9fab, 3 real FHE bids + 6x clearStep + real Zama KMS settle/finalizeUnwrap, execute tx 0xbb61...13f7 launching vanity token 0x8807C62935c2C4B854da9B77Eb1208488e177777 and real PancakeSwap V2 pool 0x28a488AB859BaAF18C18bD38A2677F247782C0B6 (k*=5, p*=1.159273 USD/lot, R=3,477.819 USD, 0-wei opening spread, 100% LP burned to 0x...dEaD), permissionless claims, buyer confidentialTransfer to fresh wallet B (tx 0x9510...8734), plus live 40-day OPEN Demo Launcher 0xA2Bb9bf629D193B272c3Df1e759278Da402A6749 with 2 team-seeded FHE bids (txs 0xc455...8c5f, 0xebc5...9cd5)",
+    "at": "2026-12-19T15:40:17Z"
   },
   {
     "kind": "package",
