@@ -1,0 +1,360 @@
+import type { Address, Hex } from "viem";
+import {
+  CHAIN_97_ID,
+  CHAIN_97_RPCS,
+  MAX_Q,
+  getActiveEip1193Provider,
+  getActiveWalletClient,
+  getPublicTestnetClient,
+} from "./chain97";
+
+export interface BrowserFheSession {
+  sdkVersion: string;
+  chainId: number;
+  relayerUrl: string;
+  signerAddress: Address | null;
+  initMs: number;
+  usedCachedKey: boolean;
+  crossOriginIsolated: boolean;
+  encryptBid(params: {
+    launcherAddress: Address;
+    bidderAddress: Address;
+    lots: number;
+    limitTier: number;
+  }): Promise<{
+    encryptedQuantity: Hex;
+    encryptedLimit: Hex;
+    inputProof: Hex;
+    encryptMs: number;
+  }>;
+  encryptAmount64(params: {
+    contractAddress: Address;
+    userAddress: Address;
+    rawAmount: bigint;
+  }): Promise<{
+    encryptedAmount: Hex;
+    inputProof: Hex;
+    encryptMs: number;
+  }>;
+  clearCache(): Promise<void>;
+  dispose(): void;
+}
+
+const BYTES32_HEX_RE = /^0x[0-9a-fA-F]{64}$/;
+const NON_EMPTY_HEX_RE = /^0x[0-9a-fA-F]{2,}$/;
+const KEY_CACHE_DB = "firstcall-fhe-key-cache";
+const KEY_CACHE_KEY = "bsc97-fhe-key-v1";
+const KEY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+const SEPOLIA_KEY_VERIFICATION_RPCS = [
+  "https://ethereum-sepolia-rpc.publicnode.com",
+  "https://sepolia.drpc.org",
+  "https://rpc.sepolia.org",
+] as const;
+
+interface CachedKeyEntry {
+  savedAt: number;
+  relayerUrl: string;
+  keyBytes: unknown;
+}
+
+let singletonPromise: Promise<BrowserFheSession> | null = null;
+let singletonSignerKey: string | null = null;
+
+function openKeyCacheDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("IndexedDB unavailable"));
+      return;
+    }
+    const req = indexedDB.open(KEY_CACHE_DB, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains("kv")) {
+        req.result.createObjectStore("kv");
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGetKey(): Promise<CachedKeyEntry | null> {
+  try {
+    const db = await openKeyCacheDb();
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction("kv", "readonly").objectStore("kv").get(KEY_CACHE_KEY);
+      req.onsuccess = () => resolve((req.result as CachedKeyEntry | undefined) ?? null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function idbSetKey(entry: CachedKeyEntry): Promise<void> {
+  try {
+    const db = await openKeyCacheDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(entry, KEY_CACHE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // Best-effort cache only
+  }
+}
+
+async function idbClearKey(): Promise<void> {
+  try {
+    const db = await openKeyCacheDb();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").delete(KEY_CACHE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // Ignore cache clear failure
+  }
+}
+
+/**
+ * Singleton-guarded initializer for `@zama-fhe/sdk@3.9.2` on BSC Testnet (chain 97).
+ * Prevents React 19 StrictMode double-init, caches the ~4.6 MB FHE public key & CRS in IndexedDB,
+ * fails over across Sepolia keyVerification RPCs, and uses `/encrypt.worker.js` when COOP/COEP isolates threads.
+ */
+export function getOrInitializeBrowserFheSession(options?: {
+  rpcUrl?: string;
+  walletAddress?: Address | null;
+}): Promise<BrowserFheSession> {
+  const key = (options?.walletAddress ?? "readonly").toLowerCase();
+  if (singletonPromise && singletonSignerKey === key) {
+    return singletonPromise;
+  }
+  singletonSignerKey = key;
+  singletonPromise = initializeBrowserZamaSdk(options).catch((err) => {
+    singletonPromise = null;
+    singletonSignerKey = null;
+    throw err;
+  });
+  return singletonPromise;
+}
+
+export async function initializeBrowserZamaSdk(options?: {
+  rpcUrl?: string;
+  walletAddress?: Address | null;
+}): Promise<BrowserFheSession> {
+  const startedAt = performance.now();
+  const rpcUrl = options?.rpcUrl ?? CHAIN_97_RPCS[0];
+  const signerAddress = options?.walletAddress ?? null;
+  const isolated = typeof window !== "undefined" ? Boolean(window.crossOriginIsolated) : false;
+
+  const [
+    { createConfig, ZamaSDK },
+    { bscTestnet: bscTestnetFhe },
+    { createConfig: createViemConfig, ViemProvider },
+    { web },
+  ] = await Promise.all([
+    import("@zama-fhe/sdk"),
+    import("@zama-fhe/sdk/chains"),
+    import("@zama-fhe/sdk/viem"),
+    import("@zama-fhe/sdk/web"),
+  ]);
+
+  const relayerUrl = bscTestnetFhe.relayerUrl;
+  const publicClient = getPublicTestnetClient(rpcUrl);
+
+  const buildSdkInstance = (sepoliaRpc: string, cachedKeyBytes?: unknown) => {
+    const baseKeyVerif = (
+      bscTestnetFhe as unknown as {
+        keyVerification?: { chain?: Record<string, unknown> };
+      }
+    ).keyVerification;
+    const fheChain = {
+      ...bscTestnetFhe,
+      network: rpcUrl,
+      relayerUrl,
+      ...(baseKeyVerif?.chain
+        ? {
+            keyVerification: {
+              ...baseKeyVerif,
+              chain: {
+                ...baseKeyVerif.chain,
+                network: sepoliaRpc,
+              },
+            },
+          }
+        : {}),
+    };
+
+    const relayerCfg = web({
+      offloadEncrypt: "auto",
+      offloadWorker: "/encrypt.worker.js",
+      timeout: 120_000,
+      ...(cachedKeyBytes ? { fheEncryptionKey: cachedKeyBytes as never } : {}),
+    });
+
+    if (signerAddress) {
+      const walletClient = getActiveWalletClient(signerAddress);
+      const ethereum = getActiveEip1193Provider();
+      return new ZamaSDK(
+        createViemConfig({
+          chains: [fheChain as typeof bscTestnetFhe],
+          publicClient,
+          walletClient,
+          ...(ethereum ? { ethereum: ethereum as never } : {}),
+          permitTTL: 1,
+          transportKeyPairTTL: 86_400,
+          clearCredentialsOnWalletChange: true,
+          relayers: { [fheChain.id]: relayerCfg },
+        })
+      );
+    }
+
+    return new ZamaSDK(
+      createConfig({
+        chains: [fheChain as typeof bscTestnetFhe],
+        provider: new ViemProvider({ publicClient }),
+        permitTTL: 1,
+        transportKeyPairTTL: 86_400,
+        relayers: { [fheChain.id]: relayerCfg },
+      })
+    );
+  };
+
+  const cached = await idbGetKey();
+  const hasValidCache =
+    cached !== null &&
+    cached.relayerUrl === relayerUrl &&
+    Date.now() - cached.savedAt < KEY_CACHE_TTL_MS;
+
+  const attempts: Array<{ useCache: boolean; sepoliaRpc: string }> = [];
+  if (hasValidCache) {
+    attempts.push({ useCache: true, sepoliaRpc: SEPOLIA_KEY_VERIFICATION_RPCS[0] });
+  }
+  for (const sepoliaRpc of SEPOLIA_KEY_VERIFICATION_RPCS) {
+    attempts.push({ useCache: false, sepoliaRpc });
+  }
+
+  let sdk: InstanceType<typeof ZamaSDK> | null = null;
+  let usedCachedKey = false;
+  let lastError: unknown = null;
+
+  for (const attempt of attempts) {
+    const candidate = buildSdkInstance(attempt.sepoliaRpc, attempt.useCache ? cached?.keyBytes : undefined);
+    try {
+      const keyBytes = await Promise.race([
+        candidate.relayer.fetchFheEncryptionKeyBytes(),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(
+            () => reject(new Error("Timed out after 60s fetching Zama FHE encryption key for BSC Testnet (chain 97).")),
+            60_000
+          )
+        ),
+      ]);
+      sdk = candidate;
+      usedCachedKey = attempt.useCache;
+      if (!attempt.useCache && keyBytes) {
+        void idbSetKey({ savedAt: Date.now(), relayerUrl, keyBytes });
+      }
+      break;
+    } catch (err) {
+      lastError = err;
+      candidate.dispose();
+      if (attempt.useCache) {
+        await idbClearKey();
+      }
+    }
+  }
+
+  if (!sdk) {
+    throw lastError instanceof Error
+      ? lastError
+      : new Error("Failed to initialize @zama-fhe/sdk on BSC Testnet (chain 97).");
+  }
+
+  const activeSdk = sdk;
+  const initMs = Math.round(performance.now() - startedAt);
+
+  return {
+    sdkVersion: "@zama-fhe/sdk@3.9.2",
+    chainId: CHAIN_97_ID,
+    relayerUrl,
+    signerAddress,
+    initMs,
+    usedCachedKey,
+    crossOriginIsolated: isolated,
+    async encryptBid({ launcherAddress, bidderAddress, lots, limitTier }) {
+      if (!Number.isInteger(lots) || lots < 1 || BigInt(lots) > MAX_Q) {
+        throw new Error(`Invalid lot quantity (${lots}): expected integer in [1, ${MAX_Q}].`);
+      }
+      if (!Number.isInteger(limitTier) || limitTier < 0 || limitTier > 31) {
+        throw new Error(`Invalid limit tier (${limitTier}): expected integer in [0, 31].`);
+      }
+      const t0 = performance.now();
+      const result = await activeSdk.encrypt(
+        {
+          values: [
+            { type: "euint64", value: BigInt(lots) },
+            { type: "euint8", value: BigInt(limitTier) },
+          ],
+          contractAddress: launcherAddress,
+          userAddress: bidderAddress,
+        },
+        { timeout: 120_000 }
+      );
+      const encryptMs = Math.round(performance.now() - t0);
+      if (result.encryptedValues.length !== 2) {
+        throw new Error(`Expected 2 ciphertext handles (q, L), received ${result.encryptedValues.length}.`);
+      }
+      const encryptedQuantity = result.encryptedValues[0];
+      const encryptedLimit = result.encryptedValues[1];
+      if (!encryptedQuantity || !encryptedLimit || !BYTES32_HEX_RE.test(encryptedQuantity) || !BYTES32_HEX_RE.test(encryptedLimit)) {
+        throw new Error("Zama SDK returned malformed bytes32 ciphertext handles.");
+      }
+      if (!NON_EMPTY_HEX_RE.test(result.inputProof)) {
+        throw new Error("Zama SDK returned an empty or malformed inputProof.");
+      }
+      return {
+        encryptedQuantity,
+        encryptedLimit,
+        inputProof: result.inputProof,
+        encryptMs,
+      };
+    },
+    async encryptAmount64({ contractAddress, userAddress, rawAmount }) {
+      if (rawAmount <= 0n || rawAmount > (1n << 64n) - 1n) {
+        throw new Error("Raw confidential transfer amount must be a positive uint64.");
+      }
+      const t0 = performance.now();
+      const result = await activeSdk.encrypt(
+        {
+          values: [{ type: "euint64", value: rawAmount }],
+          contractAddress,
+          userAddress,
+        },
+        { timeout: 120_000 }
+      );
+      const encryptMs = Math.round(performance.now() - t0);
+      const encryptedAmount = result.encryptedValues[0];
+      if (!encryptedAmount || !BYTES32_HEX_RE.test(encryptedAmount) || !NON_EMPTY_HEX_RE.test(result.inputProof)) {
+        throw new Error("Zama SDK returned malformed ciphertext handle or proof.");
+      }
+      return {
+        encryptedAmount,
+        inputProof: result.inputProof,
+        encryptMs,
+      };
+    },
+    async clearCache() {
+      await activeSdk.permits.clear();
+      await idbClearKey();
+    },
+    dispose() {
+      activeSdk.dispose();
+      singletonPromise = null;
+      singletonSignerKey = null;
+    },
+  };
+}

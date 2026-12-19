@@ -41,14 +41,21 @@ interface IACLv {
     function persistAllowed(bytes32 handle, address account) external view returns (bool);
 }
 
+interface IFlapTestUsd {
+    function mint(address to, uint256 amount) external;
+    function approve(address spender, uint256 amount) external returns (bool);
+    function balanceOf(address account) external view returns (uint256);
+}
+
 /// @notice End-to-end fork tests against the real Flap Pool Launch Portal (v1.3.0) and Zama FHEVM on BSC Testnet (chain 97).
-/// @dev Requires env `BNB_SMART_CHAIN_TESTNET_RPC_URL` (optional `FORK_BLOCK`, default 149161339). Zero real tBNB spent.
+/// @dev Requires env `BNB_SMART_CHAIN_TESTNET_RPC_URL` (optional `FORK_BLOCK`, default 149193331). Zero real tBNB spent.
 contract FirstcallForkTest is TestFhevm {
     using LibEncryptedInput for EncryptedInput;
 
     address internal constant PORTAL_97 = 0x000042108465206185A077Edc3F3fd2b49060000;
     address internal constant GUARDIAN_97 = 0x00004d58290854c5E9880F4b5B1993c6Ad8b0000;
     address internal constant WBNB_97 = 0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd;
+    address internal constant TEST_USD_97 = 0x190C989D5665a0e404B444b53CAE9AbCfb600157;
     address internal constant TOKEN_IMPL_97 = 0x7777c57ff7dc441c1715b2e36fa581c48B782222;
     address internal constant DEAD = 0x000000000000000000000000000000000000dEaD;
 
@@ -67,12 +74,17 @@ contract FirstcallForkTest is TestFhevm {
     function setUp() public override {
         super.setUp();
         if (bytes(vm.envOr("BNB_SMART_CHAIN_TESTNET_RPC_URL", string(""))).length == 0) return;
-        fhevm.createSelectFork(getFhevmChain("bnb_smart_chain_testnet"), vm.envOr("FORK_BLOCK", uint256(149193331)));
+        uint256 pinBlock = vm.envOr("FORK_BLOCK", uint256(0));
+        if (pinBlock == 0) {
+            fhevm.createSelectFork(getFhevmChain("bnb_smart_chain_testnet"));
+        } else {
+            fhevm.createSelectFork(getFhevmChain("bnb_smart_chain_testnet"), pinBlock);
+        }
         forked = true;
 
         cWbnb = new ConfidentialWBNB(IERC20(WBNB_97));
         deployer = new FirstcallWrapperDeployer();
-        impl = new FirstcallLauncher();
+        impl = new FirstcallLauncher(address(0));
         factory = new FirstcallLauncherFactory(
             PORTAL_97, GUARDIAN_97, WBNB_97, address(cWbnb), address(deployer), address(impl)
         );
@@ -354,5 +366,142 @@ contract FirstcallForkTest is TestFhevm {
         }
         assertEq(_bal(address(cWbnb), address(l)), 0);
         console2.log("FORK REWRAP OK: 100% cWBNB restored and refunded after real Portal salt front-run + timeout");
+    }
+
+    /// @notice Day-0 / WP-2 Fork Probe: real BSC Testnet Flap Portal (v1.3.0) + official mintable Testnet USD (0x190C...0157)
+    ///         + lockSaltEarly + 0x7777 vanity token + real PancakeSwap V2 USD pool + 0-wei parity + LP burn + cToken unwrap.
+    function test_fork_endToEndRealFlapPortalUsdQuoteAndEarlySaltLock() public {
+        vm.skip(!forked);
+        assertEq(block.chainid, 97);
+
+        FirstcallTokenWrapper cUsd = new FirstcallTokenWrapper(IERC20(TEST_USD_97), "Confidential Testnet USD", "cUSD");
+        FirstcallLauncher usdImpl = new FirstcallLauncher(TEST_USD_97);
+        FirstcallLauncherFactory usdFactory = new FirstcallLauncherFactory(
+            PORTAL_97, GUARDIAN_97, WBNB_97, address(cUsd), address(deployer), address(usdImpl)
+        );
+
+        FirstcallConfig memory c = FirstcallConfig({
+            name: "Firstcall USD Fork",
+            symbol: "FCUF",
+            meta: "bafkreig4y5nwb4izyilbbmiydumvkld446d4k7j4ohg3x3q2lfel3fo4yq",
+            supplyLots: 3_000,
+            tokensPerLot: 100_000, // S = 300M, U = 600M
+            basePriceRaw: 1_000_000, // 1.0 USD/lot => floor = 3,000 USD (meets create $1,500 & graduation $3,000)
+            stepBps: 300,
+            window: 120,
+            deadline: 600,
+            buyTaxRate: 300,
+            sellTaxRate: 500,
+            marketingBps: 5000
+        });
+
+        uint256 creationFee = usdFactory.quoteCreationFee();
+        vm.prank(creator);
+        FirstcallLauncher l =
+            FirstcallLauncher(payable(IPortal(PORTAL_97).newLauncher{value: creationFee}(address(usdFactory), abi.encode(c))));
+
+        // Pre-lock real 0x7777 vanity salt while OPEN (F-04)
+        bytes32 salt = _mine7777Salt("firstcall-fork-usd-e2e");
+        vm.prank(creator);
+        l.lockSaltEarly(salt);
+        assertEq(l.lockedSalt(), salt);
+        assertEq(l.saltFeeReserve(), 0);
+
+        // 4 buyers mint official Flap Testnet USD, wrap into cUSD, and submit FHE bids
+        uint256 wrapWei = 5_000 ether;
+        {
+            uint64[4] memory qs = [uint64(1_000), 1_200, 1_600, 1_000];
+            uint8[4] memory ls = [uint8(10), 6, 4, 1];
+            for (uint256 i; i < 4; i++) {
+                address u = _user(60 + i);
+                vm.deal(u, 0.1 ether);
+                IFlapTestUsd(TEST_USD_97).mint(u, wrapWei);
+                vm.startPrank(u);
+                IFlapTestUsd(TEST_USD_97).approve(address(cUsd), wrapWei);
+                cUsd.wrap(u, wrapWei);
+                cUsd.setOperator(address(l), uint48(block.timestamp + 2 days));
+                vm.stopPrank();
+
+                EncryptedInput memory e = encryptValues(tvUint64(qs[i]), tvUint8(ls[i]), address(l), u);
+                (,,, bytes32 ladder,,) = l.info(1);
+                vm.prank(u);
+                l.submitBuy{value: FEE}(
+                    ladder, type(uint64).max, e.externalEuint64At(0), e.externalEuint8At(1), e.inputProof()
+                );
+            }
+        }
+
+        (, uint64 closeAt,,,,) = l.info(1);
+        vm.warp(closeAt + 1);
+        for (uint256 s; s < 6; s++) {
+            l.clearStep(1);
+        }
+        {
+            (Plaintexts memory p, bytes memory clearProof) = decryptPublicWithSignatures(l.handles(1));
+            l.settle(1, p.abiEncoded(), clearProof);
+        }
+
+        uint64 pStar;
+        {
+            Result memory res = l.result(1);
+            assertTrue(res.ok);
+            assertEq(res.k, 4);
+            assertEq(res.volume, 3_000);
+            pStar = l.prices(1)[4];
+        }
+        uint256 expectedRaiseWei = uint256(3_000) * uint256(pStar) * QUOTE_RATE;
+
+        {
+            l.requestUnwrap();
+            bytes32[] memory uHs = new bytes32[](1);
+            uHs[0] = l.requestId();
+            (, bytes memory uProof) = decryptPublicWithSignatures(uHs);
+            l.finalizeUnwrap(uProof);
+        }
+        assertEq(IFlapTestUsd(TEST_USD_97).balanceOf(address(l)), expectedRaiseWei);
+
+        // Execute with bytes32(0) using pre-locked 0x7777 salt on real Flap Portal (0 native value sent!)
+        vm.prank(_user(77));
+        l.execute(bytes32(0));
+        assertEq(l.batchState(), uint256(State.SETTLED));
+
+        _verifyUsdPoolFork(l, c.supplyLots, pStar, expectedRaiseWei);
+        _verifyUsdClaimsFork(l, cUsd, wrapWei);
+    }
+
+    function _verifyUsdPoolFork(FirstcallLauncher l, uint64 supplyLots, uint64 pStar, uint256 expectedRaiseWei)
+        private
+        view
+    {
+        address token = l.launchedToken();
+        address pool = l.launchedPool();
+        assertEq(uint16(uint160(token)), 0x7777, "USD-quoted token must still end in 0x7777");
+        assertEq(IFlapTokenView(token).quoteToken(), TEST_USD_97, "token quote must be official Flap Testnet USD");
+
+        IV2PairView pair = IV2PairView(pool);
+        (uint112 res0, uint112 res1,) = pair.getReserves();
+        uint256 poolTokRes = pair.token0() == token ? uint256(res0) : uint256(res1);
+        uint256 poolUsdRes = pair.token0() == token ? uint256(res1) : uint256(res0);
+        assertEq(poolTokRes, 300_000_000 ether, "pool token reserve == S");
+        assertEq(poolUsdRes, expectedRaiseWei, "pool USD reserve == R = S * p*");
+        assertEq(poolUsdRes / supplyLots, uint256(pStar) * QUOTE_RATE, "0-wei pool price parity in USD");
+        assertEq(pair.balanceOf(DEAD), pair.totalSupply() - 1000, "all USD LP burned to DEAD");
+        console2.log("USD FORK E2E OK: token =", token);
+        console2.log("USD FORK E2E OK: pool =", pool);
+        console2.log("USD FORK E2E OK: poolUsdRes =", poolUsdRes);
+    }
+
+    function _verifyUsdClaimsFork(FirstcallLauncher l, FirstcallTokenWrapper cUsd, uint256 wrapWei) private {
+        uint256[] memory b1 = new uint256[](2);
+        b1[0] = 0;
+        b1[1] = 1;
+        l.claim(b1);
+        uint256[] memory b2 = new uint256[](2);
+        b2[0] = 2;
+        b2[1] = 3;
+        l.claim(b2);
+        assertEq(_bal(l.wrappedToken(), address(l)), 0);
+        assertEq(_bal(address(cUsd), address(l)), 0);
+        assertEq(_bal(address(cUsd), _user(63)), uint64(wrapWei / QUOTE_RATE), "outbid buyer gets 100% cUSD refund");
     }
 }

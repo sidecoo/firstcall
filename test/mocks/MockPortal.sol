@@ -2,6 +2,7 @@
 pragma solidity ^0.8.27;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
 import {IPortal, IPortalTypes} from "../../contracts/flap/IPortal.sol";
 import {Distribution, DistributionTarget} from "../../contracts/flap/Distribution.sol";
 import {IStrategy} from "../../contracts/flap/IStrategy.sol";
@@ -46,6 +47,9 @@ contract MockPortal is IPortal {
     uint256 public override SALT_LOCK_FEE = 0.005 ether;
     bool public quoteEnabled = true;
     uint256 public quotePriceUsd = 600e18;
+    mapping(address => bool) public customQuoteSet;
+    mapping(address => bool) public customQuoteEnabled;
+    mapping(address => uint256) public customQuotePriceUsd;
     uint16 public nextTokenTransferTaxBps;
     bool public reenterDistribution;
 
@@ -83,6 +87,12 @@ contract MockPortal is IPortal {
         quotePriceUsd = priceUsd;
     }
 
+    function setTokenQuoteConfig(address quoteToken, bool enabled, uint256 priceUsd) external {
+        customQuoteSet[quoteToken] = true;
+        customQuoteEnabled[quoteToken] = enabled;
+        customQuotePriceUsd[quoteToken] = priceUsd;
+    }
+
     function setNextTokenTransferTaxBps(uint16 bps) external {
         nextTokenTransferTaxBps = bps;
     }
@@ -105,7 +115,10 @@ contract MockPortal is IPortal {
         return records[l];
     }
 
-    function launchQuoteConfig(uint8, address) external view override returns (bool enabled, uint256 priceUsd) {
+    function launchQuoteConfig(uint8, address quoteToken) external view override returns (bool enabled, uint256 priceUsd) {
+        if (customQuoteSet[quoteToken]) {
+            return (customQuoteEnabled[quoteToken], customQuotePriceUsd[quoteToken]);
+        }
         return (quoteEnabled, quotePriceUsd);
     }
 
@@ -152,7 +165,13 @@ contract MockPortal is IPortal {
 
         MockTaxToken t = new MockTaxToken(p.name, p.symbol, p.totalSupply, address(this), nextTokenTransferTaxBps);
         token = address(t);
-        MockV2Pool po = new MockV2Pool{value: p.poolQuote}(token, p.poolToken, p.poolQuote);
+        MockV2Pool po;
+        if (p.quoteToken == address(0)) {
+            po = new MockV2Pool{value: p.poolQuote}(token, p.poolToken, p.poolQuote);
+        } else {
+            po = new MockV2Pool(token, p.poolToken, p.poolQuote);
+            require(IERC20(p.quoteToken).transferFrom(msg.sender, address(po), p.poolQuote), "quote pull failed");
+        }
         pool = address(po);
         t.transfer(pool, p.poolToken);
 
@@ -169,15 +188,21 @@ contract MockPortal is IPortal {
         if (p.antiSniperMode != 0) revert AntiSniperDisabled();
         if (p.buyTaxRate > 1000) revert InvalidTaxBps(p.buyTaxRate);
         if (p.sellTaxRate > 1000) revert InvalidTaxBps(p.sellTaxRate);
-        if (msg.value != p.poolQuote + p.creatorBuyQuote) {
-            revert IncorrectNativeValue(msg.value, p.poolQuote + p.creatorBuyQuote);
+        if (p.quoteToken == address(0)) {
+            if (msg.value != p.poolQuote + p.creatorBuyQuote) {
+                revert IncorrectNativeValue(msg.value, p.poolQuote + p.creatorBuyQuote);
+            }
+        } else {
+            if (msg.value != 0) revert IncorrectNativeValue(msg.value, 0);
         }
         Lock storage lk = locks[p.salt];
         if (lk.locker != msg.sender || lk.used) revert FlapSaltLockedByAnotherUser(p.salt, lk.locker);
 
+        bool enabled = customQuoteSet[p.quoteToken] ? customQuoteEnabled[p.quoteToken] : quoteEnabled;
+        uint256 priceUsd = customQuoteSet[p.quoteToken] ? customQuotePriceUsd[p.quoteToken] : quotePriceUsd;
         uint256 createFloor = (750e18 * p.totalSupply) / p.poolToken;
-        uint256 qUsd = (p.poolQuote * quotePriceUsd) / 1e18;
-        if (!quoteEnabled || qUsd < createFloor) revert LaunchLiquidityTooLow(qUsd, createFloor);
+        uint256 qUsd = (p.poolQuote * priceUsd) / 1e18;
+        if (!enabled || qUsd < createFloor) revert LaunchLiquidityTooLow(qUsd, createFloor);
 
         lk.used = true;
         launched[msg.sender] = true;

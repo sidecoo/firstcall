@@ -7,9 +7,18 @@ import { EVIDENCE_DATA, LIVE_DEPLOYMENT, VISIBILITY_DATA, WIDGET_I18N } from "..
 import { HCU_MEASUREMENTS } from "../engine/presets";
 
 describe("Firstcall Launch Auction Desk UI", () => {
-  it("loads Chain-97 Fork Proof preset by default and switches presets and custom bids cleanly", async () => {
+  it("loads Live Chain-97 Desk by default and switches to Chain-97 Fork Proof simulator cleanly", async () => {
     const user = userEvent.setup();
     render(<App />);
+
+    expect(screen.getByTestId("live-portal-proof-badge")).toHaveTextContent("LIVE PORTAL SETTLED");
+    expect(screen.getAllByText("0x8807...7777").length).toBeGreaterThanOrEqual(1);
+    const poolLink = screen.getByRole("link", { name: "0x28a4...C0B6" });
+    expect(poolLink).toHaveAttribute(
+      "href",
+      "https://testnet.bscscan.com/address/0x28a488AB859BaAF18C18bD38A2677F247782C0B6"
+    );
+    await user.click(screen.getByRole("tab", { name: /Auction & Parity Desk/i }));
 
     expect(screen.getByTestId("simulator-source-badge")).toHaveTextContent("CHAIN-97 FORK PROOF");
     expect(screen.getByTestId("clearing-price-out")).toHaveTextContent("k* = 5 · 60 raw");
@@ -65,7 +74,7 @@ describe("Firstcall Launch Auction Desk UI", () => {
     // Verify GitHub repository link is rendered on the page
     const repoLinks = screen.getAllByRole("link", { name: /GitHub/i });
     expect(repoLinks.length).toBeGreaterThanOrEqual(1);
-    expect(repoLinks[0]).toHaveAttribute("href", "https://github.com/boowenchen/firstcall");
+    expect(repoLinks[0]).toHaveAttribute("href", "https://github.com/sidecoo/firstcall");
 
     await user.click(screen.getByRole("tab", { name: /Selective Visibility/i }));
     expect(screen.getByText(`${VISIBILITY_DATA.facts.length} TRACKED FACTS`)).toBeInTheDocument();
@@ -107,7 +116,7 @@ describe("Firstcall Launch Auction Desk UI", () => {
     await user.click(screen.getByRole("tab", { name: /Flap Widget Workbench/i }));
     expect(screen.getByTestId("widget-factory-status")).toHaveTextContent("BOUND LIVE FACTORY");
     expect(screen.getByTestId("widget-manifest-compliance-badge")).toHaveTextContent("PASS");
-    expect(screen.getAllByText(/0x0b615a3844EddC41c62E7a091f47fbc435c54fA9/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/0xBE2A2bD902788b366250E962497a046158e6199d/).length).toBeGreaterThanOrEqual(1);
 
     // Gate-4 regression for F-07: malformed locale & out-of-range JS Date timestamp must not throw RangeError
     const { container } = render(

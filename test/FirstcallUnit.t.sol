@@ -14,9 +14,18 @@ import {Orders, Receipt as OrderReceipt} from "../contracts/core/Orders.sol";
 import {State, Result} from "../contracts/core/Clearing.sol";
 import {MockV2Pool} from "./mocks/MockPortal.sol";
 import {ReentrantAttacker} from "./mocks/ReentrantAttacker.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
+import {FirstcallTokenWrapper} from "../contracts/wrappers/FirstcallTokenWrapper.sol";
 import {ERC7984ERC20Wrapper} from "@openzeppelin/confidential-contracts/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol";
 import {euint64} from "encrypted-types/EncryptedTypes.sol";
+
+contract MockUsdQuote is ERC20 {
+    constructor() ERC20("Mock Testnet USD", "USD") {}
+    function mint(address to, uint256 amount) external {
+        _mint(to, amount);
+    }
+}
 
 contract FirstcallUnitTest is FirstcallBase {
     bytes32 internal constant SALT_A = keccak256("firstcall-salt-a");
@@ -620,5 +629,174 @@ contract FirstcallUnitTest is FirstcallBase {
         assertEq(launcher.batchState(), uint256(State.REFUNDING));
         assertEq(launcher.clearingPriceWei(), 0);
         assertEq(launcher.raisedWei(), 0);
+    }
+
+    /// @notice WP-1 F-04 regression: creator can pre-lock salt via lockSaltEarly(), execute() skips lockSalt,
+    ///         and aborting after early salt lock never double-refunds saltFeeReserve (ETH solvency holds).
+    function test_v2_lockSaltEarlySuccessGuardsAndAbortSolvency() public {
+        FirstcallConfig memory c = _defaultConfig();
+        c.window = 45 days; // Verify raised MAX_WINDOW (45 days) works for long-lived testnet demos
+        _createLauncher(c);
+
+        // Non-creator cannot call lockSaltEarly
+        vm.prank(_user(0));
+        vm.expectRevert(FirstcallLauncher.Unauthorized.selector);
+        launcher.lockSaltEarly(SALT_A);
+
+        // Zero salt rejected
+        vm.prank(CREATOR);
+        vm.expectRevert(FirstcallLauncher.InvalidSalt.selector);
+        launcher.lockSaltEarly(bytes32(0));
+
+        // Creator pre-locks SALT_A while OPEN
+        vm.prank(CREATOR);
+        launcher.lockSaltEarly(SALT_A);
+        assertEq(launcher.lockedSalt(), SALT_A);
+        assertEq(launcher.saltFeeReserve(), 0);
+        (address locker,, bool used) = portal.getSaltLock(SALT_A);
+        assertEq(locker, address(launcher));
+        assertFalse(used);
+
+        // Repeat lockSaltEarly reverts
+        vm.prank(CREATOR);
+        vm.expectRevert(FirstcallLauncher.SaltAlreadyLocked.selector);
+        launcher.lockSaltEarly(SALT_B);
+
+        uint256 snap = vm.snapshotState();
+
+        // Path A: happy path execute(bytes32(0)) uses pre-locked SALT_A without paying fee again
+        for (uint256 i; i < 3; i++) {
+            _fundBuyer(_user(i), 5 ether);
+            _buy(_user(i), 20_000, 4);
+        }
+        _clearAndSettle();
+        _unwrapAll();
+
+        // Mismatched salt argument rejected
+        vm.expectRevert(FirstcallLauncher.InvalidSalt.selector);
+        launcher.execute(SALT_B);
+
+        // Passing bytes32(0) or SALT_A succeeds using lockedSalt
+        launcher.execute(bytes32(0));
+        assertEq(launcher.batchState(), uint256(State.SETTLED));
+        (,, used) = portal.getSaltLock(SALT_A);
+        assertTrue(used);
+
+        // Path B: abort after lockSaltEarly must NOT double-refund saltFeeReserve; contract ETH >= total credits
+        vm.revertToState(snap);
+        _fundBuyer(_user(0), 5 ether);
+        _buy(_user(0), 20_000, 4); // <3 funded bids -> REFUNDING
+        _clearAndSettle();
+        assertEq(launcher.batchState(), uint256(State.REFUNDING));
+
+        address keeper = address(this);
+        launcher.claimRefund(0);
+        uint256 totalCredits = launcher.credits(CREATOR) + launcher.credits(keeper);
+        assertGe(address(launcher).balance, totalCredits, "launcher ETH must cover all accrued credits");
+        assertEq(launcher.credits(CREATOR), launcher.BOND(), "sponsor gets bond back, not spent salt fee");
+    }
+
+    /// @notice WP-2: dedicated ERC-20 quote factory (immutable quoteUnderlying) end-to-end launch + abort rewrap.
+    function test_v2_erc20UsdQuoteFactoryEndToEndAndRewrap() public {
+        MockUsdQuote usd = new MockUsdQuote();
+        FirstcallTokenWrapper cUsd = new FirstcallTokenWrapper(IERC20(address(usd)), "Confidential USD", "cUSD");
+        portal.setTokenQuoteConfig(address(usd), true, 1e18); // $1.00 / USD
+
+        FirstcallLauncher usdImpl = new FirstcallLauncher(address(usd));
+
+        // Mismatched wrapper (passing cWbnb to a USD impl) reverts InvalidQuoteWrapper
+        vm.expectRevert(FirstcallLauncherFactory.InvalidQuoteWrapper.selector);
+        new FirstcallLauncherFactory(
+            address(portal), GUARDIAN, address(wbnb), address(cWbnb), address(deployer), address(usdImpl)
+        );
+
+        FirstcallLauncherFactory usdFactory = new FirstcallLauncherFactory(
+            address(portal), GUARDIAN, address(wbnb), address(cUsd), address(deployer), address(usdImpl)
+        );
+        assertEq(usdFactory.quoteUnderlying(), address(usd));
+
+        FirstcallConfig memory c = FirstcallConfig({
+            name: "Firstcall USD Demo",
+            symbol: "FCUSD",
+            meta: "bafkreig4y5nwb4izyilbbmiydumvkld446d4k7j4ohg3x3q2lfel3fo4yq",
+            supplyLots: 3_000,
+            tokensPerLot: 100_000, // S = 300M tokens, U = 600M tokens
+            basePriceRaw: 1_000_000, // 1.0 USD/lot => floor = 3,000 USD (>= 1,500 create floor & 3,000 grad floor)
+            stepBps: 300, // 3% per tier -> tier 31 = ~2.50 USD <= 8.38 USD MAX_PRICE
+            window: 120,
+            deadline: 600,
+            buyTaxRate: 300,
+            sellTaxRate: 500,
+            marketingBps: 5000
+        });
+
+        uint256 creationFee = usdFactory.quoteCreationFee();
+        vm.prank(CREATOR);
+        FirstcallLauncher usdL =
+            FirstcallLauncher(payable(portal.newLauncher{value: creationFee}(address(usdFactory), abi.encode(c))));
+        launcher = usdL;
+
+        // Pre-lock salt via lockSaltEarly
+        vm.prank(CREATOR);
+        usdL.lockSaltEarly(SALT_A);
+
+        // 4 bidders mint free test USD, wrap to cUSD, and submit encrypted bids
+        uint256 wrapWei = 5_000 ether;
+        {
+            uint64[4] memory qs = [uint64(1_000), 1_200, 1_500, 1_000];
+            uint8[4] memory ls = [uint8(10), 6, 4, 1];
+            for (uint256 i; i < 4; i++) {
+                address u = _user(50 + i);
+                vm.deal(u, 1 ether);
+                usd.mint(u, wrapWei);
+                vm.startPrank(u);
+                usd.approve(address(cUsd), wrapWei);
+                cUsd.wrap(u, wrapWei);
+                cUsd.setOperator(address(usdL), uint48(block.timestamp + 2 days));
+                vm.stopPrank();
+                _buy(u, qs[i], ls[i]);
+            }
+        }
+
+        _clearAndSettle();
+        uint64 pStar;
+        {
+            Result memory r = usdL.result(1);
+            assertTrue(r.ok);
+            assertEq(r.k, 4);
+            assertEq(r.volume, 3_000);
+            pStar = usdL.prices(1)[4];
+        }
+        uint256 expectedRaiseWei = uint256(3_000) * uint256(pStar) * QUOTE_RATE;
+
+        uint256 snapBeforeUnwrap = vm.snapshotState();
+
+        // Path A: unwrap ERC-20 USD -> execute on Portal -> verify pool received exact USD & 0-wei parity
+        _unwrapAll();
+        assertEq(usd.balanceOf(address(usdL)), expectedRaiseWei);
+        usdL.execute(SALT_A);
+        assertEq(usdL.batchState(), uint256(State.SETTLED));
+        assertEq(usd.balanceOf(address(usdL)), 0);
+        assertEq(usd.balanceOf(usdL.launchedPool()), expectedRaiseWei);
+        assertEq(MockV2Pool(usdL.launchedPool()).reserveQuote() / c.supplyLots, uint256(pStar) * QUOTE_RATE);
+
+        usdL.claim(_ids(0, 2));
+        usdL.claim(_ids(2, 2));
+        assertEq(_bal(usdL.wrappedToken(), address(usdL)), 0);
+        assertEq(_bal(address(cUsd), address(usdL)), 0);
+
+        // Path B: timeout after ERC-20 unwrap -> rewrap USD back to cUSD -> 100% refund
+        vm.revertToState(snapBeforeUnwrap);
+        _unwrapAll();
+        (, uint64 closeAt,,,,) = usdL.info(1);
+        vm.warp(uint256(closeAt) + c.deadline + 1);
+        usdL.abort(1);
+        assertEq(usdL.batchState(), uint256(State.REFUNDING));
+        assertEq(usd.balanceOf(address(usdL)), 0);
+        uint64 wrapRaw = uint64(wrapWei / QUOTE_RATE);
+        for (uint256 i; i < 4; i++) {
+            usdL.claimRefund(i);
+            assertEq(_bal(address(cUsd), _user(50 + i)), wrapRaw);
+        }
     }
 }

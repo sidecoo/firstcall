@@ -55,7 +55,7 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
     expect(WIDGET_MANIFEST.schemaVersion).toBe(2);
     expect(WIDGET_MANIFEST.configContract).toBe("launcher-detail/v1");
     expect(WIDGET_MANIFEST.identity.chainId).toBe(97);
-    expect(WIDGET_MANIFEST.identity.factoryAddress).toBe("0x0b615a3844EddC41c62E7a091f47fbc435c54fA9");
+    expect(WIDGET_MANIFEST.identity.factoryAddress).toBe("0xBE2A2bD902788b366250E962497a046158e6199d");
     expect(Object.keys(WIDGET_MANIFEST.reads)).toHaveLength(8);
 
     const enKeys = Object.keys(WIDGET_I18N.en).sort();
@@ -87,12 +87,19 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
     ];
 
     const allowedWebUrls = new Set([
-      "https://github.com/boowenchen/firstcall",
+      "https://github.com/sidecoo/firstcall",
       "https://firstcall.sidecoo.com",
       "https://youtu.be/XtuVjiDemPM",
+      "https://bsc-testnet-rpc.publicnode.com",
+      "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+      "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://sepolia.drpc.org",
+      "https://rpc.sepolia.org",
+      "https://relayer.testnet.zama.org",
     ]);
     const allowedWebPrefixes = [
-      "https://testnet.bscscan.com/",
+      "https://testnet.bscscan.com",
     ];
 
     for (const file of widgetFiles) {

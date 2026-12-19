@@ -14,6 +14,7 @@ interface FirstcallSnapshot {
 interface LauncherContext {
   launcherAddress?: string | null;
   locale?: string;
+  quoteSymbol?: string;
   identity?: {
     chainId?: number;
     factoryAddress?: string;
@@ -32,13 +33,13 @@ interface LauncherProps {
   host?: LauncherHost | null;
 }
 
-function formatBnb(weiStr: string | null | undefined, fallback: string): string {
+function formatQuoteAmount(weiStr: string | null | undefined, symbol: string, fallback: string): string {
   if (!weiStr || weiStr === "0") return fallback;
   try {
     const val = BigInt(weiStr);
     const whole = val / 1000000000000000000n;
     const frac = (val % 1000000000000000000n).toString().padStart(18, "0").slice(0, 6).replace(/0+$/, "");
-    return frac ? `${whole.toString()}.${frac} BNB` : `${whole.toString()} BNB`;
+    return frac ? `${whole.toString()}.${frac} ${symbol}` : `${whole.toString()} ${symbol}`;
   } catch {
     return fallback;
   }
@@ -74,6 +75,7 @@ export function Launcher({ context, messages, host }: LauncherProps) {
   const launcherAddr = context?.launcherAddress ?? null;
   const snap = context?.snapshot ?? null;
   const locale = context?.locale || "en";
+  const quoteSymbol = context?.quoteSymbol || "USD";
 
   const stateCode = snap?.batchState ?? "0";
   const stateText = t(`state${stateCode}`);
@@ -137,8 +139,8 @@ export function Launcher({ context, messages, host }: LauncherProps) {
             [t("stateLabel"), stateText],
             [t("ordersLabel"), snap.orderCount ?? "0"],
             [t("closeAtLabel"), formatUtc(snap.closeAt, locale, t("pending"))],
-            [t("clearingPriceLabel"), formatBnb(snap.clearingPriceWei, t("pending"))],
-            [t("raisedLabel"), formatBnb(snap.raisedWei, t("pending"))],
+            [t("clearingPriceLabel"), formatQuoteAmount(snap.clearingPriceWei, quoteSymbol, t("pending"))],
+            [t("raisedLabel"), formatQuoteAmount(snap.raisedWei, quoteSymbol, t("pending"))],
             [t("tokenLabel"), shortAddr(snap.launchedToken, t("none"))],
             [t("poolLabel"), shortAddr(snap.launchedPool, t("none"))],
             [t("wrapperLabel"), shortAddr(snap.wrappedToken, t("none"))],

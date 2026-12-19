@@ -54,6 +54,29 @@ export interface DeployedContractRecord {
   sourcifyJobId: string;
 }
 
+export interface LiveUsdPortalProof {
+  settledLauncher: string;
+  openDemoLauncher: string;
+  openDemoCloseAt: number;
+  quoteToken: string;
+  quoteWrapper: string;
+  lockedSalt: string;
+  launchedToken: string;
+  launchedPool: string;
+  wrappedToken: string;
+  launchTxHash: string;
+  clearingTier: number;
+  clearingVolumeLots: number;
+  clearingPriceWei: string;
+  raisedWei: string;
+  poolTokenReserveWei: string;
+  poolQuoteReserveWei: string;
+  lpTotalSupply: string;
+  lpBurnedToDead: string;
+  freshRecipientB: string;
+  txs: Record<string, string>;
+}
+
 export interface LiveDeploymentManifest {
   network: string;
   chainId: number;
@@ -66,6 +89,7 @@ export interface LiveDeploymentManifest {
     hub: string;
     guardian: string;
     wbnb: string;
+    flapTestnetUsd?: string;
   };
   contracts: DeployedContractRecord[];
   liveSanityChecks: {
@@ -77,7 +101,10 @@ export interface LiveDeploymentManifest {
     cWbnbName: string;
     cWbnbSymbol: string;
     cWbnbRate: string;
+    usdFactoryLauncherCount?: number;
+    cUsdSymbol?: string;
   };
+  liveUsdPortalProof?: LiveUsdPortalProof;
 }
 
 export type WidgetLocale = "en" | "zh" | "ko";

@@ -10,26 +10,26 @@ import {IPortal} from "./flap/IPortal.sol";
 import {IStrategy} from "./flap/IStrategy.sol";
 import {LauncherBase} from "./flap/LauncherBase.sol";
 import {LauncherDescription} from "./flap/LauncherHelper.sol";
-import {IWBNB} from "./wrappers/ConfidentialWBNB.sol";
 import {FirstcallConfig, FirstcallFlapLib} from "./FirstcallFlapLib.sol";
 
 interface IConfidentialWrapper {
     function rate() external view returns (uint256);
+    function underlying() external view returns (address);
     function unwrap(address from, address to, euint64 amount) external returns (bytes32);
-    function unwrapRequester(bytes32 requestId) external view returns (address);
-    function finalizeUnwrap(bytes32 requestId, uint64 cleartext, bytes calldata proof) external;
-    function wrap(address to, uint256 amount) external returns (euint64);
-    function wrapExactReceived(address to, uint256 amount) external returns (uint64 wrappedRaw, euint64 minted);
 }
 
 /// @title FirstcallLauncher
 /// @notice FHE encrypted 32-tier fixed-supply subscription Launcher for Flap Pool Launch.
-/// @dev Immutable clone per launch. Total supply U = 2S (50% pool, 50% encrypted subscribers).
-///      Initial V2 pool price equals the uniform encrypted clearing price p*.
+/// @dev Immutable clone per launch. Supports native BNB (`quoteUnderlying == address(0)`) or any
+///      Portal-enabled 18-decimal ERC-20 quote asset via dedicated per-quote implementations/factories.
+///      Total supply U = 2S (50% pool, 50% encrypted subscribers); initial V2 pool price == clearing price p*.
 contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
     using SafeERC20 for IERC20;
 
     uint256 public constant QUOTE_RATE = 1e12;
+
+    /// @notice address(0) for native BNB (wrapped as cWBNB), or a Portal-enabled 18-decimal ERC-20 quote token.
+    address public immutable quoteUnderlying;
 
     bool private _locked;
     bool private _executing;
@@ -41,6 +41,7 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
     address public wrapperDeployer;
     address public creator;
     uint256 public saltFeeReserve;
+    bytes32 public lockedSalt;
 
     FirstcallConfig internal _cfg;
     address public launchedToken;
@@ -52,9 +53,11 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
     error NotExecuting();
     error InvalidDistribution();
     error InvalidSalt();
-    error InsufficientUnwrapBalance();
+    error Unauthorized();
+    error SaltAlreadyLocked();
     error LaunchMismatch();
 
+    event SaltLockedEarly(bytes32 indexed salt);
     event Launched(
         address indexed token,
         address indexed pool,
@@ -64,7 +67,8 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
         uint64 wrappedBaseRaw
     );
 
-    constructor() {
+    constructor(address quoteUnderlying_) {
+        quoteUnderlying = quoteUnderlying_;
         _locked = true;
     }
 
@@ -90,6 +94,8 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
         uint256 lockFee = IPortal(hub_).SALT_LOCK_FEE();
         if (msg.value != lockFee + BOND) revert InvalidFee();
         if (IConfidentialWrapper(quote_).rate() != QUOTE_RATE) revert InvalidConfig();
+        address expectedUnderlying = quoteUnderlying == address(0) ? wbnb_ : quoteUnderlying;
+        if (IConfidentialWrapper(quote_).underlying() != expectedUnderlying) revert InvalidConfig();
 
         hub = hub_;
         guardianAddr = guardian_;
@@ -116,6 +122,36 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
         if (msg.sender != wbnb) revert DirectEthNotAllowed();
     }
 
+    /// @notice Allows the creator to pre-lock a vanity 0x7777 salt before execution (mitigates F-04 mempool front-running).
+    /// @dev Spends `saltFeeReserve` immediately (zeroed before external call to prevent double-refund in `_releaseBond`).
+    ///      Per Flap Portal rules, once locked on Portal the salt lock fee is non-refundable even if the launch aborts.
+    function lockSaltEarly(bytes32 salt) external payable nonReentrant {
+        if (msg.sender != creator) revert Unauthorized();
+        if (salt == bytes32(0)) revert InvalidSalt();
+        if (lockedSalt != bytes32(0)) revert SaltAlreadyLocked();
+        State st = batches[1].state;
+        if (st == State.NONE || st == State.SETTLED || st == State.ABORTING || st == State.REFUNDING) {
+            revert WrongState();
+        }
+
+        uint256 lockFee = _consumeSaltFeeReserve();
+        lockedSalt = salt;
+        IPortal(hub).lockSalt{value: lockFee}(salt, 0);
+        emit SaltLockedEarly(salt);
+    }
+
+    function _consumeSaltFeeReserve() private returns (uint256 lockFee) {
+        lockFee = IPortal(hub).SALT_LOCK_FEE();
+        uint256 reserve = saltFeeReserve;
+        saltFeeReserve = 0;
+        if (lockFee <= reserve) {
+            if (msg.value != 0) revert InvalidFee();
+            if (reserve > lockFee) _reward(sponsor, reserve - lockFee);
+        } else {
+            if (msg.value != lockFee - reserve) revert InvalidFee();
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // LauncherBase / Flap display & read-only widget getters
     // ─────────────────────────────────────────────────────────────────────────
@@ -129,7 +165,7 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
     }
 
     function description() external view override returns (string memory) {
-        return FirstcallFlapLib.descriptionJson(_cfg);
+        return FirstcallFlapLib.descriptionJson(_cfg, quoteUnderlying);
     }
 
     function _description() internal pure override returns (LauncherDescription memory d) {
@@ -205,7 +241,7 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
     // ─────────────────────────────────────────────────────────────────────────
 
     function _canLaunch(uint64 lots, uint64 price) internal view override returns (bool) {
-        return FirstcallFlapLib.canLaunch(hub, _cfg, lots, price);
+        return FirstcallFlapLib.canLaunch(hub, _cfg, quoteUnderlying, lots, price);
     }
 
     function _requestUnwrap(uint64 amount) internal override returns (bytes32) {
@@ -215,41 +251,36 @@ contract FirstcallLauncher is FixedSupplyBook, LauncherBase, IStrategy {
     }
 
     function _finalizeUnwrap(bytes32 request, uint64 amount, bytes calldata proof) internal override {
-        IConfidentialWrapper cQuote = IConfidentialWrapper(address(quote));
-        if (cQuote.unwrapRequester(request) != address(0)) {
-            cQuote.finalizeUnwrap(request, amount, proof);
-        }
-        uint256 expectedWei = uint256(amount) * QUOTE_RATE;
-        if (IERC20(wbnb).balanceOf(address(this)) < expectedWei) revert InsufficientUnwrapBalance();
-        IWBNB(wbnb).withdraw(expectedWei);
+        FirstcallFlapLib.finalizeQuoteUnwrap(address(quote), quoteUnderlying, wbnb, request, amount, proof);
     }
 
     function _rewrap(uint64 amount) internal override {
-        uint256 expectedWei = uint256(amount) * QUOTE_RATE;
-        IWBNB(wbnb).deposit{value: expectedWei}();
-        IERC20(wbnb).forceApprove(address(quote), expectedWei);
-        IConfidentialWrapper(address(quote)).wrap(address(this), expectedWei);
+        FirstcallFlapLib.rewrapQuote(address(quote), quoteUnderlying, wbnb, amount);
     }
 
     function _execute(uint64 lots, uint64 amount, bytes32 salt) internal override {
-        if (salt == bytes32(0)) revert InvalidSalt();
         if (lots != _cfg.supplyLots) revert LaunchMismatch();
 
-        uint256 lockFee = IPortal(hub).SALT_LOCK_FEE();
-        uint256 reserve = saltFeeReserve;
-        saltFeeReserve = 0;
-        if (lockFee <= reserve) {
+        bytes32 effectiveSalt = lockedSalt;
+        bool alreadyLocked = effectiveSalt != bytes32(0);
+        uint256 lockFee;
+
+        if (alreadyLocked) {
+            if (salt != bytes32(0) && salt != effectiveSalt) revert InvalidSalt();
             if (msg.value != 0) revert InvalidFee();
-            if (reserve > lockFee) _reward(sponsor, reserve - lockFee);
         } else {
-            if (msg.value != lockFee - reserve) revert InvalidFee();
+            if (salt == bytes32(0)) revert InvalidSalt();
+            effectiveSalt = salt;
+            lockFee = _consumeSaltFeeReserve();
         }
 
-        // Atomic step 1+2: lockSalt + launchTaxTokenV2 (Portal calls back initializeDistribution)
+        // Atomic step 1+2: (optional lockSalt) + launchTaxTokenV2 (Portal calls back initializeDistribution)
         uint256 poolQuoteWei = uint256(amount) * QUOTE_RATE;
         _executing = true;
         _receivedDistribution = false;
-        (address t, address po) = FirstcallFlapLib.launchOnPortal(hub, _cfg, creator, salt, lockFee, poolQuoteWei);
+        (address t, address po) = FirstcallFlapLib.launchOnPortal(
+            hub, _cfg, quoteUnderlying, creator, effectiveSalt, alreadyLocked, lockFee, poolQuoteWei
+        );
         _executing = false;
 
         if (!_receivedDistribution || launchedToken != t || receivedTokenWei == 0) revert LaunchMismatch();

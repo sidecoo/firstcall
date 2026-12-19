@@ -25,7 +25,8 @@ $mutants = @(
     @('refund from need instead of actual escrow', 'contracts/core/Orders.sol', 'FHE.sub(r.escrow, r.payment)', 'FHE.sub(r.need, r.payment)'),
     @('bypass EXECUTING guard on initializeDistribution', 'contracts/FirstcallLauncher.sol', 'if (!_executing || _receivedDistribution) revert NotExecuting();', 'if (_receivedDistribution) revert NotExecuting();'),
     @('relax full-claim batch cap above 6 (15M HCU bound)', 'contracts/core/CallbookBook.sol', 'uint256 public constant MAX_FULL_CLAIM_BATCH = 6;', 'uint256 public constant MAX_FULL_CLAIM_BATCH = 8;'),
-    @('disable live Portal liquidity floor recheck', 'contracts/FirstcallLauncher.sol', 'return FirstcallFlapLib.canLaunch(hub, _cfg, lots, price);', 'return true;')
+    @('disable live Portal liquidity floor recheck', 'contracts/FirstcallLauncher.sol', 'return FirstcallFlapLib.canLaunch(hub, _cfg, quoteUnderlying, lots, price);', 'return true;'),
+    @('bypass creator guard on lockSaltEarly', 'contracts/FirstcallLauncher.sol', 'if (msg.sender != creator) revert Unauthorized();', 'if (msg.sender == address(0)) revert Unauthorized();')
 )
 
 $clean = Invoke-UnitSuite

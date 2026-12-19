@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
+import { LiveTestnetDesk } from "./components/LiveTestnetDesk";
 import { SimulatorDesk } from "./components/SimulatorDesk";
 import { WidgetWorkbench } from "./components/WidgetWorkbench";
 import { VisibilityPanel } from "./components/VisibilityPanel";
 import { EvidenceLedger } from "./components/EvidenceLedger";
 import { EVIDENCE_DATA, LIVE_DEPLOYMENT, VISIBILITY_DATA } from "./engine/data";
 
-type DeskTabId = "simulator" | "workbench" | "visibility" | "evidence";
+type DeskTabId = "live" | "simulator" | "workbench" | "visibility" | "evidence";
 
 interface DeskTabDef {
   id: DeskTabId;
@@ -14,6 +15,7 @@ interface DeskTabDef {
 }
 
 const DESK_TABS: DeskTabDef[] = [
+  { id: "live", label: "Live Chain-97 Desk", count: "FHE" },
   { id: "simulator", label: "Auction & Parity Desk", count: "K=32" },
   { id: "workbench", label: "Flap Widget Workbench", count: "v1" },
   { id: "visibility", label: "Selective Visibility", count: String(VISIBILITY_DATA.facts.length) },
@@ -21,8 +23,13 @@ const DESK_TABS: DeskTabDef[] = [
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<DeskTabId>("simulator");
+  const [activeTab, setActiveTab] = useState<DeskTabId>("live");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const primaryFactory =
+    LIVE_DEPLOYMENT.contracts.find((c) => c.name === "FirstcallLauncherFactory (USD)") ??
+    LIVE_DEPLOYMENT.contracts[0];
+  const liveProof = LIVE_DEPLOYMENT.liveUsdPortalProof;
 
   const selectTab = (index: number, focus = false) => {
     const next = DESK_TABS[index];
@@ -62,19 +69,19 @@ export function App() {
             </div>
             <h1 className="desk-title">Firstcall Launch Auction Desk</h1>
             <p className="desk-subtitle">
-              Immutable 32-tier FHE encrypted subscription Launcher for Flap Pool Launch. Uniform clearing price{" "}
-              <code className="mono">p*</code> seeds 50% of supply into the Pancake V2 pool at exact opening parity (
-              <code className="mono">0 wei</code> spread) with <code className="mono">creatorBuyQuote = 0</code> and
-              burned LP.
+              Immutable 32-tier FHE encrypted subscription Launcher for Flap Pool Launch (dual-quote BNB &amp; ERC-20
+              USD). Uniform clearing price <code className="mono">p*</code> seeds 50% of supply into the Pancake V2 pool
+              at exact opening parity (<code className="mono">0 wei</code> spread) with{" "}
+              <code className="mono">creatorBuyQuote = 0</code> and burned LP.
             </p>
           </div>
 
           <div className="proof-pill-row">
-            <span className="badge badge-emerald">CHAIN-97 LIVE · 7/7 SOURCIFY</span>
-            <span className="badge badge-amber">LOCAL SIMULATOR</span>
+            <span className="badge badge-emerald">CHAIN-97 LIVE · REAL FLAP PORTAL</span>
+            <span className="badge badge-emerald">BROWSER ZAMA FHE SDK</span>
             <span className="badge badge-neutral">ZERO EXTERNAL CDNS</span>
             <a
-              href="https://github.com/boowenchen/firstcall"
+              href="https://github.com/sidecoo/firstcall"
               target="_blank"
               rel="noopener noreferrer"
               className="badge badge-neutral"
@@ -99,25 +106,27 @@ export function App() {
             <span className="kpi-label">Live BSC Testnet Factory</span>
             <span className="kpi-value">
               <a
-                href={`https://testnet.bscscan.com/address/${LIVE_DEPLOYMENT.contracts[0]?.address ?? ""}`}
+                href={`https://testnet.bscscan.com/address/${primaryFactory?.address ?? ""}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ color: "inherit", textDecoration: "underline" }}
               >
-                0x0b61...4fA9
+                {primaryFactory ? `${primaryFactory.address.slice(0, 6)}...${primaryFactory.address.slice(-4)}` : "—"}
               </a>
             </span>
-            <span className="kpi-foot">Chain 97 · 7/7 Sourcify verified · lf-v1</span>
+            <span className="kpi-foot">Chain 97 · Dual-Quote (BNB + USD) · lf-v1</span>
           </div>
           <div className="kpi-tile">
-            <span className="kpi-label">Chain-97 Fork Clearing</span>
-            <span className="kpi-value">k* = 5 · 3.0 BNB</span>
-            <span className="kpi-foot">p* = 60 raw/lot · 0 wei pool spread</span>
+            <span className="kpi-label">Live Official Portal Launch</span>
+            <span className="kpi-value">
+              {liveProof ? `${liveProof.launchedToken.slice(0, 6)}...${liveProof.launchedToken.slice(-4)}` : "Fork + Live"}
+            </span>
+            <span className="kpi-foot">Real 0x7777 token · 0 wei spread · LP burned</span>
           </div>
           <div className="kpi-tile">
             <span className="kpi-label">Verification Suite</span>
-            <span className="kpi-value">19+2 Tests · 256 Fuzz</span>
-            <span className="kpi-foot">6/6 mutants killed · 23/23 HCU &lt;= 15M</span>
+            <span className="kpi-value">21+3 Tests · 256 Fuzz</span>
+            <span className="kpi-foot">7/7 mutants killed · 23/23 HCU &lt;= 15M</span>
           </div>
           <div className="kpi-tile">
             <span className="kpi-label">72h BSC Mainnet Context</span>
@@ -161,6 +170,14 @@ export function App() {
       <main>
         <div
           role="tabpanel"
+          aria-labelledby="tab-live"
+          hidden={activeTab !== "live"}
+        >
+          {activeTab === "live" && <LiveTestnetDesk />}
+        </div>
+
+        <div
+          role="tabpanel"
           aria-labelledby="tab-simulator"
           hidden={activeTab !== "simulator"}
         >
@@ -197,7 +214,7 @@ export function App() {
           <strong>Firstcall</strong> · Immutable FHE 32-tier Launcher for Flap Pool Launch (<code>lf-v1</code> &amp;{" "}
           <code>launcher-detail/v1</code>) ·{" "}
           <a
-            href="https://github.com/boowenchen/firstcall"
+            href="https://github.com/sidecoo/firstcall"
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: "inherit", textDecoration: "underline" }}
@@ -215,9 +232,8 @@ export function App() {
           </a>
         </div>
         <div>
-          Live BSC Testnet (Chain 97) Factory{" "}
-          <code className="mono">{LIVE_DEPLOYMENT.contracts[0]?.address}</code> (7/7 Sourcify verified). Simulator runs
-          locally in-browser.
+          Live BSC Testnet (Chain 97) Dual-Quote Factories · Official Flap Portal{" "}
+          <code className="mono">0x00004210...0000</code> · Zero external CDNs.
         </div>
       </footer>
     </div>

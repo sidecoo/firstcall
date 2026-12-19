@@ -7,10 +7,17 @@ import {IPortal, IPortalTypes} from "./flap/IPortal.sol";
 import {Distribution, DistributionTarget} from "./flap/Distribution.sol";
 import {LauncherDescription, LauncherHelper} from "./flap/LauncherHelper.sol";
 import {LaunchExtensionHelper} from "./flap/LaunchExtensionHelper.sol";
+import {IWBNB} from "./wrappers/ConfidentialWBNB.sol";
 import {IFirstcallWrapperDeployer} from "./wrappers/FirstcallWrapperDeployer.sol";
 
 interface ITokenWrapExact {
     function wrapExactReceived(address to, uint256 amount) external returns (uint64 wrappedRaw, bytes32 minted);
+}
+
+interface IQuoteConfWrapper {
+    function unwrapRequester(bytes32 requestId) external view returns (address);
+    function finalizeUnwrap(bytes32 requestId, uint64 cleartext, bytes calldata proof) external;
+    function wrap(address to, uint256 amount) external returns (bytes32);
 }
 
 /// @notice Launch configuration decoded from Flap Pool Launch `Portal.newLauncher(factory, data)`.
@@ -29,7 +36,7 @@ struct FirstcallConfig {
     uint16 marketingBps;
 }
 
-/// @notice Linked Flap formatting, floor-check, and Portal launch library for FirstcallLauncher.
+/// @notice Linked Flap formatting, floor-check, unwrap/rewrap, and Portal launch library for FirstcallLauncher.
 library FirstcallFlapLib {
     using SafeERC20 for IERC20;
 
@@ -37,11 +44,17 @@ library FirstcallFlapLib {
     uint32 internal constant TAX_DURATION = 30 days;
     uint32 internal constant ANTI_FARMER_DURATION = 1 days;
 
-    function descriptionJson(FirstcallConfig storage cfg) external view returns (string memory) {
+    error InsufficientUnwrapBalance();
+
+    function descriptionJson(FirstcallConfig storage cfg, address quoteUnderlying)
+        external
+        view
+        returns (string memory)
+    {
         LauncherDescription memory d;
         d.name = cfg.name;
         d.symbol = cfg.symbol;
-        d.quoteToken = address(0);
+        d.quoteToken = quoteUnderlying;
         d.targetRaise = uint256(cfg.supplyLots) * uint256(cfg.basePriceRaw) * QUOTE_RATE;
         d.poolTokenRatio = 5e17;
         d.titleZh = unicode"Firstcall 加密認購";
@@ -51,17 +64,19 @@ library FirstcallFlapLib {
         return LauncherHelper.toJson(d);
     }
 
-    function canLaunch(address hub, FirstcallConfig storage cfg, uint64 lots, uint64 price)
-        external
-        view
-        returns (bool)
-    {
-        (bool enabled, uint256 priceUsd) = IPortal(hub).launchQuoteConfig(0, address(0));
+    function canLaunch(
+        address hub,
+        FirstcallConfig storage cfg,
+        address quoteUnderlying,
+        uint64 lots,
+        uint64 price
+    ) external view returns (bool) {
+        (bool enabled, uint256 priceUsd) = IPortal(hub).launchQuoteConfig(0, quoteUnderlying);
         if (!enabled || priceUsd == 0) return false;
 
         uint256 pToken = uint256(cfg.supplyLots) * uint256(cfg.tokensPerLot) * 1e18;
         IPortalTypes.GraduationFloorParams memory fp = IPortalTypes.GraduationFloorParams({
-            quoteToken: address(0),
+            quoteToken: quoteUnderlying,
             quotePriceUsd: priceUsd,
             poolQuote: uint256(lots) * uint256(price) * QUOTE_RATE,
             poolToken: pToken,
@@ -72,18 +87,53 @@ library FirstcallFlapLib {
         return fr.meetsCreateFloor;
     }
 
+    function finalizeQuoteUnwrap(
+        address quote,
+        address quoteUnderlying,
+        address wbnb,
+        bytes32 request,
+        uint64 amount,
+        bytes calldata proof
+    ) external {
+        IQuoteConfWrapper cQuote = IQuoteConfWrapper(quote);
+        if (cQuote.unwrapRequester(request) != address(0)) {
+            cQuote.finalizeUnwrap(request, amount, proof);
+        }
+        uint256 expectedWei = uint256(amount) * QUOTE_RATE;
+        address asset = quoteUnderlying == address(0) ? wbnb : quoteUnderlying;
+        if (IERC20(asset).balanceOf(address(this)) < expectedWei) revert InsufficientUnwrapBalance();
+        if (quoteUnderlying == address(0)) {
+            IWBNB(wbnb).withdraw(expectedWei);
+        }
+    }
+
+    function rewrapQuote(address quote, address quoteUnderlying, address wbnb, uint64 amount) external {
+        uint256 expectedWei = uint256(amount) * QUOTE_RATE;
+        address asset = quoteUnderlying == address(0) ? wbnb : quoteUnderlying;
+        if (quoteUnderlying == address(0)) {
+            IWBNB(wbnb).deposit{value: expectedWei}();
+        }
+        IERC20(asset).forceApprove(quote, expectedWei);
+        IQuoteConfWrapper(quote).wrap(address(this), expectedWei);
+    }
+
     function launchOnPortal(
         address hub,
         FirstcallConfig storage cfg,
+        address quoteUnderlying,
         address creator,
         bytes32 salt,
+        bool saltAlreadyLocked,
         uint256 lockFee,
         uint256 poolQuoteWei
     ) external returns (address token, address pool) {
-        IPortal(hub).lockSalt{value: lockFee}(salt, 0);
+        if (!saltAlreadyLocked) {
+            IPortal(hub).lockSalt{value: lockFee}(salt, 0);
+        }
 
         uint256 pToken = uint256(cfg.supplyLots) * uint256(cfg.tokensPerLot) * 1e18;
-        IPortalTypes.CreateTaxTokenParams memory p = _buildLaunchParams(cfg, creator, salt, poolQuoteWei, pToken);
+        IPortalTypes.CreateTaxTokenParams memory p =
+            _buildLaunchParams(cfg, quoteUnderlying, creator, salt, poolQuoteWei, pToken);
         Distribution memory dist = Distribution({
             target: DistributionTarget.EXPLICIT,
             strategy: address(this),
@@ -91,7 +141,14 @@ library FirstcallFlapLib {
             configData: ""
         });
         IPortalTypes.CreatorBuyParams memory cb;
-        return IPortal(hub).launchTaxTokenV2{value: poolQuoteWei}(p, dist, cb);
+
+        if (quoteUnderlying == address(0)) {
+            return IPortal(hub).launchTaxTokenV2{value: poolQuoteWei}(p, dist, cb);
+        }
+
+        IERC20(quoteUnderlying).forceApprove(hub, poolQuoteWei);
+        (token, pool) = IPortal(hub).launchTaxTokenV2{value: 0}(p, dist, cb);
+        IERC20(quoteUnderlying).forceApprove(hub, 0);
     }
 
     function deployAndWrap(address wrapperDeployer, FirstcallConfig storage cfg, address token, uint256 receivedWei)
@@ -107,6 +164,7 @@ library FirstcallFlapLib {
 
     function _buildLaunchParams(
         FirstcallConfig storage cfg,
+        address quoteUnderlying,
         address creator,
         bytes32 salt,
         uint256 poolQuoteWei,
@@ -117,7 +175,7 @@ library FirstcallFlapLib {
         p.meta = cfg.meta;
         p.totalSupply = pToken * 2;
         p.salt = salt;
-        p.quoteToken = address(0);
+        p.quoteToken = quoteUnderlying;
         p.dexId = 0;
         p.poolQuote = poolQuoteWei;
         p.poolToken = pToken;

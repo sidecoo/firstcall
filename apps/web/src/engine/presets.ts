@@ -215,11 +215,11 @@ export interface ContractSizeRow {
 }
 
 export const CONTRACT_SIZES: ContractSizeRow[] = [
-  { contract: "FirstcallLauncher.sol", runtimeBytes: 24_114, limitBytes: 24_576, role: "Immutable K=32 FHE clone, IStrategy callback, atomic Portal launch & 8 widget getters" },
-  { contract: "FirstcallWrapperDeployer.sol", runtimeBytes: 13_600, limitBytes: 24_576, role: "Per-launch ERC-7984 wrapper factory keeping FirstcallLauncher under EIP-170" },
-  { contract: "ConfidentialWBNB.sol", runtimeBytes: 11_271, limitBytes: 24_576, role: "OZ ERC7984ERC20Wrapper over canonical WBNB (rate 1e12) with wrapNative()" },
-  { contract: "FirstcallTokenWrapper.sol", runtimeBytes: 10_502, limitBytes: 24_576, role: "OZ ERC7984ERC20Wrapper measuring exact received balance W via wrapExactReceived() (ERC-1363 disabled)" },
-  { contract: "FirstcallLauncherFactory.sol", runtimeBytes: 9_211, limitBytes: 24_576, role: "Flap LauncherFactoryBase (lf-v1), 12-field schema, upgradeVaultImplementation reverts" },
+  { contract: "FirstcallLauncher.sol", runtimeBytes: 21_624, limitBytes: 24_576, role: "Immutable K=32 FHE clone (dual-quote BNB/ERC-20, lockSaltEarly F-04, IStrategy callback & 8 widget getters; 2,952 B margin)" },
+  { contract: "FirstcallWrapperDeployer.sol", runtimeBytes: 12_192, limitBytes: 24_576, role: "Per-launch ERC-7984 wrapper factory keeping FirstcallLauncher well under EIP-170" },
+  { contract: "ConfidentialWBNB.sol", runtimeBytes: 9_712, limitBytes: 24_576, role: "OZ ERC7984ERC20Wrapper over canonical WBNB (rate 1e12) with wrapNative()" },
+  { contract: "FirstcallTokenWrapper.sol", runtimeBytes: 9_251, limitBytes: 24_576, role: "OZ ERC7984ERC20Wrapper measuring exact received balance W (used for cUSD quote & launched cTokens; ERC-1363 disabled)" },
+  { contract: "FirstcallLauncherFactory.sol", runtimeBytes: 8_179, limitBytes: 24_576, role: "Flap LauncherFactoryBase (lf-v1), 12-field schema, per-quote immutable implementation binding, upgradeVaultImplementation reverts" },
 ];
 
 export interface SlitherDispositionRow {

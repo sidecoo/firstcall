@@ -16,7 +16,7 @@
     "none": "Not deployed yet",
     "privacyNote": "Individual order quantities, limit tiers, escrow amounts, fills, and refunds remain FHE-encrypted on-chain.",
     "openApp": "Open Firstcall Encrypted Order App",
-    "redirectUnavailable": "Use the Firstcall web app to wrap cWBNB, submit encrypted bids, and claim ERC-7984 tokens.",
+    "redirectUnavailable": "Use the Firstcall web app to wrap cWBNB or cUSD, submit encrypted bids, and claim ERC-7984 tokens.",
     "state0": "Uninitialized",
     "state1": "Open (Accepting Encrypted Bids)",
     "state2": "Clearing (FHE 32-Tier Auction)",
@@ -24,7 +24,7 @@
     "state4": "Priced (Awaiting Unwrap)",
     "state5": "Unwrap Requested",
     "state6": "Unwrapped (Ready to Launch)",
-    "state7": "Aborting (Rewrapping cWBNB)",
+    "state7": "Aborting (Rewrapping Quote)",
     "state8": "Refunding (Full Escrow Return)",
     "state9": "Settled (Pool Live & Claimable)"
   },
@@ -45,7 +45,7 @@
     "none": "尚未部署",
     "privacyNote": "單筆認購量、限價檔位、託管額、個人成交量與退款在鏈上皆為 FHE 密文，不公開個別明文。",
     "openApp": "前往 Firstcall 加密下單頁",
-    "redirectUnavailable": "請透過 Firstcall 網站包裝 cWBNB、送出加密認購單與領取 ERC-7984 代幣。",
+    "redirectUnavailable": "請透過 Firstcall 網站包裝 cWBNB 或 cUSD、送出加密認購單與領取 ERC-7984 代幣。",
     "state0": "未初始化",
     "state1": "開放中（接收加密認購）",
     "state2": "清算中（32 檔密文競價）",
@@ -53,7 +53,7 @@
     "state4": "已定價（待解包）",
     "state5": "解包請求中",
     "state6": "已解包（待原子發射）",
-    "state7": "取消中（回包 cWBNB）",
+    "state7": "取消中（回包報價資產）",
     "state8": "退款中（全額退回託管）",
     "state9": "已結算（池子已開、可加密領取）"
   },
@@ -74,7 +74,7 @@
     "none": "미배포",
     "privacyNote": "개별 주문 수량, 지정가 단계, 에스크로, 체결량 및 환불액은 온체인에서 FHE 암호화로 유지됩니다.",
     "openApp": "Firstcall 암호화 청약 앱 열기",
-    "redirectUnavailable": "cWBNB 래핑, 암호화 청약 및 ERC-7984 수령은 Firstcall 웹 앱에서 진행하세요.",
+    "redirectUnavailable": "cWBNB/cUSD 래핑, 암호화 청약 및 ERC-7984 수령은 Firstcall 웹 앱에서 진행하세요.",
     "state0": "미초기화",
     "state1": "진행 중 (암호화 주문 접수)",
     "state2": "청산 중 (32단계 FHE 경매)",
@@ -82,7 +82,7 @@
     "state4": "가격 확정 (언랩 대기)",
     "state5": "언랩 요청됨",
     "state6": "언랩 완료 (원자적 출시 대기)",
-    "state7": "취소 중 (cWBNB 재래핑)",
+    "state7": "취소 중 (견적 자산 재래핑)",
     "state8": "환불 중 (전액 에스크로 반환)",
     "state9": "정산 완료 (풀 오픈 및 수령 가능)"
   }

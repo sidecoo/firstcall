@@ -6,7 +6,7 @@
   "surfaces": ["launcher-ui"],
   "identity": {
     "chainId": 97,
-    "factoryAddress": "0x0b615a3844EddC41c62E7a091f47fbc435c54fA9"
+    "factoryAddress": "0xBE2A2bD902788b366250E962497a046158e6199d"
   },
   "reads": {
     "batchState": {

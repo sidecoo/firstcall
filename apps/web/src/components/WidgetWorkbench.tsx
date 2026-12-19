@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Launcher } from "@repo/widget/Component";
-import { WIDGET_I18N, WIDGET_MANIFEST, type WidgetLocale } from "../engine/data";
+import { LIVE_DEPLOYMENT, WIDGET_I18N, WIDGET_MANIFEST, type WidgetLocale } from "../engine/data";
 
 interface PhasePreset {
   id: "PREP" | "OPEN" | "CLEARING" | "UNWRAPPED" | "SETTLED" | "REFUNDING";
@@ -125,7 +125,31 @@ export function WidgetWorkbench() {
   const [hostAvailable, setHostAvailable] = useState<boolean>(true);
   const [lastRedirect, setLastRedirect] = useState<string | null>(null);
 
-  const activePhase = PHASE_PRESETS.find((p) => p.id === phaseId) ?? PHASE_PRESETS[4]!;
+  const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
+  const activePhase = useMemo(() => {
+    const base = PHASE_PRESETS.find((p) => p.id === phaseId) ?? PHASE_PRESETS[4]!;
+    if (phaseId === "SETTLED" && liveRun) {
+      return {
+        ...base,
+        label: "SETTLED (Live Official Flap Portal)",
+        description:
+          "Live BSC Testnet official Flap Portal launch: real 0x7777 token, real PancakeSwap V2 USD pool, 0 wei spread, burned LP, and verified Zama KMS clearing.",
+        launcherAddress: liveRun.settledLauncher,
+        quoteSymbol: "USD",
+        snapshot: {
+          batchState: "9",
+          orderCount: "3",
+          closeAt: String(liveRun.openDemoCloseAt || 1797600000),
+          clearingPriceWei: liveRun.clearingPriceWei,
+          raisedWei: liveRun.raisedWei,
+          launchedToken: liveRun.launchedToken,
+          launchedPool: liveRun.launchedPool,
+          wrappedToken: liveRun.wrappedToken,
+        },
+      };
+    }
+    return { ...base, quoteSymbol: "BNB" };
+  }, [phaseId, liveRun]);
   const readEntries = useMemo(() => Object.entries(WIDGET_MANIFEST.reads), []);
   const isZeroFactory = /^0x0{40}$/i.test(WIDGET_MANIFEST.identity.factoryAddress);
 
@@ -143,6 +167,7 @@ export function WidgetWorkbench() {
     () => ({
       launcherAddress: activePhase.launcherAddress,
       locale,
+      quoteSymbol: activePhase.quoteSymbol,
       identity: WIDGET_MANIFEST.identity,
       snapshot: activePhase.snapshot,
     }),

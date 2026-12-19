@@ -1,20 +1,39 @@
 # Firstcall
 
-**Firstcall** is an immutable, FHE-encrypted 32-tier subscription Launcher integrated natively with **Flap Pool Launch** (`Portal v1.3.0` on BSC Testnet / `v1.3.1` on BNB Chain) and **Zama fhEVM**.
+**Firstcall** is an immutable, FHE-encrypted 32-tier subscription Launcher integrated natively with **Flap Pool Launch** (`Portal v1.3.0` on BSC Testnet / `v1.3.1` on BNB Chain) and **Zama fhEVM**, supporting both **native BNB (`cWBNB`)** and **ERC-20 USD (`cUSD`)** quote factories.
 
 - **Web Console:** https://firstcall.sidecoo.com
 - **Demo Video:** https://youtu.be/XtuVjiDemPM (1:26)
-- **Repository:** https://github.com/boowenchen/firstcall
+- **Repository:** https://github.com/sidecoo/firstcall
 - **License:** [MIT](LICENSE)
 
-> **Shared Engine Disclosure:** Firstcall's fixed-supply encrypted clearing libraries (`contracts/core/Clearing.sol`, `Orders.sol`, `CallbookBook.sol`, `LaunchBook.sol`, `FixedSupplyBook.sol`) are adapted from our shared open-source `callbook` v0.3 encrypted batch-auction engine, extended here for deferred per-launch ERC-7984 token wrapper deployment, exact proportional delivery by actual wrapped supply `W`, and a 6-order full-claim batch cap (`<= 15M` HCU).
+> **Shared Engine Disclosure:** Firstcall's fixed-supply encrypted clearing libraries (`contracts/core/Clearing.sol`, `Orders.sol`, `CallbookBook.sol`, `LaunchBook.sol`, `FixedSupplyBook.sol`) are adapted from our shared open-source `callbook` v0.3 encrypted batch-auction engine, extended here for dual-quote (`BNB` / `ERC-20`) Flap Pool Launch settlement, creator early vanity-salt pre-locking (`lockSaltEarly`), deferred per-launch ERC-7984 token wrapper deployment, exact proportional delivery by actual wrapped supply `W`, and a 6-order full-claim batch cap (`<= 15M` HCU).
+
+---
+
+## Live Proof on the Real Official Flap Pool Launch Portal (BSC Testnet — Chain 97)
+
+Firstcall v2 executed a **complete, live, end-to-end Zama FHE token launch** on the **real official Flap Pool Launch Portal (`0x000042108465206185A077Edc3F3fd2b49060000`)** using Flap's official mintable Testnet USD quote (`0x190C989D5665a0e404B444b53CAE9AbCfb600157`) and real Zama KMS threshold decryption (`deployments/bsc-testnet-97.json`):
+
+| Live On-Chain Milestone (Chain 97) | Verified Value / Explorer Link |
+| --- | --- |
+| Settled USD Launcher Clone | [`0xc0Df8A16E33711C6443CD0557224C721eb821E9E`](https://testnet.bscscan.com/address/0xc0Df8A16E33711C6443CD0557224C721eb821E9E) ([`newLauncher` tx](https://testnet.bscscan.com/tx/0xa649bc94708e43891b80644c3f085147c1caaab4e7d5bdc8c41aff8655fb5ef0)) |
+| Early Vanity Salt Lock (`F-04`) | [`lockSaltEarly` tx](https://testnet.bscscan.com/tx/0x32eb9495b45b1a191a8dded26c39bc91ae29d0baa5d5247a374bb9367a569fab) |
+| 3 Real Zama FHE Encrypted Bids | [`bid #0`](https://testnet.bscscan.com/tx/0xca5e6a36f7f22363a053f7958b76f64f92d751249b09dc697bf362ddac458f16) · [`bid #1`](https://testnet.bscscan.com/tx/0x88753fb490c95c2fa43ae14e21f55971ebe8fcfa0450131f1003675ed4198030) · [`bid #2`](https://testnet.bscscan.com/tx/0xa6ce8a82f019b6af74a8d9a8a0478d44d431db47bbdde624383f7936d1df5e8c) |
+| Real Zama KMS Settlement & Unwrap | [`settle` tx](https://testnet.bscscan.com/tx/0xff65b58fd658e3008e23582327c3ea1e31b5264fc67d85247cbb126d1b4c989f) · [`finalizeUnwrap` tx](https://testnet.bscscan.com/tx/0x2ddaefa48a7c07ddd65d5e9a753000dcd969520f55c01c121647f63aaf8bd151) |
+| Official `Portal.launchTaxTokenV2` Execution | [`execute(0x0)` tx](https://testnet.bscscan.com/tx/0xbb61b0fd28b99c5b270e8f8b68b45e1954823403fee86d49be661899430e13f7) |
+| Launched `0x7777` Vanity Token (`FCLV`) | [`0x8807C62935c2C4B854da9B77Eb1208488e177777`](https://testnet.bscscan.com/address/0x8807C62935c2C4B854da9B77Eb1208488e177777) |
+| Real PancakeSwap V2 USD Pool | [`0x28a488AB859BaAF18C18bD38A2677F247782C0B6`](https://testnet.bscscan.com/address/0x28a488AB859BaAF18C18bD38A2677F247782C0B6) (`300,000,000 FCLV` / `3,477.819 USD`, **`0 wei` spread**, `100%` LP burned to `0x...dEaD`) |
+| Per-Launch `ERC-7984` Token Wrapper | [`0x460675D05a1eCCeC06eA45f9f2bC6Da30B7ddCDc`](https://testnet.bscscan.com/address/0x460675D05a1eCCeC06eA45f9f2bC6Da30B7ddCDc) |
+| Permissionless Claims + Post-Claim `confidentialTransfer` | [`claim(0,1)`](https://testnet.bscscan.com/tx/0xa7043f27857cc92f0235e2a8841c847587ad0f89b31d1e867f45086c8dd9c221) · [`claim(2)`](https://testnet.bscscan.com/tx/0xdf3dde0bd84ec4bffa9a2963250ec3d4133c78320c0c17c84b7b488a0dce13a7) · [`confidentialTransfer -> Fresh B`](https://testnet.bscscan.com/tx/0x9510caad25213d82fcdefbc510841668469dbab526aa830a35eb25a122dd8734) |
+| **Live 40-Day `OPEN` Demo Launcher (Interactive Bidding)** | [`0xA2Bb9bf629D193B272c3Df1e759278Da402A6749`](https://testnet.bscscan.com/address/0xA2Bb9bf629D193B272c3Df1e759278Da402A6749) (open until `2027-01-28`, testable directly in `apps/web` Live Chain-97 Desk with free Testnet USD) |
 
 ---
 
 ## Target Users
 
-1. **Token Creators on Flap Pool Launch:** Projects seeking fair opening price discovery without block-0 sniping or creator-bundle optics (`creatorBuyQuote = 0`, 50% liquidity pooled at exact clearing price, LP burned to `0x...dEaD`, creator revenue strictly from transparent post-launch tax `MARKETING` slot).
-2. **Subscribers / Community Buyers:** Participants who want to bid size and maximum valuation without leaking intent to the mempool, creators, or rival bidders, receiving confidential ERC-7984 token allocations and refunds.
+1. **Token Creators on Flap Pool Launch:** Projects seeking fair opening price discovery without block-0 sniping or creator-bundle optics (`creatorBuyQuote = 0`, 50% liquidity pooled at exact clearing price, LP burned to `0x...dEaD`, creator revenue strictly from transparent post-launch tax `MARKETING` slot, vanity salt pre-locked via `lockSaltEarly`).
+2. **Subscribers / Community Buyers:** Participants who want to bid size and maximum valuation without leaking intent to the mempool, creators, or rival bidders, receiving confidential ERC-7984 token allocations and refunds (and able to transfer confidentially to a fresh address via `ERC7984.confidentialTransfer`).
 3. **Permissionless Keepers:** Any third party can advance `clearStep`, `settle`, `requestUnwrap`, `finalizeUnwrap`, `execute`, `abort`, and `claim` in exchange for pull-credit BNB fees and execution bond shares.
 
 ---
@@ -34,19 +53,19 @@ Measured on **BNB Smart Chain Mainnet** across 72 hours (blocks `139,445,529` ->
 | First-block buyers sharing a funding source / creator-funded sniped tokens | **10.9%** (234 clusters) / **214 tokens** (8.3%) |
 
 **What Firstcall changes:**
-- Every subscriber bids `(quantity q, limit tier L)` in **Zama FHE ciphertexts** across **K = 32** strictly increasing price tiers, escrowing `q * p_L` in **cWBNB** (`ERC-7984`, 6 decimals, `1 raw = 10^12 wei`).
+- Every subscriber bids `(quantity q, limit tier L)` in **Zama FHE ciphertexts** across **K = 32** strictly increasing price tiers, escrowing `q * p_L` in **cWBNB** or **cUSD** (`ERC-7984`, 6 decimals, `1 raw = 10^12 wei`).
 - After the window closes, the contract homomorphically finds the highest clearing price `p*` whose cumulative demand covers `S` (6-step clearing, every step `<= 14.71M` HCU).
-- Total supply `U = 2S` is split **50% to the V2 liquidity pool (`S` tokens + `R = S * p*` BNB)** and **50% to subscribers (`S` tokens, wrapped into a per-launch OZ `ERC7984ERC20Wrapper`)**.
+- Total supply `U = 2S` is split **50% to the V2 liquidity pool (`S` tokens + `R = S * p*` quote)** and **50% to subscribers (`S` tokens, wrapped into a per-launch OZ `ERC7984ERC20Wrapper`)**.
 - **`creatorBuyQuote = 0`**, **`antiSniperMode = 0`**, LP burned to `0x...dEaD`, and **initial V2 pool price equals the exact clearing price `p*` (`0 wei` opening discount)**.
 
 ### Comparison with Prior Approaches
 
-| Design | Privacy Scope | Price Discovery | Pool Launch Integration |
+| Design | Privacy Scope | Price Discovery | Official Flap Portal Integration |
 | --- | --- | --- | --- |
 | **FogLaunch** | Encrypts only 0–100% progress / shallow hiding | Fixed price / no encrypted orderbook | Custom wrapper |
-| **poodfun** (Groth16) | Anonymous participation, fixed-denomination notes (requires trusted setup) | None | Standalone pool |
-| **signalx** (commit-reveal) | Plaintext amounts exposed on reveal | Reveal-phase leakage & selective non-reveal | Custom |
-| **Firstcall (FHE)** | Bid size, limit price, escrow, fill, payment, refund, and token delivery remain FHE-encrypted (no trusted setup, no reveal phase) | **32-tier uniform clearing price `p*`**, exact `poolPrice == p*` | Full Flap `lf-v1` Factory + `IStrategy` + `encodeCreator` + `launcher-detail/v1` widget |
+| **poodfun** (Groth16) | Anonymous participation, fixed-denomination notes (requires trusted setup) | None | Standalone / mock portal |
+| **SealedLaunch / commit-reveal** | Plaintext amounts exposed on reveal | Reveal-phase leakage & selective non-reveal | Real Portal USD launch, no FHE/ZK |
+| **Firstcall (FHE)** | Bid size, limit price, escrow, fill, payment, refund, and token delivery remain FHE-encrypted (no trusted setup, no reveal phase) | **32-tier uniform clearing price `p*`**, exact `poolPrice == p*` (`0 wei` spread) | **Live end-to-end launch on real official Flap Portal v1.3.0** + `lf-v1` Dual-Quote Factories + `IStrategy` + `launcher-detail/v1` Widget |
 
 ---
 
@@ -59,21 +78,24 @@ Measured on **BNB Smart Chain Mainnet** across 72 hours (blocks `139,445,529` ->
 | Flap Pool Launch Portal (`hub`) | `0x000042108465206185A077Edc3F3fd2b49060000` (v1.3.0) | `0x000042108465206185A077Edc3F3fd2b49060000` (v1.3.1) | [BscScan Testnet](https://testnet.bscscan.com/address/0x000042108465206185A077Edc3F3fd2b49060000) / [Mainnet](https://bscscan.com/address/0x000042108465206185A077Edc3F3fd2b49060000) |
 | Flap Guardian | `0x00004d58290854c5E9880F4b5B1993c6Ad8b0000` | `0x9e27098dcD8844bcc6287a557E0b4D09C86B8a4b` | Resolved via `LaunchVaultAddresses` |
 | Canonical WBNB | `0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd` | `0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c` | [BscScan Testnet](https://testnet.bscscan.com/address/0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd) / [Mainnet](https://bscscan.com/address/0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c) |
+| Official Flap Testnet USD | `0x190C989D5665a0e404B444b53CAE9AbCfb600157` | N/A (Testnet quote) | [BscScan Testnet](https://testnet.bscscan.com/address/0x190C989D5665a0e404B444b53CAE9AbCfb600157) |
 
-### Firstcall Contracts (Live BSC Testnet — Chain 97)
+### Firstcall v2 Contracts (Live BSC Testnet — Chain 97)
 
-Deployed live on **BSC Testnet (Chain 97)** via `script/DeployFirstcall.s.sol` (blocks `149,224,394`–`149,224,436`, deployer `0x34C6CAB59c8b40889bfCef4D9Fe741e9c9FD6c36`, `18,616,902` total gas / `0.00186 tBNB` at `0.1 gwei`; full manifest in [`deployments/bsc-testnet-97.json`](deployments/bsc-testnet-97.json)). **7/7 contracts verified on Sourcify** (`6 exact_match`, `1 match` for library-linked `FirstcallLauncher`). Mainnet (Chain 56) deployment is pending audit and Flap factory enablement.
+Deployed live on **BSC Testnet (Chain 97)** via `FOUNDRY_PROFILE=production` (`via_ir = true`, `optimizer_runs = 20`) and `script/DeployFirstcall.s.sol` (blocks `149,382,053`–`149,382,105`, deployer `0x34C6CAB59c8b40889bfCef4D9Fe741e9c9FD6c36`, `0.00209 tBNB` for the 8 new v2 contracts; full manifest in [`deployments/bsc-testnet-97.json`](deployments/bsc-testnet-97.json)). **10/10 contracts verified on Sourcify** (`8 exact_match`, `2 match` for library-linked `FirstcallLauncher` implementations).
 
 | Contract | BSC Testnet (Chain 97) Address | Runtime Size (≤ 24,576 B) | Sourcify | Responsibility |
 | --- | --- | ---: | --- | --- |
-| `contracts/FirstcallLauncherFactory.sol` | [`0x0b615a3844EddC41c62E7a091f47fbc435c54fA9`](https://testnet.bscscan.com/address/0x0b615a3844EddC41c62E7a091f47fbc435c54fA9) | 9,211 B | `exact_match` | Flap `LauncherFactoryBase` (`lf-v1`), 12-field `launcherDataSchema()`, live `quoteCreationFee()` (`0.01 BNB`), immutable clone deployer (`upgradeVaultImplementation` reverts) |
-| `contracts/FirstcallLauncher.sol` (impl) | [`0x7F1c8D6165A92329409be94Ff7C2746B2C06BCFE`](https://testnet.bscscan.com/address/0x7F1c8D6165A92329409be94Ff7C2746B2C06BCFE) | 24,114 B | `match` | Clone-safe FHE 32-tier fixed-supply Launcher, `IStrategy` callback guarded by `onlyHub` + `_executing` + one-shot latch, live floor recheck, atomic `lockSalt`+`launchTaxTokenV2`+wrap, 8 read-only widget getters |
-| `contracts/wrappers/FirstcallWrapperDeployer.sol` | [`0x719d3397D6feea180C50C2d4B2Faa6D26C786d35`](https://testnet.bscscan.com/address/0x719d3397D6feea180C50C2d4B2Faa6D26C786d35) | 13,600 B | `exact_match` | Dedicated per-launch `FirstcallTokenWrapper` deployer keeping `FirstcallLauncher` under EIP-170 |
-| `contracts/wrappers/ConfidentialWBNB.sol` | [`0x2f9840B697081a3996D340544Bcbd9d55EEce0D3`](https://testnet.bscscan.com/address/0x2f9840B697081a3996D340544Bcbd9d55EEce0D3) | 11,271 B | `exact_match` | OZ `ERC7984ERC20Wrapper` over canonical WBNB (`rate = 10^12`) with `wrapNative()` |
-| `contracts/FirstcallFlapLib.sol` (lib) | [`0x11CbA8d998C63fc094de6DAee83bE5436c1226e0`](https://testnet.bscscan.com/address/0x11CbA8d998C63fc094de6DAee83bE5436c1226e0) | 9,006 B | `exact_match` | Linked library: Flap `description()` v1 JSON formatter (≤ 4KB), live `graduationFloorV2ForLauncher` recheck, `launchTaxTokenV2` parameter builder |
-| `contracts/core/Orders.sol` (lib) | [`0x854FcbEe8996D2DAE3Ed8b5D8bc23d586bC35181`](https://testnet.bscscan.com/address/0x854FcbEe8996D2DAE3Ed8b5D8bc23d586bC35181) | 8,937 B | `exact_match` | Linked library: Callbook v0.3 K=32 encrypted order intake, snapshot, full/rationed/proportional-`W` claims, and shortfall settlement |
-| `contracts/core/Clearing.sol` (lib) | [`0x3d6C10B297Feb5248f15f02fdd3D680b5166E27a`](https://testnet.bscscan.com/address/0x3d6C10B297Feb5248f15f02fdd3D680b5166E27a) | 7,331 B | `exact_match` | Linked library: 6-step K=32 homomorphic clearing price discovery (`<= 14.71M` HCU per step) |
-| `contracts/wrappers/FirstcallTokenWrapper.sol` | Deployed per launch by `FirstcallWrapperDeployer` | 10,502 B | Chain-97 fork E2E verified | Per-launch OZ `ERC7984ERC20Wrapper` measuring actual received balance `W` via `wrapExactReceived()` (ERC-1363 unmeasured callback disabled) |
+| `FirstcallLauncherFactory (USD)` | [`0xBE2A2bD902788b366250E962497a046158e6199d`](https://testnet.bscscan.com/address/0xBE2A2bD902788b366250E962497a046158e6199d) | 8,179 B | `exact_match` | Flap `LauncherFactoryBase` (`lf-v1`) bound to Flap Testnet USD / `cUSD` (`launcherCount = 2`: live settled + 40-day OPEN demo) |
+| `FirstcallLauncher (USD impl)` | [`0x5951FF88Bd1C911E777519972686f96A0C872840`](https://testnet.bscscan.com/address/0x5951FF88Bd1C911E777519972686f96A0C872840) | **21,624 B** | `match` | Immutable ERC-20 USD-quoted Launcher (`2,952 B` EIP-170 margin), `lockSaltEarly`, `IStrategy` callback, 8 widget getters |
+| `FirstcallTokenWrapper (cUSD)` | [`0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7`](https://testnet.bscscan.com/address/0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7) | 9,251 B | `exact_match` | OZ `ERC7984ERC20Wrapper` over Flap Testnet USD (`rate = 10^12`, 6 decimals) |
+| `FirstcallLauncherFactory (BNB)` | [`0x431c32855261689a68be7175218C11Ee9D226408`](https://testnet.bscscan.com/address/0x431c32855261689a68be7175218C11Ee9D226408) | 8,179 B | `exact_match` | Flap `LauncherFactoryBase` (`lf-v1`) bound to native BNB / `cWBNB` |
+| `FirstcallLauncher (BNB impl)` | [`0x13715179765D4bf4AbB4Fd65E9F0007869Ed3F8C`](https://testnet.bscscan.com/address/0x13715179765D4bf4AbB4Fd65E9F0007869Ed3F8C) | **21,624 B** | `match` | Immutable native-BNB Launcher (`2,952 B` EIP-170 margin), `lockSaltEarly`, `IStrategy` callback, 8 widget getters |
+| `FirstcallWrapperDeployer` | [`0x719d3397D6feea180C50C2d4B2Faa6D26C786d35`](https://testnet.bscscan.com/address/0x719d3397D6feea180C50C2d4B2Faa6D26C786d35) | 13,600 B | `exact_match` | Dedicated per-launch `FirstcallTokenWrapper` deployer |
+| `ConfidentialWBNB` | [`0x2f9840B697081a3996D340544Bcbd9d55EEce0D3`](https://testnet.bscscan.com/address/0x2f9840B697081a3996D340544Bcbd9d55EEce0D3) | 11,271 B | `exact_match` | OZ `ERC7984ERC20Wrapper` over canonical WBNB (`rate = 10^12`) with `wrapNative()` |
+| `FirstcallFlapLib` (lib) | [`0xF934806FD70001ffB04a0fF3FDbAd79a8f642833`](https://testnet.bscscan.com/address/0xF934806FD70001ffB04a0fF3FDbAd79a8f642833) | 8,781 B | `exact_match` | Linked library: Flap `description()` JSON, live floor recheck, dual-quote unwrap/rewrap, `launchTaxTokenV2` builder |
+| `Orders` (lib) | [`0x708040Ec694793bB49BB3DE34D13DBF91cE263AA`](https://testnet.bscscan.com/address/0x708040Ec694793bB49BB3DE34D13DBF91cE263AA) | 9,347 B | `exact_match` | Linked library: Callbook v0.3 K=32 encrypted order intake, snapshot, claims, and shortfall settlement |
+| `Clearing` (lib) | [`0x4E99b09D0BC2703571833fc98E364e47a9BccF7F`](https://testnet.bscscan.com/address/0x4E99b09D0BC2703571833fc98E364e47a9BccF7F) | 6,626 B | `exact_match` | Linked library: 6-step K=32 homomorphic clearing price discovery (`<= 14.71M` HCU per step) |
 
 ---
 
@@ -83,18 +105,20 @@ Deployed live on **BSC Testnet (Chain 97)** via `script/DeployFirstcall.s.sol` (
 Flap Default Form (/create/launcher?chain=bnb-testnet&factory=...)
    │
    ▼  Portal.newLauncher{value: SALT_LOCK_FEE + 0.005 BNB}(factory, abi.encode(FirstcallConfig))
-FirstcallLauncherFactory ("lf-v1", immutable Launchers — upgradeVaultImplementation reverts)
-   │  clones immutable implementation + validates 32-tier ladder, pToken >= 2 ether, & live Portal floor
+FirstcallLauncherFactory ("lf-v1", immutable Launchers — dedicated BNB or ERC-20 USD quote factory)
+   │  clones immutable implementation (21,624 B) + validates 32-tier ladder, pToken >= 2 ether, & live Portal floor
    ▼
 FirstcallLauncher (clone, initializes FHE coprocessor, implements IStrategy & ILauncherDescription)
-   ├─ OPEN:              submitBuy(ladderId, maxBatchId, encQ, encL, proof) -> cWBNB confidentialTransferFrom
+   ├─ OPEN:              optional creator lockSaltEarly(vanity7777Salt) [fixes F-04]
+   │                     submitBuy(ladderId, maxBatchId, encQ, encL, proof) -> cWBNB/cUSD confidentialTransferFrom
    ├─ CLEARING:          6x clearStep(1) (32-tier encrypted flags, edges, choose, 16-tier collect x2, publish 5 handles)
    ├─ DECRYPTING:        settle(1, cleartexts, kmsProof) -> FHE.checkSignatures
-   ├─ PRICED:            recheck live Portal floor -> requestUnwrap() -> finalizeUnwrap(proof) [cWBNB -> WBNB -> BNB]
-   ├─ EXECUTING (1 tx):  lockSalt(vanity7777Salt) -> launchTaxTokenV2{value: R} -> Portal callback initializeDistribution
+   ├─ PRICED:            recheck live Portal floor -> requestUnwrap() -> finalizeUnwrap(proof) [cWBNB->BNB or cUSD->USD]
+   ├─ EXECUTING (1 tx):  use lockedSalt (or lockSalt) -> launchTaxTokenV2 -> Portal callback initializeDistribution
    │                     -> deploy FirstcallTokenWrapper (OZ ERC7984ERC20Wrapper) -> wrap exact received W -> SETTLED
-   ├─ ABORTING/REFUNDING: undersubscribed / <3 funded / floor drop / salt-frontrun timeout -> rewrap BNB->WBNB->cWBNB -> 100% refund
-   └─ SETTLED:           claim(ids[]) delivers floor(W*X_i/S) - floor(W*X_{i-1}/S) cToken + cWBNB refund + claimShortfall
+   ├─ ABORTING/REFUNDING: undersubscribed / <3 funded / floor drop / timeout -> rewrap quote -> 100% refund
+   └─ SETTLED:           claim(ids[]) delivers floor(W*X_i/S) - floor(W*X_{i-1}/S) cToken + quote refund + claimShortfall
+                         -> subscribers may optionally call cToken.confidentialTransfer(freshWalletB, encAmt, proof)
 ```
 
 ---
@@ -103,56 +127,42 @@ FirstcallLauncher (clone, initializes FHE coprocessor, implements IStrategy & IL
 
 Aligned cell-for-cell with [`visibility.json`](visibility.json) and [`THREAT-MODEL.md`](THREAT-MODEL.md) §1:
 
-- **Confidential (FHE-encrypted on-chain):** Individual order quantity `q`, limit tier `L`, required escrow `q * p_L`, actual transferred escrow `t`, non-clearing cumulative demand totals `DL_k`, per-order snapshots, individual fill `x_i`, delivered `cToken` amount, payment `x_i * p*`, cWBNB refund, and shortfall debts. Persistent ACL is restricted to the Launcher, order owner, and up to 3 explicit viewers via `disclose()`.
-- **Public on-chain:** Bidder wallet addresses, submission timestamps, total order count, fixed `0.0001 BNB` keeper fee per order, `disclose()` viewer addresses, ERC-20 wrap/unwrap amounts, the 5 aggregate clearing fields (`ok`, `k*`, `S`, `A_p`, `A_lvl` — masked to `0` on failed launches), total raised BNB `R = S * p*`, and launched token/pool/wrapper addresses.
+- **Confidential (FHE-encrypted on-chain):** Individual order quantity `q`, limit tier `L`, required escrow `q * p_L`, actual transferred escrow `t`, non-clearing cumulative demand totals `DL_k`, per-order snapshots, individual fill `x_i`, delivered `cToken` amount, payment `x_i * p*`, quote refund, shortfall debts, and post-claim `ERC7984.confidentialTransfer` amounts. Persistent ACL is restricted to the Launcher, order owner, and up to 3 explicit viewers via `disclose()`.
+- **Public on-chain:** Bidder wallet addresses (including sender/recipient addresses on post-claim `confidentialTransfer`), submission timestamps, total order count, fixed `0.0001 BNB` keeper fee per order, `disclose()` viewer addresses, ERC-20 wrap/unwrap amounts, the 5 aggregate clearing fields (`ok`, `k*`, `S`, `A_p`, `A_lvl` — masked to `0` on failed launches), total raised quote `R = S * p*`, and launched token/pool/wrapper addresses.
 - **Transport-layer metadata (not FHE-encrypted):** Client IP addresses and RPC/relayer request timing are visible to the RPC provider and Zama relayer, and not observed by on-chain participants.
 
 ---
 
 ## Known Limitations, Operational Guidance & Abuse Risks
 
-1. **Private RPC / MEV-Protected Execution for `execute(salt)` (`F-04`):** Because `salt` is sent as plaintext calldata, repeated public-mempool front-running of `Portal.lockSalt` (`0.005 BNB`/attempt) could delay execution past `deadline` and force a refund (zero fund theft, liveness griefing only). Keepers should submit `execute(salt)` through a **private RPC / MEV-protected builder**; when private submission is unavailable, creators should configure `deadline >= 1800s`.
-2. **Zero-Capital Orderbook Slot Exhaustion (`F-01`):** Filling all `MAX_ORDERS = 1,024` slots with unfunded (`0 cWBNB`) orders costs ~`0.66 BNB` gas at `0.1 gwei` (`0.1024 BNB` keeper `FEE` is recoverable if the attacker acts as keeper). Zero escrow theft is possible (`r.q = 0`, `<3` funded bids cancel cleanly and refund 100%); mainnet deployments can layer a per-wallet order cap and non-refundable anti-spam fee split.
+1. **Early Vanity Salt Pre-Lock (`F-04` Mitigated in v2):** Creators can lock their `0x7777` vanity salt via `lockSaltEarly(salt)` immediately after creation (using the pre-funded `saltFeeReserve` before `execute`). If left unlocked until `execute(salt)`, keepers should use a private RPC or set `deadline >= 1800s`; repeated griefing can only cause a 100% refund and never steal funds.
+2. **Zero-Capital Orderbook Slot Exhaustion (`F-01`):** Filling all `MAX_ORDERS = 1,024` slots with unfunded (`0 cWBNB`/`0 cUSD`) orders costs ~`0.66 BNB` gas at `0.1 gwei` (`0.1024 BNB` keeper `FEE` is recoverable if the attacker acts as keeper). Zero escrow theft is possible (`r.q = 0`, `<3` funded bids cancel cleanly and refund 100%).
 3. **Authorized Viewer Trust Boundary (`F-09`):** `disclose(orderId, viewer)` grants permanent `FHE.allow` on order handles. Under OpenZeppelin `ERC7984` v0.5.3, any account holding ACL on a token handle can call `requestDiscloseEncryptedAmount()` to request public on-chain decryption. Disclose only to trusted auditors or counterparties.
-4. **Factory Multiplier Timing (`F-02`) & Default Form Encoding (`F-10`):** Creation-time `_checkFloor` runs before `Portal.newLauncher` records `records[launcher]`, so custom `launcherFactoryMultiplier` values take effect in `_canLaunch` during `requestUnwrap()` and `execute()` (safely rewrapping and refunding on mismatch). Live `/create/launcher` form calldata encoding must be verified on testnet prior to mainnet enablement.
-5. **Pre-Window Wrapping & Pending Unwrap Dependency:** Wrapping BNB into cWBNB during `State.OPEN` reveals a wallet's budget ceiling (pre-wrap round amounts before open). While in `UNWRAP_REQUESTED`, `finalizeUnwrap` depends on Zama KMS decryption availability before rewrap/refund can complete.
-6. **Next Milestones:** Live Flap `/create/launcher` form calldata verification against the deployed BSC Testnet factory (`0x0b615a3844EddC41c62E7a091f47fbc435c54fA9`), independent security/FHE audit, and Flap mainnet (Chain 56) factory enablement.
-
----
-
-## Simulated, Fork & Self-Operated Component Disclosure
-
-| Component | Environment / Status | Honest Disclosure |
-| --- | --- | --- |
-| `test/FirstcallFork.t.sol` | **BSC Testnet 97 Fork (`block 149193331`)** | Runs against real deployed Flap Portal v1.3.0, canonical WBNB, real PancakeSwap V2, and Zama FHEVM + `HCULimit` in Foundry fork mode (**0 real tBNB spent**). |
-| `script/DeployFirstcall.s.sol` | **Live Deployed on BSC Testnet 97 (`blocks 149224394–149224436`)** | Broadcast live on Chain 97 (`18.62M` gas / `0.00186 tBNB` at `0.1 gwei`). All 7 contracts verified on Sourcify (`6 exact_match`, `1 match`) and live `cast call` getters verified (`lf-v1`, `0.01 BNB` creation fee). Mainnet (Chain 56) not yet deployed. |
-| `test/FirstcallUnit.t.sol`, `FirstcallDifferential.t.sol`, `FirstcallHcu.t.sol` | **Local fhEVM Harness** | Uses `@fhevm/forge` local coprocessor/KMS mock and `MockPortal` / `MockWBNB`. |
-| `apps/web/` Launch Auction Desk | **Static In-Browser Simulator & Evidence Viewer** | Executes the exact Solidity clearing & prefix-telescoping math locally in TypeScript and renders bundled `deployments/bsc-testnet-97.json`, `visibility.json`, `evidence.json`, `docs/HCU.md`, and `widget/Component.tsx`. Does not broadcast live transactions. |
-| `widget/firstcall-launcher-detail-v1.zip` | **VERIFIED (`BOUND LIVE FACTORY`, 4,855 B)** | `manifest.json` bound to live BSC Testnet factory `0x0b615a3844EddC41c62E7a091f47fbc435c54fA9` and packaged with `--strict-production` (0 errors). |
+4. **Factory Multiplier Timing (`F-02`) & Default Form Encoding (`F-10`):** Creation-time `_checkFloor` runs before `Portal.newLauncher` records `records[launcher]`, so custom `launcherFactoryMultiplier` values take effect in `_canLaunch` during `requestUnwrap()` and `execute()` (safely rewrapping and refunding on mismatch).
+5. **Pre-Window Wrapping & Pending Unwrap Dependency:** Wrapping quote tokens during `State.OPEN` reveals a wallet's budget ceiling (pre-wrap round amounts before open). While in `UNWRAP_REQUESTED`, `finalizeUnwrap` depends on Zama KMS decryption availability before rewrap/refund can complete.
+6. **Testnet Quote Disclosure:** The live Chain-97 official Portal launch proof (`0xc0Df...1E9E` -> token `0x8807...7777`) uses Flap's official publicly mintable Testnet USD quote (`0x190C...0157`) rather than real capital at risk; native BNB launch parity is verified in `test/FirstcallFork.t.sol`.
 
 ---
 
 ## Verification Summary
 
-### 1. Real BSC Testnet 97 Flap Portal Fork E2E (`test/FirstcallFork.t.sol`)
-Executed against live BSC Testnet block **`149193331`** (Portal `0x000042108465206185A077Edc3F3fd2b49060000`, WBNB `0xae13...a7cd`, real Pancake V2 Pair, real Zama FHEVM + `HCULimit`, **0 real tBNB spent**):
-- **`test_fork_endToEndRealFlapPortalAndPoolPriceParity`**: **PASS**
-  - `k* = 5`, `p* = 60` raw/lot (`0.00006 BNB/lot`, +20% above floor `p_0 = 50`), total raise `R = 3.0 BNB` (`3,000,000,000,000,000,000` wei).
-  - Launched vanity token `0x16f1Dd413FeF8Ea512A982a9A5900B594B8B7777` (ends in `0x7777`), V2 pool `0xa3509131245d954D7A1A65aF466AFE2c6Bf79556`, wrapper `0xFb02F4fa07b34d7a3587051169EE9E18D237263C`.
-  - Pool reserves: `500,000,000 ether` token & `3.0 BNB` WBNB -> **`poolWbnbRes / supplyLots == p*` (0 wei deviation)**; LP burned to `0x...dEaD` (`totalSupply - 1000`); `0` transfer tax on `initializeDistribution` & `FirstcallTokenWrapper` (`W == 5e14`); all 5 subscribers received exact confidential tokens & cWBNB refunds, and user 0 unwrapped back to real `FlapDirectTaxToken` ERC-20.
-- **`test_fork_saltFrontrunAndTimeoutRewrapRefund`**: **PASS**
-  - Front-runner locks vanity salt on real Portal -> Launcher reverts atomically keeping `UNWRAPPED` -> post-deadline `abort(1)` rewraps native BNB -> WBNB -> cWBNB and refunds 100% to all subscribers.
+### 1. Live BSC Testnet (Chain 97) Official Flap Portal FHE Launch (`script/live-usd-launch.mjs`)
+- **Settled Launcher:** `0xc0Df8A16E33711C6443CD0557224C721eb821E9E` (`lockSaltEarly` -> 3 real Zama FHE `submitBuy` txs -> 6x `clearStep` -> real Zama KMS `settle` & `finalizeUnwrap` -> `execute(0x0)` calling real `Portal.launchTaxTokenV2`).
+- **Outcome:** Launched `0x8807C62935c2C4B854da9B77Eb1208488e177777` (`FCLV`), real PancakeSwap V2 pool `0x28a488AB859BaAF18C18bD38A2677F247782C0B6` (`300M FCLV` / `3,477.819 USD`, `k* = 5`, `p* = 1.159273 USD/lot`, **`0 wei` opening spread**, `100%` LP burned to `0x...dEaD`), wrapper `0x460675D05a1eCCeC06eA45f9f2bC6Da30B7ddCDc`, permissionless claims + buyer 0 `confidentialTransfer` to fresh wallet B.
+- **Open Interactive Demo Launcher:** `0xA2Bb9bf629D193B272c3Df1e759278Da402A6749` (`OPEN` for 40 days until `2027-01-28`, connected to `apps/web` Live Chain-97 Desk).
 
-### 2. Local Unit, Differential, HCU, Mutation, Static Analysis & Red-Team
-- **Foundry Offline Suites (`forge test --no-match-path "test/*Fork*.t.sol"`)**: **19/19 PASS**
-  - `test/FirstcallUnit.t.sol`: **15/15 PASS** (includes Gate-4 red-team `F-03`, `F-06`, and `F-11a` regressions)
-  - `test/FirstcallDifferential.t.sol`: **256/256 fuzz runs PASS** (0 counterexamples across K=32, random `S`, unfunded bids, and both `W % S == 0` and transfer-tax `W % S != 0` proportional scaling)
-  - `test/FirstcallHcu.t.sol` (`docs/HCU.md`): **3/3 PASS** — all 23 operations `<= 15M` HCU & `<= 4M` depth (`claim full x6`: **14,970,768 HCU**, depth **2,088,000**; `claim rationed x2`: **14,838,512 HCU**, depth **3,682,064**; `clearStep` max: **14,713,032 HCU**)
-- **Mutation Testing (`script/mutation.ps1`, `script/mutation.log`)**: **6/6 KILLED**
-- **Slither 0.11.6 (`docs/STATIC-ANALYSIS.md`)**: 66 contracts, 102 detectors, all 2 High & 66 Medium findings documented and disposed with 0 unresolved issues.
-- **Red-Team Audit & Gate-4 Remediation (`docs/REDTEAM-REPORT.md`)**: 0 Critical, 0 High, 4 Medium, 6 Low audited and addressed/bounded.
-- **Web Console & Widget (`apps/web/`)**: **16/16 Vitest tests PASS**, `tsc --noEmit` 0 errors, `vite build` clean.
-- **Live BSC Testnet Deployment (`deployments/bsc-testnet-97.json`)**: Broadcast live via `script/DeployFirstcall.s.sol` (blocks `149224394`–`149224436`, `18,616,902` gas / `0.00186 tBNB` at `0.1 gwei`): `FirstcallLauncherFactory` `0x0b615a3844EddC41c62E7a091f47fbc435c54fA9` (`exact_match`), `FirstcallLauncher` impl `0x7F1c8D6165A92329409be94Ff7C2746B2C06BCFE` (`match`), `FirstcallWrapperDeployer` `0x719d3397D6feea180C50C2d4B2Faa6D26C786d35` (`exact_match`), `ConfidentialWBNB` `0x2f9840B697081a3996D340544Bcbd9d55EEce0D3` (`exact_match`), plus linked libraries `FirstcallFlapLib`, `Orders`, and `Clearing` (`exact_match`). Live `cast call` confirmed `factorySpecVersion() = "lf-v1"`, `quoteCreationFee() = 0.01 BNB`, and `cWBNB.rate() = 1e12`.
+### 2. Real BSC Testnet 97 Flap Portal Fork E2E (`test/FirstcallFork.t.sol` — 3/3 PASS)
+Executed against live BSC Testnet block **`149,377,163`** (Portal `0x000042108465206185A077Edc3F3fd2b49060000`, WBNB, official Testnet USD, real Pancake V2 Pairs, real Zama FHEVM + `HCULimit`):
+- **`test_fork_endToEndRealFlapPortalAndPoolPriceParity`**: **PASS** (`k* = 5`, `R = 3.0 BNB`, token `0x16f1...7777`, pool `0xa350...9556`, `0 wei` spread, LP burned, 5/5 claims + ERC-20 unwrap).
+- **`test_fork_endToEndRealFlapPortalUsdQuoteAndEarlySaltLock`**: **PASS** (`k* = 4`, `R = 3,376.524 USD`, `lockSaltEarly` + `execute(0x0)` with 0 native value, token `0xDe94...7777`, pool `0x7b90...8f98`, `0 wei` spread, LP burned).
+- **`test_fork_saltFrontrunAndTimeoutRewrapRefund`**: **PASS** (real Portal salt front-run reverts atomically; post-deadline `abort(1)` rewraps and refunds 100%).
+
+### 3. Local Unit, Differential, HCU, Mutation, Static Analysis & Web Suite
+- **Foundry Offline Suites (`forge test --no-match-path "test/*Fork*.t.sol"`)**: **21/21 PASS** (`17` Unit + `3` HCU + `1` Differential `256/256` fuzz runs, 0 counterexamples).
+- **HCU & Depth Bounds (`docs/HCU.md`)**: All 23 operations `<= 15M` HCU & `<= 4M` depth (`claim full x6`: **14.97M**, `claim rationed x2`: **14.84M**, `clearStep` max: **14.71M**).
+- **Mutation Testing (`script/mutation.ps1`, `script/mutation.log`)**: **7/7 KILLED** with byte-for-byte source restore.
+- **Slither 0.11.6 (`docs/STATIC-ANALYSIS.md`)** & **Red-Team Audit (`docs/REDTEAM-REPORT.md`)**: 0 Critical, 0 High, all Medium/Low disposed or mitigated (`F-04` fixed in v2).
+- **Web Console & Widget (`apps/web/`, `widget/`)**: **16/16 Vitest tests PASS**, `tsc --noEmit` 0 errors, `vite build` clean (with `/encrypt.worker.js`), strict-production Flap `launcher-detail/v1` Widget ZIP bound to `0xBE2A2bD902788b366250E962497a046158e6199d`.
 
 ---
 
@@ -162,28 +172,22 @@ Executed against live BSC Testnet block **`149193331`** (Portal `0x0000421084652
 # 1. Install dependencies (OZ confidential-contracts peerDep requires --legacy-peer-deps)
 npm install --legacy-peer-deps
 
-# 2. Build & check EIP-170 contract sizes (production contracts only)
-forge build --sizes --skip 'test/**' 'script/**'
+# 2. Build & check production EIP-170 contract sizes (via_ir=true, runs=20 -> 21,624 B)
+FOUNDRY_PROFILE=production forge build --sizes --skip 'test/**' 'script/**'
 
-# 3. Run unit, HCU, and 256-run differential suites (19/19 PASS)
+# 3. Run unit, HCU, and 256-run differential suites (21/21 PASS)
 forge test --no-match-path "test/*Fork*.t.sol" -vv
 
-# 4. Run real BSC Testnet 97 Flap Portal fork E2E tests (requires chain-97 RPC URL; 0 tBNB spent)
-BNB_SMART_CHAIN_TESTNET_RPC_URL="https://bsc-testnet-rpc.publicnode.com" FORK_BLOCK=149193331 forge test --match-contract FirstcallForkTest -vv
+# 4. Run real BSC Testnet 97 Flap Portal fork E2E tests (3/3 PASS; 0 tBNB spent)
+BNB_SMART_CHAIN_TESTNET_RPC_URL="https://bsc-testnet-rpc.publicnode.com" FORK_BLOCK=149377163 forge test --match-contract FirstcallForkTest -vv
 
-# 5. Dry-run BSC Testnet deployment script on fork (no --broadcast)
-forge script script/DeployFirstcall.s.sol --fork-url "https://bsc-testnet-rpc.publicnode.com" -vv
-
-# 6. Run 6-mutant mutation suite (Windows PowerShell)
+# 5. Run 7-mutant mutation suite (Windows PowerShell)
 powershell -ExecutionPolicy Bypass -File script/mutation.ps1
 
-# 7. Run Slither static analysis
-slither . --filter-paths "node_modules|test/|script/" --exclude-dependencies
-
-# 8. Package & verify Flap launcher-detail/v1 Workbench ZIP, typecheck, test (16/16), and build static Web Console
+# 6. Package & verify Flap launcher-detail/v1 Workbench ZIP, typecheck, test (16/16), and build Web Console
 cd apps/web
 npm install
-npm run package:widget
+npm run package:widget -- --strict-production
 npm run typecheck
 npm test
 npm run build
@@ -193,16 +197,16 @@ npm run build
 
 ## Web Console (`apps/web/`) & Flap `launcher-detail/v1` Widget (`widget/`)
 
-- **`apps/web/`**: Zero-CDN static Launch Auction Desk built with Vite, React 19, and strict TypeScript (with Cloudflare Pages `public/_headers` enforcing COOP `same-origin`, COEP `credentialless`, CORP `same-origin`, and strict CSP). Includes:
-  1. Interactive K=32 fixed-supply clearing & 0-wei pool parity simulator (pre-loaded with the BSC Testnet 97 Flap Portal fork proof plus undersubscribed, rationed pro-rata, transfer-tax `W % S != 0`, and salt front-run rewrap presets), 50% fixed split parity table, and 72h BSC Mainnet sniper telemetry.
-  2. Live Flap `launcher-detail/v1` Workbench preview rendering `widget/Component.tsx` across `EN`/`ZH`/`KO` (27 symmetric keys) and 6 lifecycle phases (`PREP`, `OPEN`, `CLEARING`, `UNWRAPPED`, `SETTLED`, `REFUNDING`), bound to the live BSC Testnet factory `0x0b615a3844EddC41c62E7a091f47fbc435c54fA9`.
-  3. Selective Visibility Matrix bundled directly from root `visibility.json` distinguishing `HIDDEN (FHE)` vs `NOT VISIBLE` (transport layer).
-  4. Live BSC Testnet (Chain 97) deployment ledger (`deployments/bsc-testnet-97.json`), Fork Proofs, 23-row HCU & depth budget, EIP-170 runtime sizes, and Slither 0.11.6 audit disposition ledger bundled directly from root `evidence.json`.
-- **`widget/`**: Contains the 3-file read-only Flap Workbench package (`manifest.json`, `Component.tsx`, `i18n.json`) and its verified flat-root archive `widget/firstcall-launcher-detail-v1.zip` (**4,855 B**, `--strict-production` verified) conforming to `configContract: "launcher-detail/v1"`, bound to live Chain-97 `factoryAddress` `0x0b615a3844EddC41c62E7a091f47fbc435c54fA9`, reading 8 zero-arg getters from `FirstcallLauncher` (`batchState`, `orderCount`, `closeAt`, `clearingPriceWei`, `raisedWei`, `launchedToken`, `launchedPool`, `wrappedToken`) with `en`/`zh`/`ko` translations and inline JSX styles only.
+- **`apps/web/`**: Built with Vite, React 19, strict TypeScript, `viem`, and `@zama-fhe/sdk@3.9.2` (in-browser WASM worker `/encrypt.worker.js` with Cloudflare Pages `public/_headers` enforcing COOP `same-origin`, COEP `credentialless`, CORP `same-origin`, and strict CSP):
+  1. **Live Chain-97 Desk (Default Tab):** Zero-wallet verification of the live official Flap Portal launch (`0x8807...7777` + `0x28a4...C0B6` + `0 wei` parity + 100% LP burn), plus live BSC Testnet wallet connection for the 40-day `OPEN` Demo Launcher (`0xA2Bb...6749`): free Testnet USD mint -> `cUSD` wrap -> `setOperator` -> in-browser Zama FHE `submitBuy` + post-claim `ERC7984.confidentialTransfer` demo.
+  2. **Auction & Parity Desk:** Interactive K=32 fixed-supply clearing & 0-wei pool parity simulator and 72h BSC Mainnet sniper telemetry.
+  3. **Flap Widget Workbench:** Live preview rendering `widget/Component.tsx` across `EN`/`ZH`/`KO` (27 symmetric keys) and 6 lifecycle phases, bound to live Chain-97 USD Factory `0xBE2A2bD902788b366250E962497a046158e6199d`.
+  4. **Selective Visibility & Evidence Ledgers:** Bundled directly from root `visibility.json`, `evidence.json`, and `deployments/bsc-testnet-97.json`.
+- **`widget/`**: 3-file read-only Flap Workbench package (`manifest.json`, `Component.tsx`, `i18n.json`) and its verified flat-root archive `widget/firstcall-launcher-detail-v1.zip` (`--strict-production` verified).
 
 ## Third-Party SDKs & License
 
-- **Zama fhEVM:** `@fhevm/solidity 0.14.9`, `@fhevm/forge 0.14.2`, `encrypted-types 0.0.4`
+- **Zama fhEVM:** `@fhevm/solidity 0.14.9`, `@fhevm/forge 0.14.2`, `@zama-fhe/sdk 3.9.2`, `encrypted-types 0.0.4`
 - **OpenZeppelin:** `@openzeppelin/confidential-contracts 0.5.3` (`ERC7984`, `ERC7984ERC20Wrapper`), `@openzeppelin/contracts 5.6.1`
 - **Flap Pool Launch:** `LauncherFactoryBase` (`lf-v1`), `LauncherBase`, `IStrategy`, `LaunchExtensionHelper`, and `launcher-detail/v1` Workbench runtime contract
 - **License:** All original Firstcall source code in this repository is licensed under the [MIT License](LICENSE).
@@ -210,12 +214,12 @@ npm run build
 
 ## Additional Documentation
 
-- [`deployments/bsc-testnet-97.json`](deployments/bsc-testnet-97.json) — Live BSC Testnet (Chain 97) deployment addresses, tx hashes, gas metrics, Sourcify statuses, and live `cast call` readings
+- [`deployments/bsc-testnet-97.json`](deployments/bsc-testnet-97.json) — Live BSC Testnet (Chain 97) v2 deployment addresses, Sourcify statuses, and real official Flap Portal launch proof
 - [`THREAT-MODEL.md`](THREAT-MODEL.md) — 8-section Selective Visibility threat model & mainnet path
 - [`visibility.json`](visibility.json) — Machine-readable visibility matrix (8 facts × 8 actors)
 - [`evidence.json`](evidence.json) — Machine-readable verification evidence index
 - [`docs/BSC-SNIPER-DATA.md`](docs/BSC-SNIPER-DATA.md) — 72h BSC Mainnet empirical Flap launch sniping & bundling summary
 - [`docs/HCU.md`](docs/HCU.md) — Full 23-row HCU, depth, and gas measurement table
 - [`docs/STATIC-ANALYSIS.md`](docs/STATIC-ANALYSIS.md) — Slither 0.11.6 full disposition report
-- [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md) — Independent blind red-team audit & Gate-4 remediation report (0 Critical, 0 High, 4 Medium, 6 Low)
-- [`script/mutation.log`](script/mutation.log) — 6-mutant kill transcript
+- [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md) — Independent blind red-team audit & Gate-4 / v2 remediation report
+- [`script/mutation.log`](script/mutation.log) — 7-mutant kill transcript

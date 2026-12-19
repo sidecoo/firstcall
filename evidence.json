@@ -3,57 +3,50 @@
     "kind": "test",
     "chain": "local-fhevm",
     "ref": "test/FirstcallUnit.t.sol",
-    "what": "15/15 unit, state-machine, immutability, floor-recheck, salt front-run rewrap, fake initializeDistribution, reentrancy, batch-cap-6, unfunded-escrow, proportional-scaling, and Gate-4 red-team F-03/F-06/F-11a regression tests passed",
-    "at": "2026-12-18T13:14:05Z"
+    "what": "17/17 unit, state-machine, immutability, floor-recheck, salt front-run rewrap, fake initializeDistribution, reentrancy, batch-cap-6, unfunded-escrow, proportional-scaling, Gate-4 F-03/F-06/F-11a, v2 lockSaltEarly (F-04), and v2 dual-quote ERC-20 USD factory tests passed",
+    "at": "2026-12-19T11:20:00Z"
   },
   {
     "kind": "test",
     "chain": "local-fhevm",
     "ref": "test/FirstcallDifferential.t.sol",
     "what": "256/256 randomized 32-tier differential fuzz runs (covering both exact W % S == 0 and transfer-tax W % S != 0 scaling, plus unfunded orders) matched plaintext brute-force oracle with 0 counterexamples",
-    "at": "2026-12-18T12:06:12Z"
+    "at": "2026-12-19T11:20:00Z"
   },
   {
     "kind": "test",
     "chain": "bsc-testnet-fork",
     "ref": "test/FirstcallFork.t.sol",
-    "what": "2/2 end-to-end fork tests passed against real Flap Pool Launch Portal v1.3.0 (0x000042108465206185A077Edc3F3fd2b49060000), WBNB, Pancake V2, and Zama FHEVM at BSC Testnet block 149193331: launched 0x16f1Dd413FeF8Ea512A982a9A5900B594B8B7777 at k*=5 (p*=60 raw/lot, R=3.0 BNB, pool reserve 500M token / 3.0 BNB -> exact pool price == p*, LP burned to 0x...dEaD, 0 wrap tax W==5e14, 5/5 confidential claims + real ERC-20 unwrap, plus salt front-run timeout rewrap refund)",
-    "at": "2026-12-18T12:38:15Z"
+    "what": "3/3 end-to-end fork tests passed against real Flap Pool Launch Portal v1.3.0 (0x000042108465206185A077Edc3F3fd2b49060000), WBNB, official Testnet USD (0x190C...0157), Pancake V2, and Zama FHEVM + HCULimit at BSC Testnet block 149377163: BNB launch 0x16f1...7777 (R=3.0 BNB, 0-wei spread, LP burned), USD launch + lockSaltEarly 0xDe94...7777 (R=3,376.524 USD, 0-wei spread, LP burned, 0 native value on execute), and salt front-run timeout rewrap refund",
+    "at": "2026-12-19T11:57:47Z"
   },
   {
     "kind": "benchmark",
     "chain": "local-fhevm",
     "ref": "docs/HCU.md",
     "what": "All 23 metered K=32 operations satisfy <=15M HCU and <=4M depth (submitBuy 12.71M, clearStep max 14.71M, rationed claim x2 14.84M, full claim x6 14.97M, scaled W%S!=0 prepare+claim 4.87M/6.19M depth <=2.45M)",
-    "at": "2026-12-18T12:06:12Z"
+    "at": "2026-12-19T11:20:00Z"
   },
   {
     "kind": "audit",
     "chain": "local-fhevm",
     "ref": "script/mutation.log",
-    "what": "6/6 targeted mutations killed (off-by-one k*, wrong rationed denominator, refund-from-need escrow drain, missing EXECUTING guard, full-claim batch cap >6, disabled live Portal floor recheck) with byte-for-byte source restore",
-    "at": "2026-12-18T12:45:32Z"
+    "what": "7/7 targeted mutations killed (off-by-one k*, wrong rationed denominator, refund-from-need escrow drain, missing EXECUTING guard, full-claim batch cap >6, disabled live Portal floor recheck, bypassed creator guard on lockSaltEarly) with byte-for-byte source restore",
+    "at": "2026-12-19T12:02:57Z"
   },
   {
     "kind": "audit",
     "chain": "local-fhevm",
     "ref": "docs/STATIC-ANALYSIS.md",
-    "what": "Slither 0.11.6 analyzed 66 contracts (102 detectors, 94 findings); all 2 High and 66 Medium findings audited and disposed with zero unresolved issues; all 5 deployable contracts pass EIP-170 (<=24,576 B)",
+    "what": "Slither 0.11.6 analyzed 66 contracts (102 detectors, 94 findings); all 2 High and 66 Medium findings audited and disposed with zero unresolved issues; production via-IR build shrinks FirstcallLauncher to 21,624 B (2,952 B EIP-170 margin)",
     "at": "2026-12-18T12:39:43Z"
   },
   {
     "kind": "audit",
     "chain": "local-fhevm",
     "ref": "docs/REDTEAM-REPORT.md",
-    "what": "Independent blind red-team audit (0 Critical, 0 High, 4 Medium, 6 Low) and Gate-4 remediation completed: fixed F-03 min-supply bound, F-06 ABORTING/REFUNDING getters, F-07 formatUtc guard, F-05 PENDING LIVE DEPLOYMENT status, F-08 ERC-1363 wrap guard, F-11a repeat abort guard, and documented F-01/F-02/F-04/F-09/F-10 boundaries; 19/19 Foundry & 16/16 Web tests green, FirstcallLauncher 24,114 B <= 24,576 B",
-    "at": "2026-12-18T13:14:05Z"
-  },
-  {
-    "kind": "route",
-    "chain": "bsc-testnet-fork",
-    "ref": "script/DeployFirstcall.s.sol",
-    "what": "Dry-run deployment script verified on BSC Testnet fork block 149192996 without broadcast (24.7M gas, ~0.00247 tBNB at 0.1 gwei, factorySpecVersion='lf-v1', live quoteCreationFee=0.01 BNB)",
-    "at": "2026-12-18T12:26:08Z"
+    "what": "Independent blind red-team audit (0 Critical, 0 High, 4 Medium, 6 Low) and Gate-4 + v2 remediation completed: fixed F-03 min-supply bound, F-04 creator-gated lockSaltEarly, F-06 ABORTING/REFUNDING getters, F-07 formatUtc guard, F-08 ERC-1363 wrap guard, F-11a repeat abort guard, and documented F-01/F-02/F-09/F-10 boundaries",
+    "at": "2026-12-19T11:25:00Z"
   },
   {
     "kind": "proof",
@@ -63,31 +56,38 @@
     "at": "2026-12-18T06:57:55Z"
   },
   {
-    "kind": "ui",
-    "chain": "local-web",
-    "ref": "apps/web/",
-    "what": "Static Launch Auction Desk console built with Vite + React 19 + TypeScript strict (0 errors, zero external CDNs, Cloudflare Pages COOP/COEP/CSP _headers); 16/16 Vitest tests passed covering K=32 clearing parity, 50% split table, live Flap widget EN/ZH/KO preview, PENDING LIVE DEPLOYMENT guard, formatUtc crash protection, visibility.json & evidence.json parity, and ZIP/header compliance",
-    "at": "2026-12-18T13:14:55Z"
-  },
-  {
-    "kind": "package",
-    "chain": "flap-workbench",
-    "ref": "widget/firstcall-launcher-detail-v1.zip",
-    "what": "Flap launcher-detail/v1 Workbench ZIP verified with --strict-production (4,855 B, 3 flat root entries: Component.tsx, i18n.json, manifest.json; 8 zero-arg getters; 27 symmetric EN/ZH/KO keys; byte-for-byte CRC32 verified; BOUND LIVE FACTORY 0x0b615a3844EddC41c62E7a091f47fbc435c54fA9 on Chain 97)",
-    "at": "2026-12-18T16:21:30Z"
-  },
-  {
     "kind": "deploy",
     "chain": "bsc-testnet",
     "ref": "deployments/bsc-testnet-97.json",
-    "what": "Live BSC Testnet (Chain 97) broadcast of script/DeployFirstcall.s.sol (blocks 149224394-149224436, 18,616,902 total gas / 0.00186 tBNB at 0.1 gwei): FirstcallLauncherFactory 0x0b615a3844EddC41c62E7a091f47fbc435c54fA9 (tx 0xc9c6d093...9e7e), FirstcallLauncher impl 0x7F1c8D6165A92329409be94Ff7C2746B2C06BCFE (tx 0xa062dd87...3efa8), FirstcallWrapperDeployer 0x719d3397D6feea180C50C2d4B2Faa6D26C786d35 (tx 0xe50f8552...49e0d), ConfidentialWBNB 0x2f9840B697081a3996D340544Bcbd9d55EEce0D3 (tx 0x67935aca...a5ce2), FirstcallFlapLib 0x11CbA8d998C63fc094de6DAee83bE5436c1226e0, Orders 0x854FcbEe8996D2DAE3Ed8b5D8bc23d586bC35181, Clearing 0x3d6C10B297Feb5248f15f02fdd3D680b5166E27a; live cast call verified factorySpecVersion='lf-v1', quoteCreationFee=0.01 BNB, cWBNB rate=1e12",
-    "at": "2026-12-18T16:20:00Z"
+    "what": "Live BSC Testnet (Chain 97) v2 dual-quote broadcast (FOUNDRY_PROFILE=production, blocks 149382053-149382105, 0.00209 tBNB at 0.1 gwei): USD Factory 0xBE2A2bD902788b366250E962497a046158e6199d, USD Launcher impl 0x5951FF88Bd1C911E777519972686f96A0C872840 (21,624 B), cUSD 0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7, BNB Factory 0x431c32855261689a68be7175218C11Ee9D226408, BNB Launcher impl 0x13715179765D4bf4AbB4Fd65E9F0007869Ed3F8C (21,624 B), plus reused cWBNB, FirstcallWrapperDeployer, and linked libraries FirstcallFlapLib, Orders, Clearing",
+    "at": "2026-12-19T12:04:56Z"
   },
   {
     "kind": "verify",
     "chain": "bsc-testnet",
     "ref": "contracts/FirstcallLauncherFactory.sol",
-    "what": "7/7 live BSC Testnet (Chain 97) contracts verified on Sourcify via forge verify-contract: exact_match on FirstcallLauncherFactory, FirstcallWrapperDeployer, ConfidentialWBNB, FirstcallFlapLib, Orders, and Clearing; match on library-linked FirstcallLauncher implementation",
-    "at": "2026-12-18T16:22:30Z"
+    "what": "10/10 live BSC Testnet (Chain 97) v2 contracts verified on Sourcify via forge verify-contract: 8 exact_match (both Factories, cUSD, cWBNB, WrapperDeployer, FirstcallFlapLib, Orders, Clearing) and 2 match (library-linked BNB and USD FirstcallLauncher implementations)",
+    "at": "2026-12-19T12:07:42Z"
+  },
+  {
+    "kind": "launch",
+    "chain": "bsc-testnet",
+    "ref": "script/live-usd-launch.mjs",
+    "what": "Live end-to-end Zama FHE launch executed on the real official Flap Pool Launch Portal (0x000042108465206185A077Edc3F3fd2b49060000) via official mintable Testnet USD: Launcher 0xc0Df8A16E33711C6443CD0557224C721eb821E9E, lockSaltEarly tx 0x32eb...9fab, 3 real FHE bids + 6x clearStep + real Zama KMS settle/finalizeUnwrap, execute tx 0xbb61...13f7 launching vanity token 0x8807C62935c2C4B854da9B77Eb1208488e177777 and real PancakeSwap V2 pool 0x28a488AB859BaAF18C18bD38A2677F247782C0B6 (k*=5, p*=1.159273 USD/lot, R=3,477.819 USD, 0-wei opening spread, 100% LP burned to 0x...dEaD), permissionless claims, buyer confidentialTransfer to fresh wallet B (tx 0x9510...8734), plus live 40-day OPEN Demo Launcher 0xA2Bb9bf629D193B272c3Df1e759278Da402A6749",
+    "at": "2026-12-19T12:15:00Z"
+  },
+  {
+    "kind": "package",
+    "chain": "flap-workbench",
+    "ref": "widget/firstcall-launcher-detail-v1.zip",
+    "what": "Flap launcher-detail/v1 Workbench ZIP verified with --strict-production (3 flat root entries: Component.tsx, i18n.json, manifest.json; 8 zero-arg getters; 27 symmetric EN/ZH/KO keys; byte-for-byte CRC32 verified; BOUND LIVE FACTORY 0xBE2A2bD902788b366250E962497a046158e6199d on Chain 97)",
+    "at": "2026-12-19T12:20:00Z"
+  },
+  {
+    "kind": "ui",
+    "chain": "local-web",
+    "ref": "apps/web/",
+    "what": "Interactive Live Chain-97 Desk & Launch Auction Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 (in-browser WASM worker encryption, zero-wallet live official Portal proof viewer, free Testnet USD mint -> cUSD wrap -> setOperator -> encrypted submitBuy, post-claim confidentialTransfer demo, Flap launcher-detail/v1 Workbench preview, and strict Cloudflare Pages COOP/COEP/CSP _headers)",
+    "at": "2026-12-19T12:20:00Z"
   }
 ]

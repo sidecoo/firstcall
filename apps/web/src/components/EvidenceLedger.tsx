@@ -37,7 +37,9 @@ export function EvidenceLedger() {
               <code>quoteCreationFee = 0.01 BNB</code>, and <code>cWBNB rate = 1e12</code>.
             </p>
           </div>
-          <span className="badge badge-emerald">7 / 7 SOURCIFY VERIFIED</span>
+          <span className="badge badge-emerald">
+            {LIVE_DEPLOYMENT.contracts.length} / {LIVE_DEPLOYMENT.contracts.length} SOURCIFY VERIFIED
+          </span>
         </div>
 
         <div
@@ -110,18 +112,18 @@ export function EvidenceLedger() {
               BSC Testnet (Chain 97) Real Flap Portal Fork Proof
             </h2>
             <p className="card-desc">
-              Executed against live BSC Testnet block <strong>149,193,331</strong> — Portal v1.3.0, canonical WBNB,
-              real Pancake V2 Pair, and real Zama FHEVM + HCULimit (0 real tBNB spent).
+              Executed against live BSC Testnet block <strong>149,377,163</strong> — Portal v1.3.0, canonical WBNB &amp;
+              official Testnet USD, real Pancake V2 Pairs, and real Zama FHEVM + HCULimit (0 real tBNB spent).
             </p>
           </div>
-          <span className="badge badge-emerald">CHAIN-97 FORK VERIFIED (2/2 PASS)</span>
+          <span className="badge badge-emerald">CHAIN-97 FORK VERIFIED (3/3 PASS)</span>
         </div>
 
         <div className="outcome-grid">
           <div className="metric-box">
             <div className="metric-box-label">Offline + Fork Suites</div>
-            <div className="metric-box-value">19/19 + 2/2 PASS</div>
-            <div className="metric-box-sub">15 Unit · 3 HCU · 1 Diff + 2 Portal Fork E2E</div>
+            <div className="metric-box-value">21/21 + 3/3 PASS</div>
+            <div className="metric-box-sub">17 Unit · 3 HCU · 1 Diff + 3 Portal Fork E2E (BNB &amp; USD)</div>
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Differential Fuzzing</div>
@@ -130,8 +132,8 @@ export function EvidenceLedger() {
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Mutation Testing</div>
-            <div className="metric-box-value">6 / 6 KILLED</div>
-            <div className="metric-box-sub">Targeted clearing/escrow/guard/floor mutants</div>
+            <div className="metric-box-value">7 / 7 KILLED</div>
+            <div className="metric-box-sub">Clearing, escrow, guard, floor &amp; early-salt mutants</div>
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Slither Static Audit</div>

@@ -40,7 +40,7 @@ abstract contract FirstcallBase is TestFhevm {
         cWbnb = new ConfidentialWBNB(IERC20(address(wbnb)));
         portal = new MockPortal();
         deployer = new FirstcallWrapperDeployer();
-        impl = new FirstcallLauncher();
+        impl = new FirstcallLauncher(address(0));
         factory = new FirstcallLauncherFactory(
             address(portal), GUARDIAN, address(wbnb), address(cWbnb), address(deployer), address(impl)
         );
