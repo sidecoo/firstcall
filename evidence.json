@@ -77,17 +77,31 @@
     "at": "2026-12-19T15:40:17Z"
   },
   {
+    "kind": "launch",
+    "chain": "bsc-testnet",
+    "ref": "script/live-v3-proofs.mjs",
+    "what": "Live v3 Chain-97 post-launch swaps + TaxProcessor dispatch & sub-quorum 0-leakage proofs (recorded in deployments/bsc-testnet-97.json across initial 150 USD + threshold 1,000 USD swap cycles): (1) PancakeSwap V2 buys (txs 0x5b5b...33a9, 0x0003...0af1) + sell tax flush (tx 0xe942...9efd) burning 1,233,721.66 FCLV to 0x...dEaD and sending 26.883 USD to TaxProcessor 0x50AD...E298, auto-dispatched 4 blocks later by Flap's permissionless keeper (tx 0x66d2...2c4b, block 150181246) delivering 24.322697 USD to creator MARKETING wallet 0x34C6...6c36 + 2.560284 USD protocol fee (follow-up dispatch() tx 0x66ae...87a7 confirmed 0 pending); (2) Deliberate <3 quorum failed auction Launcher 0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F with 2 oversubscribed FHE bids (3,600 lots >= 3,000 supply, txs 0x517e...eb5f, 0x34cf...8fe0) -> 6x clearStep -> Zama KMS settle (tx 0xb3b9...42ce) outputting 160 bytes of all zeros (ok=false, k*=0, S=0, raisedWei=0 — 0-leakage) -> 100% lossless cUSD claimRefund(0) (tx 0x24d5...3f21) & claimRefund(1) (tx 0xd7b0...c8a0)",
+    "at": "2026-12-23T16:10:00Z"
+  },
+  {
+    "kind": "package",
+    "chain": "flap-workbench",
+    "ref": "widget/firstcall-verified-package.zip",
+    "what": "Official Flap Vault UI Format-Version 6 Verified Source Package built via flap-sh/flap-vault-component-template v0.1.56 (@flapsdk/vault-runtime@0.1.56 gitHead 1665d136...): artifactId vaultui_firstcall-vault_01MAHT37N5954WZXGP89W61VXB, SHA-256 eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d (18,581 B), bound to Chain-97 USD Factory 0xBE2A...199d & live 0x7777 FCLV token 0x8807...7777; yarn vault:check (0 blocking/0 warning), yarn vault:e2e --chain 97 (12/12 PC/iPad/H5 checks PASS), yarn vault:verify-package PASS",
+    "at": "2026-12-23T16:33:50Z"
+  },
+  {
     "kind": "package",
     "chain": "flap-workbench",
     "ref": "widget/firstcall-launcher-detail-v1.zip",
-    "what": "Flap launcher-detail/v1 Workbench ZIP verified with --strict-production (3 flat root entries: Component.tsx, i18n.json, manifest.json; 8 zero-arg getters; 27 symmetric EN/ZH/KO keys; byte-for-byte CRC32 verified; BOUND LIVE FACTORY 0xBE2A2bD902788b366250E962497a046158e6199d on Chain 97)",
+    "what": "Companion Flap launcher-detail/v1 read-only detail archive verified with --strict-production (3 flat root entries: Component.tsx, i18n.json, manifest.json; 8 zero-arg getters; 27 symmetric EN/ZH/KO keys; byte-for-byte CRC32 verified; BOUND LIVE FACTORY 0xBE2A2bD902788b366250E962497a046158e6199d on Chain 97)",
     "at": "2026-12-19T12:20:00Z"
   },
   {
     "kind": "ui",
     "chain": "local-web",
     "ref": "apps/web/",
-    "what": "Interactive Live Chain-97 Desk & Launch Auction Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 (in-browser WASM worker encryption, zero-wallet live official Portal proof viewer, free Testnet USD mint -> cUSD wrap -> setOperator -> encrypted submitBuy, post-claim confidentialTransfer demo, Flap launcher-detail/v1 Workbench preview, and strict Cloudflare Pages COOP/COEP/CSP _headers)",
-    "at": "2026-12-19T12:20:00Z"
+    "what": "Interactive Live Chain-97 Desk & Launch Auction Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 (idle background FHE Worker preloading, 1-Click Guided Testnet Bid flow, zero-wallet live official Portal + TaxProcessor + <3 quorum 0-leakage proofs, Uniform-Price coupling comparison with arXiv:2609.10246 & arXiv:2610.39458, Flap Widget Workbench preview, and strict Cloudflare Pages COOP/COEP/CSP _headers)",
+    "at": "2026-12-23T16:16:08Z"
   }
 ]

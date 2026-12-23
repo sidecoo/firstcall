@@ -132,7 +132,7 @@
     "ladderLevels": 32,
     "executionBondWei": "5000000000000000",
     "launcherCount": 0,
-    "usdFactoryLauncherCount": 2,
+    "usdFactoryLauncherCount": 3,
     "cWbnbName": "Confidential WBNB",
     "cWbnbSymbol": "cWBNB",
     "cWbnbRate": "1000000000000",
@@ -181,6 +181,66 @@
       "createOpenDemoLauncher": "0x93bccd58c5c5dffe26cc9d1f71b68df73afa949d98fa4a777eca9082c4692df8",
       "openDemoTeamSeedBid_0": "0xc4555bf05cb8823c317d3f3869066c2a83124431bc3c082d8dbe122e52478c5f",
       "openDemoTeamSeedBid_1": "0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5"
+    }
+  },
+  "postLaunchTaxProof": {
+    "token": "0x8807C62935c2C4B854da9B77Eb1208488e177777",
+    "pool": "0x28a488AB859BaAF18C18bD38A2677F247782C0B6",
+    "taxProcessor": "0x50AD182ed53f5749A51f9b94746aBF95d032E298",
+    "router": "0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3",
+    "trader": "0x83dCEFE4403086d2B2b0D8E9cE9F642D189B4eF9",
+    "marketingRecipient": "0x34C6CAB59c8b40889bfCef4D9Fe741e9c9FD6c36",
+    "protocolFeeRecipient": "0x793700761316f7b3a075f00034cc0ef8820568b2",
+    "buySwapCombinedUsdWei": "1150000000000000000000",
+    "taxProcessorUsdInflowWei": "26882980544909994805",
+    "marketingUsdDeltaWei": "24322696683489995299",
+    "protocolFeeUsdDeltaWei": "2560283861419999506",
+    "deflationDeadDeltaWei": "1233721657300227929412730",
+    "dispatchNote": "Flap's permissionless keeper automatically dispatched TaxProcessor USD at block 150181246 (4 blocks after sellSwapTaxFlush); our follow-up TaxProcessor.dispatch() at block 150181248 confirmed 0 remaining balance.",
+    "txs": {
+      "buySwapInitial": "0x5b5b75c8c3023593fd4740196682f68fdac8a00e926300539d665ae3263233a9",
+      "sellSwapInitial": "0xbab46c778fc4ecf1092687a72a5601f63abe7a52503066d94bd68e980842b27f",
+      "buySwapThreshold": "0x00031dc477477c4189cec5d6078c491edb6b31b5b71a7ecfe4f3644ddbb80af1",
+      "sellSwapTaxFlush": "0xe9429bca144349b7cba916d19f04e10f81908c336c5f6ac0e899a1744c699efd",
+      "taxProcessorDispatch": "0x66d253bfee18d5564ad6cd29cc77b0e37663ec6552c0fcbb64d1c4fdacaa2c4b",
+      "taxProcessorDispatchFollowUp": "0x66ae535ef4fa7d2186472168fefcd788d8b775e88251c828322f6f57c3ca87a7"
+    }
+  },
+  "subQuorumFailProof": {
+    "launcher": "0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F",
+    "factory": "0xBE2A2bD902788b366250E962497a046158e6199d",
+    "quoteWrapper": "0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7",
+    "fundedBidCount": 2,
+    "quorumRequired": 3,
+    "aggregateSubmittedLots": 3600,
+    "supplyLots": 3000,
+    "batchState": 8,
+    "stateName": "REFUNDING",
+    "publicResult": {
+      "ok": false,
+      "k": 0,
+      "volume": 0,
+      "buyersRationed": false,
+      "priority": 0,
+      "level": 0
+    },
+    "clearingPriceWei": "0",
+    "raisedWei": "0",
+    "kmsAbiEncodedClearValues": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "txs": {
+      "createLauncher": "0x1b0efdc8b71850262b0f196f0b94a6467aa185249973f55a04a473d67e913178",
+      "submitBuy_0": "0x517e3810dbfded0308757afce477875abcd5e02cc74ecd203603b6a3cef6eb5f",
+      "submitBuy_1": "0x34cf07e45fe88e8b720881b6d999e53765dbaba99a9879872c3938022c308fe0",
+      "clearStep_0": "0x0221ce11adb9333aed11ef76393619d1059e2a5d8880be81a27a6f9b3bf6ff4f",
+      "clearStep_1": "0xd0bceeac8688583901eb6ac3ea4eea3efdaff3e0b06bf7dbcdbae5ace2b8f620",
+      "clearStep_2": "0x70ac1aea42ca8559a6819e47e56ede79f1cac256d252aa61d471b1f2c95c4334",
+      "clearStep_3": "0xf0ba6d59e075defb0353a0aa36c71236e5ab73394d3e23915ef19fbf50a7a41e",
+      "clearStep_4": "0xf4e525f098f3a8f38c04086648db9185531e235e9c671811154cc8c3a02f8c0f",
+      "clearStep_5": "0x35195eac700bb387107af52490e5473bfd8a4b77d2dc7a0f503ffac674b28b82",
+      "settle": "0xb3b9f16bf9a6205ba10b48b3cee1d81fc9a3b37f7a6be67ea1b216cf0e2942ce",
+      "claimRefund_0": "0x24d59d2562b13e1bcc639810de00e505baabc180b6ad3ec3c77cbfa04dae3f21",
+      "claimRefund_1": "0xd7b00c841da4ddac99616e7bccad17b419d33398428eb96931d5b9ccbf34c8a0",
+      "withdrawCredits": "0x8a0d9bf9215fadc32c70d5504c558d73114d95484981844000df3f68862991d2"
     }
   }
 }

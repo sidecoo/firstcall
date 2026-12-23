@@ -60,6 +60,17 @@ interface CachedKeyEntry {
 
 let singletonPromise: Promise<BrowserFheSession> | null = null;
 let singletonSignerKey: string | null = null;
+let activeSessionInstance: BrowserFheSession | null = null;
+let inMemoryCachedKey: CachedKeyEntry | null = null;
+
+/**
+ * Triggers idle background preloading of the Zama FHE public key, CRS, and `/encrypt.worker.js`
+ * before the user connects a wallet, eliminating cold-start wait when clicking Submit Bid.
+ */
+export function preloadBrowserFheSession(rpcUrl?: string): Promise<BrowserFheSession> {
+  if (singletonPromise) return singletonPromise;
+  return getOrInitializeBrowserFheSession({ rpcUrl, walletAddress: null });
+}
 
 function openKeyCacheDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -132,13 +143,35 @@ export function getOrInitializeBrowserFheSession(options?: {
   if (singletonPromise && singletonSignerKey === key) {
     return singletonPromise;
   }
+  // Dispose previous readonly/stale session cleanly before creating a wallet-bound session
+  // (inMemoryCachedKey retains the verified CRS bytes so upgrade avoids re-fetching ~4.6 MB).
+  if (activeSessionInstance && singletonSignerKey !== key) {
+    try {
+      activeSessionInstance.dispose();
+    } catch {
+      // Ignore best-effort cleanup error
+    }
+    activeSessionInstance = null;
+  }
   singletonSignerKey = key;
-  singletonPromise = initializeBrowserZamaSdk(options).catch((err) => {
-    singletonPromise = null;
-    singletonSignerKey = null;
-    throw err;
-  });
-  return singletonPromise;
+  const currentPromise = initializeBrowserZamaSdk(options)
+    .then((session) => {
+      if (singletonPromise === currentPromise) {
+        activeSessionInstance = session;
+      } else {
+        session.dispose();
+      }
+      return session;
+    })
+    .catch((err) => {
+      if (singletonPromise === currentPromise) {
+        singletonPromise = null;
+        singletonSignerKey = null;
+      }
+      throw err;
+    });
+  singletonPromise = currentPromise;
+  return currentPromise;
 }
 
 export async function initializeBrowserZamaSdk(options?: {
@@ -223,7 +256,7 @@ export async function initializeBrowserZamaSdk(options?: {
     );
   };
 
-  const cached = await idbGetKey();
+  const cached = inMemoryCachedKey ?? (await idbGetKey());
   const hasValidCache =
     cached !== null &&
     cached.relayerUrl === relayerUrl &&
@@ -256,13 +289,17 @@ export async function initializeBrowserZamaSdk(options?: {
       sdk = candidate;
       usedCachedKey = attempt.useCache;
       if (!attempt.useCache && keyBytes) {
-        void idbSetKey({ savedAt: Date.now(), relayerUrl, keyBytes });
+        inMemoryCachedKey = { savedAt: Date.now(), relayerUrl, keyBytes };
+        void idbSetKey(inMemoryCachedKey);
+      } else if (attempt.useCache && cached) {
+        inMemoryCachedKey = cached;
       }
       break;
     } catch (err) {
       lastError = err;
       candidate.dispose();
       if (attempt.useCache) {
+        inMemoryCachedKey = null;
         await idbClearKey();
       }
     }

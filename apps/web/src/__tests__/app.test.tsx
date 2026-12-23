@@ -102,7 +102,7 @@ describe("Firstcall Launch Auction Desk UI", () => {
 
     const evidenceTable = screen.getByRole("region", { name: /Machine-Readable Verification Records/i });
     for (const entry of EVIDENCE_DATA) {
-      expect(within(evidenceTable).getByText(entry.ref)).toBeInTheDocument();
+      expect(within(evidenceTable).getAllByText(entry.ref).length).toBeGreaterThanOrEqual(1);
     }
     for (const row of HCU_MEASUREMENTS) {
       expect(screen.getByText(row.operation)).toBeInTheDocument();
@@ -138,5 +138,20 @@ describe("Firstcall Launch Auction Desk UI", () => {
     );
     expect(within(container).getByText("Firstcall Pool Launch")).toBeInTheDocument();
     expect(within(container).getAllByText("Pending settlement").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("renders v3 live TaxProcessor proof, sub-quorum 0-leakage proof, 1-Click Guided Bid, and academic comparison", () => {
+    render(<App />);
+
+    // F2: Post-launch TaxProcessor.dispatch() & Sub-quorum <3 0-leakage proofs
+    expect(screen.getByText(/TaxProcessor\.dispatch\(\) Creator Revenue/i)).toBeInTheDocument();
+    expect(screen.getByTestId("sub-quorum-zero-leakage-proof")).toHaveTextContent("KMS OUTPUT: ALL ZEROS (0-LEAKAGE)");
+    expect(screen.getByTestId("sub-quorum-zero-leakage-proof")).toHaveTextContent("0x0ccF...937F");
+
+    // F3: Uniform-price coupling comparison, academic citations (no retracted papers), and 1-Click Guided Bid
+    expect(screen.getByText(/Why Firstcall Beats Fixed-Raise, Commit-Reveal, Fixed-ZK, and Plaintext CCA/i)).toBeInTheDocument();
+    expect(screen.getByText(/arXiv:2609\.10246/)).toBeInTheDocument();
+    expect(screen.getByText(/arXiv:2610\.39458/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /1-Click Guided Testnet Bid/i })).toBeInTheDocument();
   });
 });

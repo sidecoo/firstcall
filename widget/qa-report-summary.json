@@ -1,0 +1,59 @@
+{
+  "packageFile": "widget/firstcall-verified-package.zip",
+  "sha256": "eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d",
+  "bytes": 18581,
+  "packageKind": "flap-vault-ui-source-package",
+  "packageFormatVersion": 6,
+  "packageMarkerFile": "flap-vault-package.json",
+  "templateName": "flap-vault-ui-template",
+  "templateVersion": "0.1.56",
+  "runtimePackageName": "@flapsdk/vault-runtime",
+  "runtimePackageVersion": "0.1.56",
+  "runtimePackageGitHead": "1665d136efe89c63c761bf6f531c8da693db17f6",
+  "runtimeContractVersion": 1,
+  "artifactId": "vaultui_firstcall-vault_01MAHT37N5954WZXGP89W61VXB",
+  "folderName": "firstcall-vault",
+  "binding": {
+    "chainId": 97,
+    "factoryAddress": "0xBE2A2bD902788b366250E962497a046158e6199d",
+    "tokenAddress": "0x8807C62935c2C4B854da9B77Eb1208488e177777",
+    "tokenPolicy": "testnet"
+  },
+  "vaultCheck": {
+    "ok": true,
+    "blocking": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "vaultE2e": {
+    "passed": true,
+    "generatedAt": "2026-12-23T16:33:37.747Z",
+    "viewports": ["pc (1440x900)", "ipad (834x1194)", "h5 (390x844)"],
+    "phases": ["default", "internal-market", "dex-listed"],
+    "includesWrongNetworkCheckPerViewport": true,
+    "checksPassed": 12,
+    "checksTotal": 12,
+    "blocking": 0,
+    "warning": 0,
+    "layoutCheckSummary": {
+      "horizontalOverflow": 0,
+      "scopeOutOfViewport": 0,
+      "textOverflow": 0,
+      "controlCovered": 0,
+      "controlOverlap": 0,
+      "riskStatus": 0,
+      "wrongNetworkState": 0,
+      "renderErrors": 0
+    }
+  },
+  "verifyPackage": {
+    "command": "yarn vault:verify-package widget/firstcall-verified-package.zip",
+    "passed": true
+  },
+  "sourceFileSha256": {
+    "widget/vault-ui/Component.tsx": "d61fed4cf8931f388bfe39b7d36975ba01b18806e63cf8e8991b228cd84a5996",
+    "widget/vault-ui/VaultABI.ts": "704aa6e78feb3fbe79cc4f5e95fc71b3fe912fd9233bad06107f52a49808168d",
+    "widget/vault-ui/i18n.json": "0e90d6520b5234f516b571f9d37e5fd51943f6fa4ce28b71b51cf5c01c543b32",
+    "widget/vault-ui/manifest.json": "1b829acef2525c4eecd36492bce8ac024b74b308188d5c19cf8cb64a33627c73"
+  }
+}

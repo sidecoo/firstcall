@@ -78,6 +78,47 @@ export interface LiveUsdPortalProof {
   txs: Record<string, string>;
 }
 
+export interface PostLaunchTaxProof {
+  token: string;
+  pool: string;
+  taxProcessor: string;
+  router: string;
+  trader: string;
+  marketingRecipient: string;
+  protocolFeeRecipient?: string;
+  buySwapCombinedUsdWei: string;
+  taxProcessorUsdInflowWei: string;
+  marketingUsdDeltaWei: string;
+  protocolFeeUsdDeltaWei?: string;
+  deflationDeadDeltaWei: string;
+  dispatchNote?: string;
+  txs: Record<string, string>;
+}
+
+export interface SubQuorumFailProof {
+  launcher: string;
+  factory: string;
+  quoteWrapper: string;
+  fundedBidCount: number;
+  quorumRequired: number;
+  aggregateSubmittedLots: number;
+  supplyLots: number;
+  batchState: number;
+  stateName: string;
+  publicResult: {
+    ok: boolean;
+    k: number;
+    volume: number;
+    buyersRationed: boolean;
+    priority: number;
+    level: number;
+  };
+  clearingPriceWei: string;
+  raisedWei: string;
+  kmsAbiEncodedClearValues: string;
+  txs: Record<string, string>;
+}
+
 export interface LiveDeploymentManifest {
   network: string;
   chainId: number;
@@ -106,6 +147,8 @@ export interface LiveDeploymentManifest {
     cUsdSymbol?: string;
   };
   liveUsdPortalProof?: LiveUsdPortalProof;
+  postLaunchTaxProof?: PostLaunchTaxProof;
+  subQuorumFailProof?: SubQuorumFailProof;
 }
 
 export type WidgetLocale = "en" | "zh" | "ko";
