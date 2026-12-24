@@ -4,7 +4,7 @@
 
 - **Web Console:** https://firstcall.sidecoo.com (zero-wallet 60-second judge tour above the fold + live Chain-97 browser FHE desk)
 - **Flap UI Verified Package (Format-Version 6):** [`widget/firstcall-verified-package.zip`](widget/firstcall-verified-package.zip) (`18,581 B`, `SHA-256: eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d`, `yarn vault:check` 0 issues, `yarn vault:e2e --chain 97` 12/12 PASS, `yarn vault:verify-package` **PASS** · Status: **verified & packaged for Flap Dev Group preview link issuance; not yet approved by Flap** · [Submission Guide](widget/FLAP-SUBMISSION.md))
-- **Demo Video:** https://youtu.be/XtuVjiDemPM (1:26)
+- **Demo Video:** https://youtu.be/HgnGjawBHWU
 - **Repository:** https://github.com/sidecoo/firstcall (CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml))
 - **License:** [MIT](LICENSE)
 
@@ -233,7 +233,7 @@ npm run build
 - **OpenZeppelin:** `@openzeppelin/confidential-contracts 0.5.3` (`ERC7984`, `ERC7984ERC20Wrapper`), `@openzeppelin/contracts 5.6.1`
 - **Flap Pool Launch:** `LauncherFactoryBase` (`lf-v1`), `LauncherBase`, `IStrategy`, `LaunchExtensionHelper`, and `launcher-detail/v1` Workbench runtime contract
 - **License:** All original Firstcall source code in this repository is licensed under the [MIT License](LICENSE).
-- **Media Disclosure:** The published demo video (https://youtu.be/XtuVjiDemPM) uses synthesized English narration.
+- **Media Disclosure:** The published demo video (https://youtu.be/HgnGjawBHWU) uses synthesized English narration.
 
 ## Additional Documentation
 

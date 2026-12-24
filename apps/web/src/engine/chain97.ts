@@ -201,14 +201,27 @@ export function getActiveEip1193Provider(): Eip1193Provider | null {
   return getDiscoveredWallets()[0]?.provider ?? null;
 }
 
-export function getPublicTestnetClient(rpcUrl?: string) {
+function makePublicTestnetClient(rpcUrl?: string) {
   const transport = rpcUrl
     ? http(rpcUrl, { timeout: 15_000, retryCount: 2 })
     : fallback(CHAIN_97_RPCS.map((url) => http(url, { timeout: 15_000, retryCount: 1 })));
   return createPublicClient({
     chain: bscTestnet,
     transport,
+    batch: { multicall: true },
   });
+}
+
+let cachedDefaultPublicClient: ReturnType<typeof makePublicTestnetClient> | null = null;
+
+export function getPublicTestnetClient(rpcUrl?: string) {
+  if (!rpcUrl) {
+    if (!cachedDefaultPublicClient) {
+      cachedDefaultPublicClient = makePublicTestnetClient();
+    }
+    return cachedDefaultPublicClient;
+  }
+  return makePublicTestnetClient(rpcUrl);
 }
 
 export function getActiveWalletClient(account: Address): WalletClient {

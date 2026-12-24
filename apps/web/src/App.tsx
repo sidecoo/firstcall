@@ -93,7 +93,7 @@ export function App() {
               GITHUB REPO
             </a>
             <a
-              href="https://youtu.be/XtuVjiDemPM"
+              href="https://youtu.be/HgnGjawBHWU"
               target="_blank"
               rel="noopener noreferrer"
               className="badge badge-neutral"
@@ -237,7 +237,7 @@ export function App() {
           </a>
           {" · "}
           <a
-            href="https://youtu.be/XtuVjiDemPM"
+            href="https://youtu.be/HgnGjawBHWU"
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: "inherit", textDecoration: "underline" }}

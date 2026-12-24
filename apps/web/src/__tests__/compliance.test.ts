@@ -94,7 +94,7 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
     const allowedWebUrls = new Set([
       "https://github.com/sidecoo/firstcall",
       "https://firstcall.sidecoo.com",
-      "https://youtu.be/XtuVjiDemPM",
+      "https://youtu.be/HgnGjawBHWU",
       "https://bsc-testnet-rpc.publicnode.com",
       "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
       "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
