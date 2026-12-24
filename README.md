@@ -2,11 +2,19 @@
 
 **Firstcall** is an immutable, FHE-encrypted 32-tier subscription Launcher integrated natively with **Flap Pool Launch** (`Portal v1.3.0` on BSC Testnet / `v1.3.1` on BNB Chain) and **Zama fhEVM**, supporting both **native BNB (`cWBNB`)** and **ERC-20 USD (`cUSD`)** quote factories.
 
-- **Web Console:** https://firstcall.sidecoo.com
-- **Flap UI Verified Package (Format-Version 6):** [`widget/firstcall-verified-package.zip`](widget/firstcall-verified-package.zip) (`SHA-256: eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d`, `yarn vault:verify-package` **PASS** · [Submission Guide](widget/FLAP-SUBMISSION.md))
+- **Web Console:** https://firstcall.sidecoo.com (zero-wallet 60-second judge tour above the fold + live Chain-97 browser FHE desk)
+- **Flap UI Verified Package (Format-Version 6):** [`widget/firstcall-verified-package.zip`](widget/firstcall-verified-package.zip) (`18,581 B`, `SHA-256: eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d`, `yarn vault:check` 0 issues, `yarn vault:e2e --chain 97` 12/12 PASS, `yarn vault:verify-package` **PASS** · Status: **verified & packaged for Flap Dev Group preview link issuance; not yet approved by Flap** · [Submission Guide](widget/FLAP-SUBMISSION.md))
 - **Demo Video:** https://youtu.be/XtuVjiDemPM (1:26)
-- **Repository:** https://github.com/sidecoo/firstcall
+- **Repository:** https://github.com/sidecoo/firstcall (CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml))
 - **License:** [MIT](LICENSE)
+
+### 60-Second Judge Path (No Wallet Required)
+
+| Step (~20s each) | Do This | Verify This |
+| --- | --- | --- |
+| **1. Live Flap Pool & `0 wei` Spread** | Open [firstcall.sidecoo.com](https://firstcall.sidecoo.com) (Step 1 above the fold) or [Flap Official Settled Pool](https://abc.flap.sh/launcher/0xc0Df8A16E33711C6443CD0557224C721eb821E9E?chain=bnb-testnet) | Real `0x7777` token [`FCLV`](https://testnet.bscscan.com/address/0x8807C62935c2C4B854da9B77Eb1208488e177777), real PancakeSwap V2 pool [`0x28a4...C0B6`](https://testnet.bscscan.com/address/0x28a488AB859BaAF18C18bD38A2677F247782C0B6) (`300M FCLV` / `3,477.819 USD` = `p*`, **`0 wei` spread**, `100%` LP burned, `creatorBuyQuote = 0`) |
+| **2. Live Swap & `TaxProcessor.dispatch()`** | Click **Step 2** in the Judge Tour or open [`0x66d2...2c4b`](https://testnet.bscscan.com/tx/0x66d253bfee18d5564ad6cd29cc77b0e37663ec6552c0fcbb64d1c4fdacaa2c4b) | Combined `1,150 USD` buys + sell tax flush ([`0xe942...9efd`](https://testnet.bscscan.com/tx/0xe9429bca144349b7cba916d19f04e10f81908c336c5f6ac0e899a1744c699efd)) burned `1,233,721.66 FCLV`, routed `26.883 USD` into [`TaxProcessor`](https://testnet.bscscan.com/address/0x50AD182ed53f5749A51f9b94746aBF95d032E298), and Flap's keeper auto-dispatched `24.322697 USD` to creator `MARKETING` |
+| **3. `<3` Quorum Zero-Leakage & Format-6 ZIP** | Click **Step 3** in the Judge Tour or open [`0xb3b9...42ce`](https://testnet.bscscan.com/tx/0xb3b9f16bf9a6205ba10b48b3cee1d81fc9a3b37f7a6be67ea1b216cf0e2942ce) | Oversubscribed 2-bidder launcher [`0x0ccF...937F`](https://testnet.bscscan.com/address/0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F) decrypted **160 bytes of all zeros** (zero demand leakage) + `100%` lossless `cUSD` refunds; Format-Version 6 ZIP (`SHA-256: eb2025b9...ffeb14d`) passed `vault:verify-package` (pending Flap Dev Group preview link) |
 
 > **Shared Engine Disclosure:** Firstcall's fixed-supply encrypted clearing libraries (`contracts/core/Clearing.sol`, `Orders.sol`, `CallbookBook.sol`, `LaunchBook.sol`, `FixedSupplyBook.sol`) are adapted from our shared open-source `callbook` v0.3 encrypted batch-auction engine, extended here for dual-quote (`BNB` / `ERC-20`) Flap Pool Launch settlement, creator early vanity-salt pre-locking (`lockSaltEarly`), deferred per-launch ERC-7984 token wrapper deployment, exact proportional delivery by actual wrapped supply `W`, and a 6-order full-claim batch cap (`<= 15M` HCU).
 
@@ -173,7 +181,8 @@ Verified against live BSC Testnet Flap Portal v1.3.0 (`0x000042108465206185A077E
 - **HCU & Depth Bounds (`docs/HCU.md`)**: All 25 metered operations `<= 15M` HCU & `<= 4M` depth (`claim full x6`: **14.97M**, `claim rationed x2`: **14.84M**, `clearStep` max: **14.71M**, `lockSaltEarly`: **0 HCU**, USD `finalizeUnwrap`: **0 HCU**).
 - **Mutation Testing (`script/mutation.ps1`, `script/mutation.log`)**: **9/9 KILLED** (including 2 USD-quote Portal approval & zero-native-value mutants) with byte-for-byte source restore.
 - **Slither 0.11.6 (`docs/STATIC-ANALYSIS.md`)** & **Red-Team Audit (`docs/REDTEAM-REPORT.md`)**: 68 contracts, 102 detectors, 96 findings (0 Critical, 0 High unresolved; all High/Medium disposed), `F-04` mitigated in v2 via `lockSaltEarly`.
-- **Web Console & Official Flap UI Packages (`apps/web/`, `widget/`)**: **17/17 Vitest tests PASS**, `tsc --noEmit` 0 errors, `vite build` clean (with idle background `/encrypt.worker.js` FHE preloading, 1-Click Guided Testnet Bid, and Zama S3 CRS CSP allowlist verified); official Flap **Format-Version 6 Verified Vault UI Package** (`widget/firstcall-verified-package.zip`, `18,581 B`, SHA-256 `eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d`, `yarn vault:check` 0 issues, `yarn vault:e2e --chain 97` 12/12 PASS, `yarn vault:verify-package` **PASS**) plus companion `launcher-detail/v1` archive (`widget/firstcall-launcher-detail-v1.zip`, `4,931 B`).
+- **Web Console & Official Flap UI Packages (`apps/web/`, `widget/`)**: **18/18 Vitest tests PASS**, `tsc --noEmit` 0 errors, `vite build` clean (with above-the-fold 60-second zero-wallet judge tour, idle background `/encrypt.worker.js` FHE preloading, 1-Click Guided Testnet Bid, and Zama S3 CRS CSP allowlist verified); official Flap **Format-Version 6 Verified Vault UI Package** (`widget/firstcall-verified-package.zip`, `18,581 B`, SHA-256 `eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d`, `yarn vault:check` 0 issues, `yarn vault:e2e --chain 97` 12/12 PASS, `yarn vault:verify-package` **PASS**; pending Flap Dev Group preview link issuance) plus companion `launcher-detail/v1` archive (`widget/firstcall-launcher-detail-v1.zip`, `4,931 B`).
+- **Continuous Integration (`.github/workflows/ci.yml`)**: Automated GitHub Actions workflow running Foundry production size check + 22 offline contract tests, official Flap `vault:verify-package` + SHA-256 check on `widget/firstcall-verified-package.zip`, and `apps/web` typecheck, Vitest suite, and production build.
 
 ---
 
@@ -198,7 +207,7 @@ BNB_SMART_CHAIN_TESTNET_RPC_URL="https://bsc-testnet-rpc.publicnode.com" forge t
 # 5. Run 9-mutant mutation suite (Windows PowerShell)
 powershell -ExecutionPolicy Bypass -File script/mutation.ps1
 
-# 6. Package & verify Flap launcher-detail/v1 Workbench ZIP, typecheck, test (16/16), and build Web Console
+# 6. Package & verify Flap launcher-detail/v1 Workbench ZIP, typecheck, test (18/18), and build Web Console
 cd apps/web
 npm install
 npm run package:widget -- --strict-production

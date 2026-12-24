@@ -13,11 +13,14 @@ describe("Firstcall Launch Auction Desk UI", () => {
 
     expect(screen.getByTestId("live-portal-proof-badge")).toHaveTextContent("LIVE PORTAL SETTLED");
     expect(screen.getAllByText("0x8807...7777").length).toBeGreaterThanOrEqual(1);
-    const poolLink = screen.getByRole("link", { name: "0x28a4...C0B6" });
-    expect(poolLink).toHaveAttribute(
-      "href",
-      "https://testnet.bscscan.com/address/0x28a488AB859BaAF18C18bD38A2677F247782C0B6"
-    );
+    const poolLinks = screen.getAllByRole("link", { name: "0x28a4...C0B6" });
+    expect(poolLinks.length).toBeGreaterThanOrEqual(1);
+    for (const poolLink of poolLinks) {
+      expect(poolLink).toHaveAttribute(
+        "href",
+        "https://testnet.bscscan.com/address/0x28a488AB859BaAF18C18bD38A2677F247782C0B6"
+      );
+    }
     await user.click(screen.getByRole("tab", { name: /Auction & Parity Desk/i }));
 
     expect(screen.getByTestId("simulator-source-badge")).toHaveTextContent("CHAIN-97 FORK PROOF");
@@ -153,5 +156,41 @@ describe("Firstcall Launch Auction Desk UI", () => {
     expect(screen.getByText(/arXiv:2609\.10246/)).toBeInTheDocument();
     expect(screen.getByText(/arXiv:2610\.39458/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /1-Click Guided Testnet Bid/i })).toBeInTheDocument();
+  });
+
+  it("renders the above-the-fold 60-second zero-wallet judge tour across all 3 steps with zero v1 factory leftovers", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    // Confirm zero legacy v1 Factory 0x0b61 references anywhere in the rendered app
+    expect(container.textContent).not.toMatch(/0x0b61/i);
+
+    const tour = screen.getByTestId("judge-tour");
+    expect(within(tour).getByTestId("tour-step-counter")).toHaveTextContent("STEP 1 / 3");
+    expect(within(tour).getByTestId("tour-panel-pool")).toBeInTheDocument();
+    expect(within(tour).getByTestId("tour-spread-table")).toHaveTextContent("0 wei");
+    expect(within(tour).getByRole("link", { name: /Open Live Pool on Flap/i })).toHaveAttribute(
+      "href",
+      "https://abc.flap.sh/launcher/0xc0Df8A16E33711C6443CD0557224C721eb821E9E?chain=bnb-testnet"
+    );
+
+    // Advance to Step 2: Live Swap & TaxProcessor.dispatch()
+    await user.click(within(tour).getByRole("button", { name: /Next: Swap & TaxProcessor Flow/i }));
+    expect(within(tour).getByTestId("tour-step-counter")).toHaveTextContent("STEP 2 / 3");
+    expect(within(tour).getByTestId("tour-panel-tax")).toHaveTextContent("24.322697 USD");
+    expect(within(tour).getByTestId("tour-panel-tax")).toHaveTextContent("1,233,721.66 FCLV");
+
+    // Advance to Step 3: <3 Quorum Zero-Leakage Refund & Format-6 Package Evidence
+    await user.click(within(tour).getByRole("button", { name: /Next: <3 Quorum Refund & Format-6 ZIP/i }));
+    expect(within(tour).getByTestId("tour-step-counter")).toHaveTextContent("STEP 3 / 3");
+    expect(within(tour).getByTestId("tour-quorum-receipt")).toHaveTextContent("160 bytes of all zeros");
+    expect(within(tour).getByTestId("tour-quorum-receipt")).toHaveTextContent("0x0ccF...937F");
+    expect(within(tour).getByTestId("tour-format6-evidence")).toHaveTextContent("eb2025b987d6...fa7ffeb14d");
+    expect(within(tour).getByTestId("tour-format6-evidence")).toHaveTextContent("not yet approved by Flap");
+
+    // Jump straight to Flap Widget Workbench from Step 3 and verify Format-6 card
+    await user.click(within(tour).getByRole("button", { name: /Inspect Flap Widget Workbench/i }));
+    expect(screen.getByTestId("format6-package-card")).toHaveTextContent("FORMAT-VERSION 6");
+    expect(screen.getByTestId("format6-package-card")).toHaveTextContent("12/12 E2E PASS");
   });
 });

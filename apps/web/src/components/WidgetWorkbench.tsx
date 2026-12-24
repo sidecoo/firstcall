@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { Launcher } from "@repo/widget/Component";
-import { LIVE_DEPLOYMENT, WIDGET_I18N, WIDGET_MANIFEST, type WidgetLocale } from "../engine/data";
+import {
+  LIVE_DEPLOYMENT,
+  VAULT_PACKAGE_SUMMARY,
+  WIDGET_I18N,
+  WIDGET_MANIFEST,
+  type WidgetLocale,
+} from "../engine/data";
 
 interface PhasePreset {
   id: "PREP" | "OPEN" | "CLEARING" | "UNWRAPPED" | "SETTLED" | "REFUNDING";
@@ -176,6 +182,72 @@ export function WidgetWorkbench() {
 
   return (
     <div className="panel-stack">
+      {/* Format-Version 6 Verified Flap Vault UI Package Card */}
+      <section className="card" aria-labelledby="format6-heading" data-testid="format6-package-card">
+        <div className="card-header">
+          <div>
+            <h2 id="format6-heading" className="card-title">
+              Official Flap Format-Version {VAULT_PACKAGE_SUMMARY.packageFormatVersion} Verified Vault UI Package
+            </h2>
+            <p className="card-desc">
+              Built with <code>{VAULT_PACKAGE_SUMMARY.runtimePackageName}@{VAULT_PACKAGE_SUMMARY.runtimePackageVersion}</code>{" "}
+              from <code>widget/vault-ui/</code> and verified locally via{" "}
+              <code>yarn vault:check</code>, <code>yarn vault:e2e --chain 97</code>, and{" "}
+              <code>yarn vault:verify-package</code>. Submission status: packaged and verified for Flap Dev Group
+              preview link issuance (not yet approved by Flap).
+            </p>
+          </div>
+          <div className="proof-pill-row">
+            <span className="badge badge-emerald">
+              FORMAT-VERSION {VAULT_PACKAGE_SUMMARY.packageFormatVersion} · VERIFY PASS
+            </span>
+            <span className="badge badge-emerald">
+              {VAULT_PACKAGE_SUMMARY.vaultE2e.checksPassed}/{VAULT_PACKAGE_SUMMARY.vaultE2e.checksTotal} E2E PASS
+            </span>
+            <span className="badge badge-amber">PREVIEW LINK PENDING FLAP REVIEW</span>
+          </div>
+        </div>
+
+        <div className="outcome-grid" style={{ marginTop: 0 }}>
+          <div className="metric-box">
+            <div className="metric-box-label">Verified Archive</div>
+            <div className="metric-box-value" style={{ fontSize: "0.9rem" }}>
+              {VAULT_PACKAGE_SUMMARY.packageFile}
+            </div>
+            <div className="metric-box-sub">
+              {VAULT_PACKAGE_SUMMARY.bytes.toLocaleString("en-US")} bytes · {VAULT_PACKAGE_SUMMARY.packageMarkerFile}
+            </div>
+          </div>
+          <div className="metric-box">
+            <div className="metric-box-label">Package SHA-256</div>
+            <div className="metric-box-value" style={{ fontSize: "0.86rem" }}>
+              {VAULT_PACKAGE_SUMMARY.sha256.slice(0, 14)}...{VAULT_PACKAGE_SUMMARY.sha256.slice(-10)}
+            </div>
+            <div className="metric-box-sub">Artifact {VAULT_PACKAGE_SUMMARY.artifactId}</div>
+          </div>
+          <div className="metric-box">
+            <div className="metric-box-label">Bound Chain-97 Targets</div>
+            <div className="metric-box-value" style={{ fontSize: "0.9rem" }}>
+              {VAULT_PACKAGE_SUMMARY.binding.factoryAddress.slice(0, 6)}...
+              {VAULT_PACKAGE_SUMMARY.binding.factoryAddress.slice(-4)}
+            </div>
+            <div className="metric-box-sub">
+              0x7777 Token {VAULT_PACKAGE_SUMMARY.binding.tokenAddress.slice(0, 6)}...
+              {VAULT_PACKAGE_SUMMARY.binding.tokenAddress.slice(-4)} ({VAULT_PACKAGE_SUMMARY.binding.tokenPolicy})
+            </div>
+          </div>
+          <div className="metric-box">
+            <div className="metric-box-label">QA &amp; Layout Gates</div>
+            <div className="metric-box-value" style={{ fontSize: "0.9rem" }}>
+              0 Blocking · 0 Warning
+            </div>
+            <div className="metric-box-sub">
+              {VAULT_PACKAGE_SUMMARY.vaultE2e.viewports.join(" · ")}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="card" aria-labelledby="workbench-heading">
         <div className="card-header">
           <div>

@@ -2,6 +2,7 @@ import visibilityRaw from "@repo/visibility.json";
 import evidenceRaw from "@repo/evidence.json";
 import widgetManifestRaw from "@repo/widget/manifest.json";
 import widgetI18nRaw from "@repo/widget/i18n.json";
+import vaultPackageSummaryRaw from "@repo/widget/qa-report-summary.json";
 import liveDeploymentRaw from "@repo/deployments/bsc-testnet-97.json";
 
 export interface VisibilityFact {
@@ -151,6 +152,50 @@ export interface LiveDeploymentManifest {
   subQuorumFailProof?: SubQuorumFailProof;
 }
 
+export interface VaultPackageSummary {
+  packageFile: string;
+  sha256: string;
+  bytes: number;
+  packageKind: string;
+  packageFormatVersion: number;
+  packageMarkerFile: string;
+  templateName: string;
+  templateVersion: string;
+  runtimePackageName: string;
+  runtimePackageVersion: string;
+  runtimePackageGitHead: string;
+  runtimeContractVersion: number;
+  artifactId: string;
+  folderName: string;
+  binding: {
+    chainId: number;
+    factoryAddress: string;
+    tokenAddress: string;
+    tokenPolicy: string;
+  };
+  vaultCheck: {
+    ok: boolean;
+    blocking: number;
+    warning: number;
+    info: number;
+  };
+  vaultE2e: {
+    passed: boolean;
+    generatedAt: string;
+    viewports: string[];
+    phases: string[];
+    includesWrongNetworkCheckPerViewport: boolean;
+    checksPassed: number;
+    checksTotal: number;
+    blocking: number;
+    warning: number;
+  };
+  verifyPackage: {
+    command: string;
+    passed: boolean;
+  };
+}
+
 export type WidgetLocale = "en" | "zh" | "ko";
 export type WidgetMessagesByLocale = Record<WidgetLocale, Record<string, string>>;
 
@@ -158,4 +203,6 @@ export const VISIBILITY_DATA: VisibilityMatrix = visibilityRaw as VisibilityMatr
 export const EVIDENCE_DATA: EvidenceEntry[] = evidenceRaw as EvidenceEntry[];
 export const WIDGET_MANIFEST: WidgetManifest = widgetManifestRaw as WidgetManifest;
 export const WIDGET_I18N: WidgetMessagesByLocale = widgetI18nRaw as WidgetMessagesByLocale;
+export const VAULT_PACKAGE_SUMMARY: VaultPackageSummary =
+  vaultPackageSummaryRaw as VaultPackageSummary;
 export const LIVE_DEPLOYMENT: LiveDeploymentManifest = liveDeploymentRaw as LiveDeploymentManifest;

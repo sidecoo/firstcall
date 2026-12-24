@@ -60,16 +60,16 @@ pre,
 .desk-shell {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 20px 24px 56px;
+  padding: 14px 24px 52px;
 }
 
 .desk-header {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-bottom: 18px;
+  gap: 12px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border-strong);
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .desk-header-top {
@@ -209,7 +209,7 @@ pre,
 /* Accessible Single-Row Tablist */
 .desk-tablist-wrap {
   border-bottom: 1px solid var(--border-hairline);
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 
 .desk-tablist {
@@ -921,6 +921,203 @@ pre,
   font-weight: 700;
   background: var(--emerald-wash);
   color: var(--emerald-ink);
+}
+
+/* 60-Second Zero-Wallet Judge Tour */
+.tour-card {
+  border-color: rgba(217, 119, 6, 0.42);
+  background: linear-gradient(180deg, #fffdf9 0%, #ffffff 100%);
+  padding: 18px 20px 14px;
+}
+
+.tour-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tour-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber-ink);
+  margin-bottom: 4px;
+}
+
+.tour-step-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-hairline);
+  margin-bottom: 14px;
+  scroll-snap-type: inline proximity;
+  scrollbar-width: none;
+}
+
+.tour-step-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tour-step-tab {
+  position: relative;
+  flex: 1 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 120ms ease;
+}
+
+.tour-step-tab:hover {
+  color: var(--ink-primary);
+}
+
+.tour-step-tab:focus-visible {
+  outline: 2px solid var(--amber-solid);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.tour-step-tab[aria-selected="true"] {
+  color: var(--ink-primary);
+}
+
+.tour-step-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--amber-solid);
+}
+
+.tour-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--bg-inset);
+  color: var(--ink-secondary);
+}
+
+.tour-step-tab[aria-selected="true"] .tour-step-num {
+  background: var(--amber-solid);
+  color: #ffffff;
+}
+
+.tour-step-time {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.tour-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tour-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-step-head h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.tour-lead {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.tour-kv-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tour-kv-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+}
+
+.tour-kv-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.tour-link {
+  color: var(--emerald-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: 0.84rem;
+}
+
+.tour-link:hover {
+  color: var(--ink-primary);
+}
+
+.tour-footer-bar {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 /* Footer */

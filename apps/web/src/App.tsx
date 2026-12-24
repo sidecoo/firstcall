@@ -4,7 +4,7 @@ import { SimulatorDesk } from "./components/SimulatorDesk";
 import { WidgetWorkbench } from "./components/WidgetWorkbench";
 import { VisibilityPanel } from "./components/VisibilityPanel";
 import { EvidenceLedger } from "./components/EvidenceLedger";
-import { EVIDENCE_DATA, LIVE_DEPLOYMENT, VISIBILITY_DATA } from "./engine/data";
+import { EVIDENCE_DATA, LIVE_DEPLOYMENT, VAULT_PACKAGE_SUMMARY, VISIBILITY_DATA } from "./engine/data";
 
 type DeskTabId = "live" | "simulator" | "workbench" | "visibility" | "evidence";
 
@@ -17,7 +17,7 @@ interface DeskTabDef {
 const DESK_TABS: DeskTabDef[] = [
   { id: "live", label: "Live Chain-97 Desk", count: "FHE" },
   { id: "simulator", label: "Auction & Parity Desk", count: "K=32" },
-  { id: "workbench", label: "Flap Widget Workbench", count: "v1" },
+  { id: "workbench", label: "Flap Widget Workbench", count: "F6+v1" },
   { id: "visibility", label: "Selective Visibility", count: String(VISIBILITY_DATA.facts.length) },
   { id: "evidence", label: "Evidence & Security", count: String(EVIDENCE_DATA.length) },
 ];
@@ -78,6 +78,9 @@ export function App() {
 
           <div className="proof-pill-row">
             <span className="badge badge-emerald">CHAIN-97 LIVE · REAL FLAP PORTAL</span>
+            <span className="badge badge-emerald">
+              FORMAT-{VAULT_PACKAGE_SUMMARY.packageFormatVersion} ZIP VERIFIED ({VAULT_PACKAGE_SUMMARY.vaultE2e.checksPassed}/{VAULT_PACKAGE_SUMMARY.vaultE2e.checksTotal} E2E)
+            </span>
             <span className="badge badge-emerald">BROWSER ZAMA FHE SDK</span>
             <span className="badge badge-neutral">ZERO EXTERNAL CDNS</span>
             <a
@@ -103,7 +106,7 @@ export function App() {
 
         <div className="kpi-strip" aria-label="Protocol verification highlights">
           <div className="kpi-tile">
-            <span className="kpi-label">Live BSC Testnet Factory</span>
+            <span className="kpi-label">Live BSC Testnet USD Factory</span>
             <span className="kpi-value">
               <a
                 href={`https://testnet.bscscan.com/address/${primaryFactory?.address ?? ""}`}
@@ -114,24 +117,28 @@ export function App() {
                 {primaryFactory ? `${primaryFactory.address.slice(0, 6)}...${primaryFactory.address.slice(-4)}` : "—"}
               </a>
             </span>
-            <span className="kpi-foot">Chain 97 · Dual-Quote (BNB + USD) · lf-v1</span>
+            <span className="kpi-foot">Chain 97 · Dual-Quote (BNB + USD) · 10/10 Sourcify</span>
           </div>
           <div className="kpi-tile">
             <span className="kpi-label">Live Official Portal Launch</span>
             <span className="kpi-value">
               {liveProof ? `${liveProof.launchedToken.slice(0, 6)}...${liveProof.launchedToken.slice(-4)}` : "Fork + Live"}
             </span>
-            <span className="kpi-foot">Real 0x7777 token · 0 wei spread · LP burned</span>
+            <span className="kpi-foot">0x7777 FCLV · 0 wei spread · TaxProcessor live</span>
           </div>
           <div className="kpi-tile">
-            <span className="kpi-label">Verification Suite</span>
-            <span className="kpi-value">22+3 Tests · 256 Fuzz</span>
-            <span className="kpi-foot">9/9 mutants killed · 25/25 HCU &lt;= 15M</span>
+            <span className="kpi-label">Flap Format-6 UI Package</span>
+            <span className="kpi-value">
+              {VAULT_PACKAGE_SUMMARY.vaultE2e.checksPassed}/{VAULT_PACKAGE_SUMMARY.vaultE2e.checksTotal} E2E · PASS
+            </span>
+            <span className="kpi-foot">
+              vault:verify-package PASS · Preview link pending
+            </span>
           </div>
           <div className="kpi-tile">
-            <span className="kpi-label">72h BSC Mainnet Context</span>
-            <span className="kpi-value">27,622 Launches</span>
-            <span className="kpi-foot">9.3% block-0 sniped · 87.7% creator self-buy</span>
+            <span className="kpi-label">&lt;3 Quorum &amp; Suite Proof</span>
+            <span className="kpi-value">0-Leakage · 22+3 Tests</span>
+            <span className="kpi-foot">160B all-zero KMS abort · 256 fuzz · 9/9 mutants</span>
           </div>
         </div>
       </header>
@@ -173,7 +180,14 @@ export function App() {
           aria-labelledby="tab-live"
           hidden={activeTab !== "live"}
         >
-          {activeTab === "live" && <LiveTestnetDesk />}
+          {activeTab === "live" && (
+            <LiveTestnetDesk
+              onNavigateTab={(tabId) => {
+                const idx = DESK_TABS.findIndex((t) => t.id === tabId);
+                if (idx >= 0) selectTab(idx, false);
+              }}
+            />
+          )}
         </div>
 
         <div

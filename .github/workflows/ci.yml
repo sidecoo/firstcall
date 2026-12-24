@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  foundry:
+    name: Foundry Build & Offline Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Solidity dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Check production EIP-170 contract sizes
+        run: FOUNDRY_PROFILE=production forge build --sizes --skip 'test/**' 'script/**'
+
+      - name: Run Foundry unit, HCU, and 256-run differential suites
+        run: forge test --no-match-path "test/*Fork*.t.sol" -vv
+
+  verify-flap-package:
+    name: Verify Format-6 Flap Vault UI Package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify exact SHA-256 of widget/firstcall-verified-package.zip
+        run: |
+          EXPECTED="eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d"
+          ACTUAL="$(sha256sum widget/firstcall-verified-package.zip | awk '{print $1}')"
+          echo "Actual SHA-256: $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+
+      - name: Run official Flap vault:verify-package
+        run: |
+          mkdir -p /tmp/flap-verify
+          npm install --prefix /tmp/flap-verify --no-audit --no-fund viem
+          git clone --depth 1 https://github.com/flap-sh/flap-vault-component-template.git /tmp/flap-verify/template
+          cd /tmp/flap-verify/template
+          node --input-type=module -e '
+            import { verifyPackage } from "./scripts/vault-verify-package.mjs";
+            const res = await verifyPackage(process.env.GITHUB_WORKSPACE + "/widget/firstcall-verified-package.zip");
+            console.log(JSON.stringify(res, null, 2));
+            if (!res?.ok) process.exit(1);
+          '
+
+  web:
+    name: Web Console Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest suite (clearing, compliance, UI)
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify production artifacts and zero v1 factory leftovers
+        run: |
+          test -f dist/index.html
+          test -f dist/_headers
+          test -f dist/encrypt.worker.js
+          ! grep -Riq "0x0b61" dist/

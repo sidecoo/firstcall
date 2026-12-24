@@ -29,6 +29,7 @@ import {
   type BrowserFheSession,
 } from "../engine/fheBrowser";
 import { LIVE_DEPLOYMENT } from "../engine/data";
+import { JudgeTour, type JudgeTargetTab } from "./JudgeTour";
 
 function shortAddr(addr: string | null | undefined): string {
   if (!addr || addr.toLowerCase() === ZERO_ADDRESS) return "None";
@@ -41,7 +42,11 @@ function formatQuote(wei: bigint, symbol: string): string {
   return `${num.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${symbol}`;
 }
 
-export function LiveTestnetDesk() {
+interface LiveTestnetDeskProps {
+  onNavigateTab?: (tab: JudgeTargetTab) => void;
+}
+
+export function LiveTestnetDesk({ onNavigateTab }: LiveTestnetDeskProps = {}) {
   const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
   const taxProof = LIVE_DEPLOYMENT.postLaunchTaxProof;
   const quorumProof = LIVE_DEPLOYMENT.subQuorumFailProof;
@@ -547,6 +552,9 @@ export function LiveTestnetDesk() {
 
   return (
     <div className="panel-stack">
+      {/* 0. Above-the-Fold 60-Second Zero-Wallet Judge Tour */}
+      <JudgeTour onNavigateTab={onNavigateTab ?? (() => {})} />
+
       {/* 1. Zero-Wallet Live Official Flap Portal Proof */}
       <section className="card" aria-labelledby="live-proof-heading">
         <div className="card-header">
