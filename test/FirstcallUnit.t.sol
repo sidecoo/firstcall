@@ -12,7 +12,7 @@ import {LaunchBook} from "../contracts/core/LaunchBook.sol";
 import {CallbookBook} from "../contracts/core/CallbookBook.sol";
 import {Orders, Receipt as OrderReceipt} from "../contracts/core/Orders.sol";
 import {State, Result} from "../contracts/core/Clearing.sol";
-import {MockV2Pool} from "./mocks/MockPortal.sol";
+import {MockPortal, MockV2Pool} from "./mocks/MockPortal.sol";
 import {ReentrantAttacker} from "./mocks/ReentrantAttacker.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
@@ -803,5 +803,92 @@ contract FirstcallUnitTest is FirstcallBase {
             usdL.claimRefund(i);
             assertEq(_bal(address(cUsd), _user(50 + i)), wrapRaw);
         }
+    }
+
+    /// @notice Offline counterexample for F-12 (post-clearing invalid-salt veto on deployed v2):
+    ///         creator leaves lockedSalt == 0 during OPEN, then locks a non-0x7777 salt after clearing.
+    ///         Portal rejects execute(), salt cannot be overwritten, and after deadline abort() returns 100% cUSD.
+    function test_v2_postClearingInvalidSaltVetoRevertsExecuteAndRefundsAll() public {
+        MockUsdQuote usd = new MockUsdQuote();
+        portal.setTokenQuoteConfig(address(usd), true, 1e18);
+        FirstcallTokenWrapper cUsd = new FirstcallTokenWrapper(IERC20(address(usd)), "Confidential Test USD", "cUSD");
+        FirstcallLauncher usdImpl = new FirstcallLauncher(address(usd));
+        FirstcallLauncherFactory usdFactory = new FirstcallLauncherFactory(
+            address(portal), GUARDIAN, address(wbnb), address(cUsd), address(deployer), address(usdImpl)
+        );
+
+        FirstcallConfig memory c = FirstcallConfig({
+            name: "Firstcall Salt Veto Unit",
+            symbol: "FCSVU",
+            meta: "bafkreig4y5nwb4izyilbbmiydumvkld446d4k7j4ohg3x3q2lfel3fo4yq",
+            supplyLots: 3_000,
+            tokensPerLot: 100_000,
+            basePriceRaw: 1_000_000,
+            stepBps: 300,
+            window: 120,
+            deadline: 600,
+            buyTaxRate: 300,
+            sellTaxRate: 500,
+            marketingBps: 5000
+        });
+
+        uint256 creationFee = usdFactory.quoteCreationFee();
+        vm.prank(CREATOR);
+        FirstcallLauncher usdL =
+            FirstcallLauncher(payable(portal.newLauncher{value: creationFee}(address(usdFactory), abi.encode(c))));
+        launcher = usdL;
+        assertEq(usdL.lockedSalt(), bytes32(0));
+
+        uint256 wrapWei = 5_000 ether;
+        uint64 wrapRaw = uint64(wrapWei / QUOTE_RATE);
+        for (uint256 i; i < 3; i++) {
+            address u = _user(140 + i);
+            vm.deal(u, 1 ether);
+            usd.mint(u, wrapWei);
+            vm.startPrank(u);
+            usd.approve(address(cUsd), wrapWei);
+            cUsd.wrap(u, wrapWei);
+            cUsd.setOperator(address(usdL), uint48(block.timestamp + 2 days));
+            vm.stopPrank();
+            _buy(u, 1_200, 5);
+        }
+
+        _clearAndSettle();
+        assertTrue(usdL.result(1).ok);
+        _unwrapAll();
+        assertEq(usdL.batchState(), uint256(State.UNWRAPPED));
+
+        // Creator post-clearing veto: locks a salt that does not predict a 0x7777 vanity token
+        bytes32 badSalt = keccak256("non-7777-veto-salt");
+        portal.setInvalidVanitySalt(badSalt, true);
+        vm.prank(CREATOR);
+        usdL.lockSaltEarly(badSalt);
+        assertEq(usdL.lockedSalt(), badSalt);
+
+        // Locked salt cannot be replaced and keeper cannot pass another salt
+        vm.prank(CREATOR);
+        vm.expectRevert(FirstcallLauncher.SaltAlreadyLocked.selector);
+        usdL.lockSaltEarly(SALT_A);
+
+        vm.expectRevert(FirstcallLauncher.InvalidSalt.selector);
+        usdL.execute(SALT_A);
+
+        // Portal rejects execute with the non-0x7777 locked salt
+        vm.expectRevert(abi.encodeWithSelector(MockPortal.InvalidVanitySalt.selector, badSalt));
+        usdL.execute(bytes32(0));
+        assertEq(usdL.batchState(), uint256(State.UNWRAPPED));
+
+        // Permissionless abort after deadline rewraps 100% USD back to cUSD and refunds all bidders
+        (, uint64 closeAt,,,,) = usdL.info(1);
+        vm.warp(uint256(closeAt) + c.deadline + 1);
+        usdL.abort(1);
+        assertEq(usdL.batchState(), uint256(State.REFUNDING));
+        assertEq(usd.balanceOf(address(usdL)), 0);
+
+        for (uint256 i; i < 3; i++) {
+            usdL.claimRefund(i);
+            assertEq(_bal(address(cUsd), _user(140 + i)), wrapRaw);
+        }
+        assertEq(_bal(address(cUsd), address(usdL)), 0);
     }
 }

@@ -242,5 +242,88 @@
       "claimRefund_1": "0xd7b00c841da4ddac99616e7bccad17b419d33398428eb96931d5b9ccbf34c8a0",
       "withdrawCredits": "0x8a0d9bf9215fadc32c70d5504c558d73114d95484981844000df3f68862991d2"
     }
-  }
+  },
+  "openDemoSaltLock": {
+    "launcher": "0xA2Bb9bf629D193B272c3Df1e759278Da402A6749",
+    "salt": "0xb88ede312354953e9cee412064c6d925bb5a263bdb1d543f5f269d3d67428f1a",
+    "predictedToken": "0x863597b1bE423E2B1E284429557d60D2a59E7777",
+    "endsWith7777": true,
+    "portalLockOwner": "0xA2Bb9bf629D193B272c3Df1e759278Da402A6749",
+    "portalLockType": 0,
+    "portalLockUsed": false,
+    "txHash": "0x4ebba12772ea79d5f9045f661b08eaf242277eae0a63b38a6be5df64ae02f9f9"
+  },
+  "discloseAclProof": {
+    "launcher": "0xc0Df8A16E33711C6443CD0557224C721eb821E9E",
+    "orderId": 0,
+    "owner": "0x83dCEFE4403086d2B2b0D8E9cE9F642D189B4eF9",
+    "auditor": "0xCDb29717fE6Be3bEe176a8154236aa79FdD53Cb9",
+    "unauthorizedProbe": "0xbC5d37d46683DCE4C50f59426a235dA5E9BFB4df",
+    "aclContract": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+    "escrowHandle": "0x0f48230fc018980b0b9c400c9c698464fff0112964ff00000000000000610500",
+    "deliveredHandle": "0x426737f7978484bf909e9309c6994baea03c6cf63fff00000000000000610500",
+    "txHash": "0xe70ff5bcdfe3251fa3b1d0a20276e5cc9c8b4221d05121c4f6791a664ddc1385",
+    "auditorEscrowAllowed": true,
+    "auditorDeliveredAllowed": true,
+    "unauthorizedEscrowAllowed": false,
+    "unauthorizedDeliveredAllowed": false
+  },
+  "liveSideChannelReceipts": [
+    {
+      "label": "Settled FCLV · Bid #0 (first slot, cold)",
+      "txHash": "0xca5e6a36f7f22363a053f7958b76f64f92d751249b09dc697bf362ddac458f16",
+      "blockNumber": 149382792,
+      "gasUsed": 5804970,
+      "logCount": 244,
+      "topic0Fingerprint": "0xfdf01e93692181e4cdd6876e777c72c48a4ce4d1b3d849af457ac0a35239691b"
+    },
+    {
+      "label": "Settled FCLV · Bid #1 (warm)",
+      "txHash": "0x88753fb490c95c2fa43ae14e21f55971ebe8fcfa0450131f1003675ed4198030",
+      "blockNumber": 149382825,
+      "gasUsed": 5888088,
+      "logCount": 242,
+      "topic0Fingerprint": "0xa6b965ddd0b1c660ebad7c63e69b3d5ed10403e9819eebf986480abdcfc1ac4a"
+    },
+    {
+      "label": "Settled FCLV · Bid #2 (warm)",
+      "txHash": "0xa6ce8a82f019b6af74a8d9a8a0478d44d431db47bbdde624383f7936d1df5e8c",
+      "blockNumber": 149382864,
+      "gasUsed": 5888112,
+      "logCount": 242,
+      "topic0Fingerprint": "0xa6b965ddd0b1c660ebad7c63e69b3d5ed10403e9819eebf986480abdcfc1ac4a"
+    },
+    {
+      "label": "Sub-Quorum Abort · Bid #0 (first slot, cold)",
+      "txHash": "0x517e3810dbfded0308757afce477875abcd5e02cc74ecd203603b6a3cef6eb5f",
+      "blockNumber": 150180486,
+      "gasUsed": 5804966,
+      "logCount": 244,
+      "topic0Fingerprint": "0xfdf01e93692181e4cdd6876e777c72c48a4ce4d1b3d849af457ac0a35239691b"
+    },
+    {
+      "label": "Sub-Quorum Abort · Bid #1 (warm)",
+      "txHash": "0x34cf07e45fe88e8b720881b6d999e53765dbaba99a9879872c3938022c308fe0",
+      "blockNumber": 150180507,
+      "gasUsed": 5888100,
+      "logCount": 242,
+      "topic0Fingerprint": "0xa6b965ddd0b1c660ebad7c63e69b3d5ed10403e9819eebf986480abdcfc1ac4a"
+    },
+    {
+      "label": "40-Day Open Demo · Seed #0 (first slot, cold)",
+      "txHash": "0xc4555bf05cb8823c317d3f3869066c2a83124431bc3c082d8dbe122e52478c5f",
+      "blockNumber": 149410700,
+      "gasUsed": 5804970,
+      "logCount": 244,
+      "topic0Fingerprint": "0xfdf01e93692181e4cdd6876e777c72c48a4ce4d1b3d849af457ac0a35239691b"
+    },
+    {
+      "label": "40-Day Open Demo · Seed #1 (warm)",
+      "txHash": "0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5",
+      "blockNumber": 149410764,
+      "gasUsed": 5888112,
+      "logCount": 242,
+      "topic0Fingerprint": "0xa6b965ddd0b1c660ebad7c63e69b3d5ed10403e9819eebf986480abdcfc1ac4a"
+    }
+  ]
 }

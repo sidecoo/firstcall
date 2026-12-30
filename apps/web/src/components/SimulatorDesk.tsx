@@ -34,6 +34,12 @@ export function SimulatorDesk() {
 
   // Parity table selection highlight
   const [selectedPoolPct, setSelectedPoolPct] = useState<number>(50);
+  // Adversarial "Try to Snipe / Break It" challenge feedback
+  const [challengeResult, setChallengeResult] = useState<{
+    title: string;
+    verdict: string;
+    detail: string;
+  } | null>(null);
 
   const activePreset: ScenarioPreset =
     SCENARIO_PRESETS.find((p) => p.id === activePresetId) ?? initialPreset;
@@ -64,6 +70,83 @@ export function SimulatorDesk() {
     setFailureMode(preset.failureMode);
     setWrapTaxBps(0);
     setIsModified(false);
+    setChallengeResult(null);
+  };
+
+  const handleChallengeSpam = () => {
+    const basePreset = SCENARIO_PRESETS[0]!;
+    const baseOrders = basePreset.orders.map((o) => ({ ...o }));
+    const spamOrder: SimOrderInput = {
+      id: "attack-spam-0cap",
+      label: "ATTACKER: 0-Capital Spam (100k @ L=31)",
+      wallet: "0xDEAD...BAD00001",
+      quantity: 100_000,
+      limitTier: 31,
+      funded: false,
+      preWrappedBnb: 0,
+    };
+    setActivePresetId(basePreset.id);
+    setFailureMode("none");
+    setWrapTaxBps(0);
+    setOrders([spamOrder, ...baseOrders]);
+    setIsModified(true);
+    setChallengeResult({
+      title: "Attack Blocked: 0-Capital Orderbook Spam",
+      verdict: "NEUTRALIZED ON-CHAIN (r.q = 0)",
+      detail:
+        "Orders.take checks funded = (q > 0) & (need > 0) & (t == need) homomorphically. The 100,000-lot unfunded bid at L=31 is silently zeroed to r.q = 0 — clearing tier k* = 5, pool price p* = 60 raw/lot, and escrow remain 100% unchanged.",
+    });
+  };
+
+  const handleChallengeSubQuorum = () => {
+    const basePreset = SCENARIO_PRESETS[0]!;
+    const twoOversubscribed: SimOrderInput[] = [
+      {
+        id: "attack-subq-0",
+        label: "Whale Bid A (35k lots @ L=10)",
+        wallet: "0xAAAA...0001",
+        quantity: 35_000,
+        limitTier: 10,
+        funded: true,
+        preWrappedBnb: 8,
+      },
+      {
+        id: "attack-subq-1",
+        label: "Whale Bid B (25k lots @ L=8)",
+        wallet: "0xAAAA...0002",
+        quantity: 25_000,
+        limitTier: 8,
+        funded: true,
+        preWrappedBnb: 8,
+      },
+    ];
+    setActivePresetId(basePreset.id);
+    setFailureMode("none");
+    setWrapTaxBps(0);
+    setOrders(twoOversubscribed);
+    setIsModified(true);
+    setChallengeResult({
+      title: "Attack Blocked: Sub-Quorum Privacy Probe (120% Demand, Only 2 Funded Orders)",
+      verdict: "ABORTED · 160B ALL-ZERO MASKED OUTPUT",
+      detail:
+        "Even though demand (60,000 lots) is 120% of supply (50,000 lots), fundedCount < 3 triggers ok = false. All 5 public clearing fields decrypt to zero (preventing demand total leakage) and 100% of escrowed principal refunds cleanly.",
+    });
+  };
+
+  const handleChallengeFrontrun = () => {
+    const basePreset = SCENARIO_PRESETS[0]!;
+    const reversed = [...basePreset.orders].reverse().map((o) => ({ ...o }));
+    setActivePresetId(basePreset.id);
+    setFailureMode("none");
+    setWrapTaxBps(0);
+    setOrders(reversed);
+    setIsModified(true);
+    setChallengeResult({
+      title: "Attack Blocked: Block-0 Front-Run / Arrival-Order Snipe",
+      verdict: "UNIFORM p* INVARIANT (k* = 5, 0 WEI SPREAD)",
+      detail:
+        "Reversing all 5 bidder arrival timestamps produces the exact same clearing tier (k* = 5), clearing price (60 raw/lot), total raised (3.0 BNB), and 0 wei nominal pool spread. Pre-locking a verified 0x7777 salt via lockSaltEarly also closes mempool salt sniping.",
+    });
   };
 
   const handleUpdateOrder = (index: number, patch: Partial<SimOrderInput>) => {
@@ -162,6 +245,35 @@ export function SimulatorDesk() {
             {wrapTaxBps > 0 ? `Wrap Tax Sim: ${(wrapTaxBps / 100).toFixed(2)}% (W % S != 0)` : "Test W % S != 0 Tax Scaling"}
           </button>
         </div>
+
+        {/* Try to Snipe / Break It Adversarial Challenge Bar */}
+        <div
+          className="challenge-bar"
+          role="group"
+          aria-label="Try to snipe or break Firstcall"
+          data-testid="adversarial-challenge-bar"
+        >
+          <span className="challenge-label mono">TRY TO SNIPE / BREAK IT:</span>
+          <button type="button" className="btn btn-danger" onClick={handleChallengeSpam}>
+            Inject 0-Capital Spam Bid
+          </button>
+          <button type="button" className="btn btn-danger" onClick={handleChallengeSubQuorum}>
+            Drop Below 3-Order Quorum
+          </button>
+          <button type="button" className="btn btn-danger" onClick={handleChallengeFrontrun}>
+            Reverse Order / Front-Run Snipe
+          </button>
+        </div>
+
+        {challengeResult && (
+          <div className="callout callout-emerald" style={{ marginBottom: "12px" }} data-testid="challenge-result-box">
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px", marginBottom: "4px" }}>
+              <strong>{challengeResult.title}</strong>
+              <span className="badge badge-emerald">{challengeResult.verdict}</span>
+            </div>
+            <div>{challengeResult.detail}</div>
+          </div>
+        )}
 
         <div
           className={`callout ${

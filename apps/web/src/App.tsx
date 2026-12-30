@@ -1,10 +1,14 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { LiveTestnetDesk } from "./components/LiveTestnetDesk";
 import { SimulatorDesk } from "./components/SimulatorDesk";
 import { WidgetWorkbench } from "./components/WidgetWorkbench";
 import { VisibilityPanel } from "./components/VisibilityPanel";
 import { EvidenceLedger } from "./components/EvidenceLedger";
-import { EVIDENCE_DATA, LIVE_DEPLOYMENT, VAULT_PACKAGE_SUMMARY, VISIBILITY_DATA } from "./engine/data";
+import { EVIDENCE_DATA, VISIBILITY_DATA } from "./engine/data";
+import {
+  verifySettledLaunchLive,
+  type LiveReceiptVerificationReport,
+} from "./engine/verifyLaunch";
 
 type DeskTabId = "live" | "simulator" | "workbench" | "visibility" | "evidence";
 
@@ -15,21 +19,41 @@ interface DeskTabDef {
 }
 
 const DESK_TABS: DeskTabDef[] = [
-  { id: "live", label: "Live Chain-97 Desk", count: "FHE" },
-  { id: "simulator", label: "Auction & Parity Desk", count: "K=32" },
-  { id: "workbench", label: "Flap Widget Workbench", count: "F6+v1" },
+  { id: "live", label: "Fair Launch & Live Chain-97", count: "FHE" },
+  { id: "simulator", label: "K=32 Simulator & Snipe Lab", count: "K=32" },
+  { id: "workbench", label: "Flap Official UI Packages", count: "2 PKGs" },
   { id: "visibility", label: "Selective Visibility", count: String(VISIBILITY_DATA.facts.length) },
   { id: "evidence", label: "Evidence & Security", count: String(EVIDENCE_DATA.length) },
 ];
 
+const INITIAL_VERIFICATION: LiveReceiptVerificationReport = {
+  status: "idle",
+  verifiedAtIso: null,
+  chainId: null,
+  error: null,
+  factoryBound: null,
+  executeBlock: null,
+  settleBlock: null,
+  parity: null,
+  lpMintedToDeadWei: null,
+  lpMinLiquidityLockedWei: null,
+  lpOtherRecipientWei: null,
+  saltCheck: null,
+  taxDispatch: null,
+  subQuorum: null,
+};
+
 export function App() {
   const [activeTab, setActiveTab] = useState<DeskTabId>("live");
+  const [verification, setVerification] =
+    useState<LiveReceiptVerificationReport>(INITIAL_VERIFICATION);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const primaryFactory =
-    LIVE_DEPLOYMENT.contracts.find((c) => c.name === "FirstcallLauncherFactory (USD)") ??
-    LIVE_DEPLOYMENT.contracts[0];
-  const liveProof = LIVE_DEPLOYMENT.liveUsdPortalProof;
+  const handleVerifyLive = useCallback(async () => {
+    setVerification((prev) => ({ ...prev, status: "verifying", error: null }));
+    const report = await verifySettledLaunchLive();
+    setVerification(report);
+  }, []);
 
   const selectTab = (index: number, focus = false) => {
     const next = DESK_TABS[index];
@@ -60,87 +84,35 @@ export function App() {
 
   return (
     <div className="desk-shell">
-      <header className="desk-header">
-        <div className="desk-header-top">
-          <div className="brand-block">
-            <div className="brand-eyebrow">
-              <span className="brand-dot" aria-hidden="true" />
-              <span>FIRSTCALL · FLAP POOL LAUNCH LF-V1 · ZAMA FHEVM</span>
-            </div>
-            <h1 className="desk-title">Firstcall Launch Auction Desk</h1>
-            <p className="desk-subtitle">
-              Immutable 32-tier FHE encrypted subscription Launcher for Flap Pool Launch (dual-quote BNB &amp; ERC-20
-              USD). Uniform clearing price <code className="mono">p*</code> seeds 50% of supply into the Pancake V2 pool
-              at exact opening parity (<code className="mono">0 wei</code> spread) with{" "}
-              <code className="mono">creatorBuyQuote = 0</code> and burned LP.
-            </p>
-          </div>
-
-          <div className="proof-pill-row">
-            <span className="badge badge-emerald">CHAIN-97 LIVE · REAL FLAP PORTAL</span>
-            <span className="badge badge-emerald">
-              FORMAT-{VAULT_PACKAGE_SUMMARY.packageFormatVersion} ZIP VERIFIED ({VAULT_PACKAGE_SUMMARY.vaultE2e.checksPassed}/{VAULT_PACKAGE_SUMMARY.vaultE2e.checksTotal} E2E)
-            </span>
-            <span className="badge badge-emerald">BROWSER ZAMA FHE SDK</span>
-            <span className="badge badge-neutral">ZERO EXTERNAL CDNS</span>
-            <a
-              href="https://github.com/sidecoo/firstcall"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="badge badge-neutral"
-              style={{ textDecoration: "none" }}
-            >
-              GITHUB REPO
-            </a>
-            <a
-              href="https://youtu.be/HgnGjawBHWU"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="badge badge-neutral"
-              style={{ textDecoration: "none" }}
-            >
-              DEMO VIDEO ↗
-            </a>
-          </div>
+      <header className="desk-topbar">
+        <div className="topbar-brand">
+          <span className="brand-dot" aria-hidden="true" />
+          <strong>Firstcall</strong>
+          <span className="topbar-sep" aria-hidden="true">·</span>
+          <span className="mono topbar-meta">Flap Pool Launch · Chain 97</span>
         </div>
 
-        <div className="kpi-strip" aria-label="Protocol verification highlights">
-          <div className="kpi-tile">
-            <span className="kpi-label">Live BSC Testnet USD Factory</span>
-            <span className="kpi-value">
-              <a
-                href={`https://testnet.bscscan.com/address/${primaryFactory?.address ?? ""}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "inherit", textDecoration: "underline" }}
-              >
-                {primaryFactory ? `${primaryFactory.address.slice(0, 6)}...${primaryFactory.address.slice(-4)}` : "—"}
-              </a>
-            </span>
-            <span className="kpi-foot">Chain 97 · Dual-Quote (BNB + USD) · 10/10 Sourcify</span>
-          </div>
-          <div className="kpi-tile">
-            <span className="kpi-label">Live Official Portal Launch</span>
-            <span className="kpi-value">
-              {liveProof ? `${liveProof.launchedToken.slice(0, 6)}...${liveProof.launchedToken.slice(-4)}` : "Fork + Live"}
-            </span>
-            <span className="kpi-foot">0x7777 FCLV · 0 wei spread · TaxProcessor live</span>
-          </div>
-          <div className="kpi-tile">
-            <span className="kpi-label">Flap Format-6 UI Package</span>
-            <span className="kpi-value">
-              {VAULT_PACKAGE_SUMMARY.vaultE2e.checksPassed}/{VAULT_PACKAGE_SUMMARY.vaultE2e.checksTotal} E2E · PASS
-            </span>
-            <span className="kpi-foot">
-              vault:verify-package PASS · Preview link pending
-            </span>
-          </div>
-          <div className="kpi-tile">
-            <span className="kpi-label">&lt;3 Quorum &amp; Suite Proof</span>
-            <span className="kpi-value">0-Leakage · 22+3 Tests</span>
-            <span className="kpi-foot">160B all-zero KMS abort · 256 fuzz · 9/9 mutants</span>
-          </div>
-        </div>
+        <nav className="topbar-links" aria-label="External project links">
+          <span className="badge badge-emerald">REAL FLAP PORTAL V1.3.0</span>
+          <a
+            href="https://github.com/sidecoo/firstcall"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="badge badge-neutral"
+            style={{ textDecoration: "none" }}
+          >
+            GitHub
+          </a>
+          <a
+            href="https://youtu.be/HgnGjawBHWU"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="badge badge-neutral"
+            style={{ textDecoration: "none" }}
+          >
+            Demo Video ↗
+          </a>
+        </nav>
       </header>
 
       <div className="desk-tablist-wrap">
@@ -182,6 +154,8 @@ export function App() {
         >
           {activeTab === "live" && (
             <LiveTestnetDesk
+              verification={verification}
+              onVerifyLive={() => void handleVerifyLive()}
               onNavigateTab={(tabId) => {
                 const idx = DESK_TABS.findIndex((t) => t.id === tabId);
                 if (idx >= 0) selectTab(idx, false);
@@ -225,8 +199,8 @@ export function App() {
 
       <footer className="desk-footer">
         <div>
-          <strong>Firstcall</strong> · Immutable FHE 32-tier Launcher for Flap Pool Launch (<code>lf-v1</code> &amp;{" "}
-          <code>launcher-detail/v1</code>) ·{" "}
+          <strong>Firstcall</strong> · Immutable 32-tier FHE Launcher for Flap Pool Launch (<code>lf-v1</code>,{" "}
+          <code>launcher-config-preview/v1</code> &amp; Standalone Mini App v2) ·{" "}
           <a
             href="https://github.com/sidecoo/firstcall"
             target="_blank"
@@ -246,7 +220,7 @@ export function App() {
           </a>
         </div>
         <div>
-          Live BSC Testnet (Chain 97) Dual-Quote Factories · Official Flap Portal{" "}
+          BSC Testnet (Chain 97) Dual-Quote Factories · Official Flap Portal{" "}
           <code className="mono">0x00004210...0000</code> · Zero external CDNs.
         </div>
       </footer>

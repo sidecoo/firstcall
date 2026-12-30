@@ -1,12 +1,9 @@
 import { useMemo, useState } from "react";
-import { Launcher } from "@repo/widget/Component";
-import {
-  LIVE_DEPLOYMENT,
-  VAULT_PACKAGE_SUMMARY,
-  WIDGET_I18N,
-  WIDGET_MANIFEST,
-  type WidgetLocale,
-} from "../engine/data";
+import { Launcher, LauncherConfig } from "@repo/widget/launcher-ui/Component";
+import launcherUiManifestRaw from "@repo/widget/launcher-ui/manifest.json";
+import launcherUiI18nRaw from "@repo/widget/launcher-ui/i18n.json";
+import dualPackageSummaryRaw from "@repo/widget/miniapp-qa-summary.json";
+import { LIVE_DEPLOYMENT, type WidgetLocale } from "../engine/data";
 
 interface PhasePreset {
   id: "PREP" | "OPEN" | "CLEARING" | "UNWRAPPED" | "SETTLED" | "REFUNDING";
@@ -22,6 +19,7 @@ interface PhasePreset {
     launchedToken: string;
     launchedPool: string;
     wrappedToken: string;
+    creator: string;
   } | null;
 }
 
@@ -38,8 +36,8 @@ const PHASE_PRESETS: PhasePreset[] = [
   },
   {
     id: "OPEN",
-    label: "OPEN (Accepting Bids)",
-    description: "Window active; bidders submit FHE-encrypted (q, L) orders in cWBNB. Clearing values remain hidden.",
+    label: "OPEN (Accepting FHE Bids)",
+    description: "Window active; bidders submit FHE-encrypted (q, L) orders in cUSD/cWBNB. Clearing values remain hidden.",
     launcherAddress: SAMPLE_LAUNCHER,
     snapshot: {
       batchState: "1",
@@ -50,6 +48,7 @@ const PHASE_PRESETS: PhasePreset[] = [
       launchedToken: ZERO_ADDR,
       launchedPool: ZERO_ADDR,
       wrappedToken: ZERO_ADDR,
+      creator: LIVE_DEPLOYMENT.deployer,
     },
   },
   {
@@ -66,12 +65,13 @@ const PHASE_PRESETS: PhasePreset[] = [
       launchedToken: ZERO_ADDR,
       launchedPool: ZERO_ADDR,
       wrappedToken: ZERO_ADDR,
+      creator: LIVE_DEPLOYMENT.deployer,
     },
   },
   {
     id: "UNWRAPPED",
     label: "UNWRAPPED (Ready to Launch)",
-    description: "KMS verified clearing at p* = 60 raw/lot and cWBNB unwrapped into 3.0 native BNB; awaiting atomic execute(salt).",
+    description: "KMS verified clearing at p* = 60 raw/lot and quote unwrapped; awaiting atomic execute().",
     launcherAddress: SAMPLE_LAUNCHER,
     snapshot: {
       batchState: "6",
@@ -82,13 +82,14 @@ const PHASE_PRESETS: PhasePreset[] = [
       launchedToken: ZERO_ADDR,
       launchedPool: ZERO_ADDR,
       wrappedToken: ZERO_ADDR,
+      creator: LIVE_DEPLOYMENT.deployer,
     },
   },
   {
     id: "SETTLED",
     label: "SETTLED (Chain-97 Fork)",
     description:
-      "Post-launch state from BSC Testnet block 149193331 fork proof: launchedToken, launchedPool, wrappedToken, clearingPriceWei, and raisedWei match fork output verbatim (launcherAddress and closeAt are sample preview values).",
+      "Post-launch state from BSC Testnet block 149377163 fork proof: launchedToken, launchedPool, wrappedToken, clearingPriceWei, and raisedWei match fork output verbatim.",
     launcherAddress: SAMPLE_LAUNCHER,
     snapshot: {
       batchState: "9",
@@ -99,22 +100,24 @@ const PHASE_PRESETS: PhasePreset[] = [
       launchedToken: "0x16f1Dd413FeF8Ea512A982a9A5900B594B8B7777",
       launchedPool: "0xa3509131245d954D7A1A65aF466AFE2c6Bf79556",
       wrappedToken: "0xFb02F4fa07b34d7a3587051169EE9E18D237263C",
+      creator: LIVE_DEPLOYMENT.deployer,
     },
   },
   {
     id: "REFUNDING",
-    label: "REFUNDING (100% Return)",
-    description: "Undersubscribed, <3 funded orders, Portal floor shift, or salt-frontrun timeout -> 100% cWBNB refunded.",
+    label: "REFUNDING (Principal Return)",
+    description: "Undersubscribed, <3 funded orders, Portal floor shift, or salt-frontrun timeout -> 100% escrowed principal refunded.",
     launcherAddress: SAMPLE_LAUNCHER,
     snapshot: {
       batchState: "8",
-      orderCount: "3",
+      orderCount: "2",
       closeAt: "1797600000",
       clearingPriceWei: "0",
       raisedWei: "0",
       launchedToken: ZERO_ADDR,
       launchedPool: ZERO_ADDR,
       wrappedToken: ZERO_ADDR,
+      creator: LIVE_DEPLOYMENT.deployer,
     },
   },
 ];
@@ -127,11 +130,17 @@ const LOCALES: { code: WidgetLocale; label: string }[] = [
 
 export function WidgetWorkbench() {
   const [locale, setLocale] = useState<WidgetLocale>("en");
+  const [surface, setSurface] = useState<"launcher-ui" | "launcher-config">("launcher-ui");
   const [phaseId, setPhaseId] = useState<PhasePreset["id"]>("SETTLED");
   const [hostAvailable, setHostAvailable] = useState<boolean>(true);
   const [lastRedirect, setLastRedirect] = useState<string | null>(null);
 
   const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
+  const pkgLauncher = dualPackageSummaryRaw.launcherConfigPreviewPackage;
+  const pkgMiniApp = dualPackageSummaryRaw.miniAppV2Package;
+  const manifest = launcherUiManifestRaw;
+  const messagesByLocale = launcherUiI18nRaw as Record<WidgetLocale, Record<string, string>>;
+
   const activePhase = useMemo(() => {
     const base = PHASE_PRESETS.find((p) => p.id === phaseId) ?? PHASE_PRESETS[4]!;
     if (phaseId === "SETTLED" && liveRun) {
@@ -139,7 +148,7 @@ export function WidgetWorkbench() {
         ...base,
         label: "SETTLED (Live Official Flap Portal)",
         description:
-          "Live BSC Testnet official Flap Portal launch: real 0x7777 token, real PancakeSwap V2 USD pool, 0 wei spread, burned LP, and verified Zama KMS clearing.",
+          "Live BSC Testnet official Flap Portal launch: real 0x7777 token FCLV, real PancakeSwap V2 USD pool, 0 wei nominal opening spread, burned LP, and verified Zama KMS clearing.",
         launcherAddress: liveRun.settledLauncher,
         quoteSymbol: "USD",
         snapshot: {
@@ -151,100 +160,122 @@ export function WidgetWorkbench() {
           launchedToken: liveRun.launchedToken,
           launchedPool: liveRun.launchedPool,
           wrappedToken: liveRun.wrappedToken,
+          creator: LIVE_DEPLOYMENT.deployer,
         },
       };
     }
     return { ...base, quoteSymbol: "BNB" };
   }, [phaseId, liveRun]);
-  const readEntries = useMemo(() => Object.entries(WIDGET_MANIFEST.reads), []);
-  const isZeroFactory = /^0x0{40}$/i.test(WIDGET_MANIFEST.identity.factoryAddress);
+
+  const readEntries = useMemo(() => Object.entries(manifest.reads), [manifest]);
+  const isZeroFactory = /^0x0{40}$/i.test(manifest.factoryAddress);
 
   const i18nParity = useMemo(() => {
-    const enKeys = Object.keys(WIDGET_I18N.en).sort();
-    const zhKeys = Object.keys(WIDGET_I18N.zh).sort();
-    const koKeys = Object.keys(WIDGET_I18N.ko).sort();
+    const enKeys = Object.keys(messagesByLocale.en).sort();
+    const zhKeys = Object.keys(messagesByLocale.zh).sort();
+    const koKeys = Object.keys(messagesByLocale.ko).sort();
     const symmetric =
       JSON.stringify(enKeys) === JSON.stringify(zhKeys) &&
       JSON.stringify(enKeys) === JSON.stringify(koKeys);
     return { count: enKeys.length, symmetric };
-  }, []);
+  }, [messagesByLocale]);
 
   const liveContext = useMemo(
     () => ({
       launcherAddress: activePhase.launcherAddress,
       locale,
       quoteSymbol: activePhase.quoteSymbol,
-      identity: WIDGET_MANIFEST.identity,
+      previewOnly: true,
+      identity: {
+        chainId: manifest.chainId,
+        factoryAddress: manifest.factoryAddress,
+      },
       snapshot: activePhase.snapshot,
     }),
-    [activePhase, locale]
+    [activePhase, locale, manifest]
   );
 
   return (
     <div className="panel-stack">
-      {/* Format-Version 6 Verified Flap Vault UI Package Card */}
-      <section className="card" aria-labelledby="format6-heading" data-testid="format6-package-card">
+      {/* Official Flap Dual Packages Card (Package 1: launcher-config-preview/v1 + Package 2: Mini App v2 Format-7) */}
+      <section className="card" aria-labelledby="flap-dual-packages-heading" data-testid="format6-package-card">
         <div className="card-header">
           <div>
-            <h2 id="format6-heading" className="card-title">
-              Official Flap Format-Version {VAULT_PACKAGE_SUMMARY.packageFormatVersion} Verified Vault UI Package
+            <h2 id="flap-dual-packages-heading" className="card-title">
+              Official Flap Dual UI Packages (Template v{pkgMiniApp.templateVersion})
             </h2>
             <p className="card-desc">
-              Built with <code>{VAULT_PACKAGE_SUMMARY.runtimePackageName}@{VAULT_PACKAGE_SUMMARY.runtimePackageVersion}</code>{" "}
-              from <code>widget/vault-ui/</code> and verified locally via{" "}
-              <code>yarn vault:check</code>, <code>yarn vault:e2e --chain 97</code>, and{" "}
-              <code>yarn vault:verify-package</code>. Submission status: packaged and verified for Flap Dev Group
-              preview link issuance (not yet approved by Flap).
+              Built directly with official <code>flap-sh/flap-vault-component-template</code> scripts to match
+              Firstcall&apos;s architecture as an <code>lf-v1</code> Pool Launch Launcher (note:{" "}
+              <code>FCLV</code> uses native <code>MARKETING</code>/<code>DEFLATION</code> tax slots, so{" "}
+              <code>Portal.getLaunchVault(FCLV) == 0x0</code>). Submission status: packaged &amp; locally verified for
+              Flap Dev Group preview link issuance (not yet approved by Flap).
             </p>
           </div>
           <div className="proof-pill-row">
-            <span className="badge badge-emerald">
-              FORMAT-VERSION {VAULT_PACKAGE_SUMMARY.packageFormatVersion} · VERIFY PASS
-            </span>
-            <span className="badge badge-emerald">
-              {VAULT_PACKAGE_SUMMARY.vaultE2e.checksPassed}/{VAULT_PACKAGE_SUMMARY.vaultE2e.checksTotal} E2E PASS
-            </span>
+            <span className="badge badge-emerald">LAUNCHER:PACKAGE PASS</span>
+            <span className="badge badge-emerald">MINI APP V2 · FORMAT-{pkgMiniApp.packageFormatVersion} PASS</span>
             <span className="badge badge-amber">PREVIEW LINK PENDING FLAP REVIEW</span>
           </div>
         </div>
 
-        <div className="outcome-grid" style={{ marginTop: 0 }}>
-          <div className="metric-box">
-            <div className="metric-box-label">Verified Archive</div>
-            <div className="metric-box-value" style={{ fontSize: "0.9rem" }}>
-              {VAULT_PACKAGE_SUMMARY.packageFile}
+        <div className="two-col-even" style={{ gap: "14px" }}>
+          <div className="tour-kv-card" data-testid="pkg-launcher-preview">
+            <div className="tour-kv-title">
+              <strong>Package 1 — <code>launcher-config-preview/v1</code></strong>
+              <span className="badge badge-emerald">yarn launcher:package PASS</span>
             </div>
-            <div className="metric-box-sub">
-              {VAULT_PACKAGE_SUMMARY.bytes.toLocaleString("en-US")} bytes · {VAULT_PACKAGE_SUMMARY.packageMarkerFile}
-            </div>
+            <dl className="receipt-dl" style={{ marginTop: "8px" }}>
+              <div className="receipt-row">
+                <dt>Archive</dt>
+                <dd className="mono">{pkgLauncher.packageFile} ({pkgLauncher.bytes.toLocaleString("en-US")} B)</dd>
+              </div>
+              <div className="receipt-row">
+                <dt>SHA-256</dt>
+                <dd className="mono">{pkgLauncher.sha256.slice(0, 14)}...{pkgLauncher.sha256.slice(-10)}</dd>
+              </div>
+              <div className="receipt-row">
+                <dt>Surfaces</dt>
+                <dd className="mono">{pkgLauncher.surfaces.join(" + ")} ({pkgLauncher.readsCount} reads)</dd>
+              </div>
+              <div className="receipt-row">
+                <dt>Factory (Chain 97)</dt>
+                <dd className="mono">{pkgLauncher.factoryAddress.slice(0, 10)}...{pkgLauncher.factoryAddress.slice(-6)}</dd>
+              </div>
+            </dl>
           </div>
-          <div className="metric-box">
-            <div className="metric-box-label">Package SHA-256</div>
-            <div className="metric-box-value" style={{ fontSize: "0.86rem" }}>
-              {VAULT_PACKAGE_SUMMARY.sha256.slice(0, 14)}...{VAULT_PACKAGE_SUMMARY.sha256.slice(-10)}
+
+          <div className="tour-kv-card" data-testid="pkg-miniapp-v2">
+            <div className="tour-kv-title">
+              <strong>Package 2 — Standalone Mini App v2 (<code>{pkgMiniApp.publicRoute}</code>)</strong>
+              <span className="badge badge-emerald">FORMAT-{pkgMiniApp.packageFormatVersion} · 6/6 E2E PASS</span>
             </div>
-            <div className="metric-box-sub">Artifact {VAULT_PACKAGE_SUMMARY.artifactId}</div>
+            <dl className="receipt-dl" style={{ marginTop: "8px" }}>
+              <div className="receipt-row">
+                <dt>Archive</dt>
+                <dd className="mono">{pkgMiniApp.packageFile} ({pkgMiniApp.bytes.toLocaleString("en-US")} B)</dd>
+              </div>
+              <div className="receipt-row">
+                <dt>SHA-256</dt>
+                <dd className="mono">{pkgMiniApp.sha256.slice(0, 14)}...{pkgMiniApp.sha256.slice(-10)}</dd>
+              </div>
+              <div className="receipt-row">
+                <dt>Artifact ID</dt>
+                <dd className="mono">{pkgMiniApp.artifactId}</dd>
+              </div>
+              <div className="receipt-row">
+                <dt>Runtime &amp; Gates</dt>
+                <dd className="mono">{pkgMiniApp.runtimePackageName}@{pkgMiniApp.runtimePackageVersion} · verify PASS</dd>
+              </div>
+            </dl>
           </div>
-          <div className="metric-box">
-            <div className="metric-box-label">Bound Chain-97 Targets</div>
-            <div className="metric-box-value" style={{ fontSize: "0.9rem" }}>
-              {VAULT_PACKAGE_SUMMARY.binding.factoryAddress.slice(0, 6)}...
-              {VAULT_PACKAGE_SUMMARY.binding.factoryAddress.slice(-4)}
-            </div>
-            <div className="metric-box-sub">
-              0x7777 Token {VAULT_PACKAGE_SUMMARY.binding.tokenAddress.slice(0, 6)}...
-              {VAULT_PACKAGE_SUMMARY.binding.tokenAddress.slice(-4)} ({VAULT_PACKAGE_SUMMARY.binding.tokenPolicy})
-            </div>
-          </div>
-          <div className="metric-box">
-            <div className="metric-box-label">QA &amp; Layout Gates</div>
-            <div className="metric-box-value" style={{ fontSize: "0.9rem" }}>
-              0 Blocking · 0 Warning
-            </div>
-            <div className="metric-box-sub">
-              {VAULT_PACKAGE_SUMMARY.vaultE2e.viewports.join(" · ")}
-            </div>
-          </div>
+        </div>
+
+        <div className="callout callout-emerald" style={{ marginTop: "12px", fontSize: "12.5px" }}>
+          <strong>Aligned with Flap PR #87 (<code>@flapsdk/vault-runtime/zama</code>):</strong>{" "}
+          Our Standalone Mini App v2 (<code>widget/mini-app/Component.tsx</code>) already detects host{" "}
+          <code>sdk.encryptUint64()</code> and <code>sdk.decryptPublicValues()</code> so native in-host Zama FHE
+          bidding activates seamlessly once PR #87 ships from canary to Flap&apos;s stable host runtime.
         </div>
       </section>
 
@@ -252,18 +283,16 @@ export function WidgetWorkbench() {
         <div className="card-header">
           <div>
             <h2 id="workbench-heading" className="card-title">
-              Flap <code>launcher-detail/v1</code> Live Widget Workbench Preview
+              Flap <code>launcher-config-preview/v1</code> Live Surface Preview
             </h2>
             <p className="card-desc">
-              Directly renders the production <code>widget/Component.tsx</code> with{" "}
-              <code>widget/manifest.json</code> and <code>widget/i18n.json</code> (packaged as{" "}
-              <code>widget/firstcall-launcher-detail-v1.zip</code>).
+              Directly renders the production <code>widget/launcher-ui/Component.tsx</code> exports (
+              <code>Launcher</code> and <code>LauncherConfig</code>) packaged in{" "}
+              <code>widget/firstcall-launcher-config-preview-v1.zip</code>.
             </p>
           </div>
           <div className="proof-pill-row">
-            <span className="badge badge-emerald">
-              CONTRACT: {WIDGET_MANIFEST.configContract}
-            </span>
+            <span className="badge badge-emerald">CONTRACT: {manifest.configContract}</span>
             <span className="badge badge-amber">
               {i18nParity.count} SYMMETRIC I18N KEYS (EN / ZH / KO)
             </span>
@@ -276,7 +305,7 @@ export function WidgetWorkbench() {
           </div>
         </div>
 
-        {/* Language & Phase Controls */}
+        {/* Surface, Language & Phase Controls */}
         <div
           style={{
             display: "flex",
@@ -286,6 +315,23 @@ export function WidgetWorkbench() {
             marginBottom: "14px",
           }}
         >
+          <div className="preset-bar" style={{ marginBottom: 0 }} role="group" aria-label="Launcher surface selector">
+            <button
+              type="button"
+              className={`btn ${surface === "launcher-ui" ? "btn-active" : ""}`}
+              onClick={() => setSurface("launcher-ui")}
+            >
+              Launcher Detail Surface
+            </button>
+            <button
+              type="button"
+              className={`btn ${surface === "launcher-config" ? "btn-active" : ""}`}
+              onClick={() => setSurface("launcher-config")}
+            >
+              LauncherConfig Create Surface
+            </button>
+          </div>
+
           <div className="preset-bar" style={{ marginBottom: 0 }} role="group" aria-label="Widget language">
             {LOCALES.map((item) => (
               <button
@@ -308,62 +354,87 @@ export function WidgetWorkbench() {
                 setLastRedirect(null);
               }}
             />
-            Simulate Flap Host <code>host.redirect()</code> Available
+            Simulate Flap Host <code>host.redirect()</code>
           </label>
         </div>
 
-        <div className="preset-bar" role="group" aria-label="Launcher lifecycle phase presets">
-          {PHASE_PRESETS.map((phase) => (
-            <button
-              key={phase.id}
-              type="button"
-              className={`btn ${phaseId === phase.id ? "btn-amber" : ""}`}
-              onClick={() => {
-                setPhaseId(phase.id);
-                setLastRedirect(null);
-              }}
-            >
-              {phase.id}
-            </button>
-          ))}
-        </div>
+        {surface === "launcher-ui" && (
+          <div className="preset-bar" role="group" aria-label="Launcher lifecycle phase presets">
+            {PHASE_PRESETS.map((phase) => (
+              <button
+                key={phase.id}
+                type="button"
+                className={`btn ${phaseId === phase.id ? "btn-amber" : ""}`}
+                onClick={() => {
+                  setPhaseId(phase.id);
+                  setLastRedirect(null);
+                }}
+              >
+                {phase.id}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="two-col">
-          {/* Live Rendered Widget Stage */}
           <div>
-            <div className="callout" style={{ marginBottom: "12px" }}>
-              <strong>{activePhase.label}:</strong> {activePhase.description}
-            </div>
+            {surface === "launcher-ui" && (
+              <div className="callout" style={{ marginBottom: "12px" }}>
+                <strong>{activePhase.label}:</strong> {activePhase.description}
+              </div>
+            )}
 
             <div className="widget-stage" data-testid="widget-live-stage">
               <div className="widget-stage-inner">
-                <Launcher
-                  key={`${phaseId}-${locale}-${hostAvailable}`}
-                  context={liveContext}
-                  messages={WIDGET_I18N[locale]}
-                  host={{
-                    available: hostAvailable,
-                    redirect: (targetPath: string) => {
-                      if (!hostAvailable) return false;
-                      setLastRedirect(targetPath);
-                      return true;
-                    },
-                  }}
-                />
+                {surface === "launcher-ui" ? (
+                  <Launcher
+                    key={`${phaseId}-${locale}-${hostAvailable}`}
+                    context={liveContext}
+                    messages={messagesByLocale[locale]}
+                    host={{
+                      available: hostAvailable,
+                      redirect: (targetPath: string) => {
+                        if (!hostAvailable) return false;
+                        setLastRedirect(targetPath);
+                        return true;
+                      },
+                    }}
+                  />
+                ) : (
+                  <LauncherConfig
+                    key={`cfg-${locale}-${hostAvailable}`}
+                    context={{
+                      identity: {
+                        chainId: manifest.chainId,
+                        factoryAddress: manifest.factoryAddress,
+                      },
+                      locale,
+                      previewOnly: true,
+                    }}
+                    messages={messagesByLocale[locale]}
+                    host={{
+                      available: hostAvailable,
+                      redirect: (targetPath: string) => {
+                        if (!hostAvailable) return false;
+                        setLastRedirect(targetPath);
+                        return true;
+                      },
+                    }}
+                  />
+                )}
               </div>
               {lastRedirect && (
-                <div className="callout callout-emerald" style={{ width: "100%", maxWidth: "680px" }}>
+                <div className="callout callout-emerald" style={{ width: "100%", maxWidth: "820px" }}>
                   <strong>Host Redirect Intercepted:</strong> <code>{lastRedirect}</code>
                 </div>
               )}
             </div>
           </div>
 
-          {/* 8 Zero-Arg Getters + Compliance Checklist */}
           <div className="panel-stack" style={{ gap: "14px" }}>
             <div className="card" style={{ padding: "14px" }}>
               <h3 className="card-title" style={{ fontSize: "0.95rem", marginBottom: "8px" }}>
-                8 Zero-Arg Getter Payload (<code>manifest.reads</code>)
+                {readEntries.length} Zero-Arg Getter Payload (<code>manifest.reads</code>)
               </h3>
               <pre className="json-box" data-testid="widget-snapshot-json">
                 {JSON.stringify(
@@ -372,7 +443,7 @@ export function WidgetWorkbench() {
                     reads: Object.fromEntries(
                       readEntries.map(([key, spec]) => [
                         `${spec.functionName}() -> ${spec.returns}`,
-                        activePhase.snapshot ? activePhase.snapshot[key as keyof typeof activePhase.snapshot] : null,
+                        activePhase.snapshot ? activePhase.snapshot[key as keyof typeof activePhase.snapshot] ?? null : null,
                       ])
                     ),
                   },
@@ -384,14 +455,15 @@ export function WidgetWorkbench() {
 
             <div className="card" style={{ padding: "14px" }}>
               <h3 className="card-title" style={{ fontSize: "0.95rem", marginBottom: "10px" }}>
-                Flap Workbench Package Compliance
+                Official Flap Workbench Compliance
               </h3>
               <ul className="checklist">
                 <li>
                   <span className="check-ok">PASS</span>
                   <span>
-                    Flat ZIP archive <code>widget/firstcall-launcher-detail-v1.zip</code> contains exactly 3 root files:{" "}
-                    <code>manifest.json</code>, <code>Component.tsx</code>, <code>i18n.json</code>.
+                    Official <code>yarn launcher:package</code> archive{" "}
+                    <code>widget/firstcall-launcher-config-preview-v1.zip</code> contains 3 verified files (no extra
+                    ZIP timestamps or metadata).
                   </span>
                 </li>
                 <li>
@@ -402,20 +474,18 @@ export function WidgetWorkbench() {
                     {isZeroFactory ? "PENDING LIVE DEPLOYMENT" : "PASS"}
                   </span>
                   <span>
-                    Manifest declares <code>schemaVersion: {WIDGET_MANIFEST.schemaVersion}</code>,{" "}
-                    <code>kind: "{WIDGET_MANIFEST.kind}"</code>,{" "}
-                    <code>configContract: "{WIDGET_MANIFEST.configContract}"</code>, chainId{" "}
-                    <code>{WIDGET_MANIFEST.identity.chainId}</code>
-                    {isZeroFactory
-                      ? " — factoryAddress is still 0x0000...0000 placeholder; bind live address and re-run package:widget before Flap submission."
-                      : `, bound to live BSC Testnet factory ${WIDGET_MANIFEST.identity.factoryAddress}.`}
+                    Manifest declares <code>schemaVersion: {manifest.schemaVersion}</code>,{" "}
+                    <code>kind: &quot;{manifest.kind}&quot;</code>,{" "}
+                    <code>configContract: &quot;{manifest.configContract}&quot;</code>, chainId{" "}
+                    <code>{manifest.chainId}</code>, bound to live BSC Testnet factory{" "}
+                    <code className="mono">{manifest.factoryAddress}</code>.
                   </span>
                 </li>
                 <li>
                   <span className="check-ok">PASS</span>
                   <span>
-                    All {readEntries.length} reads are strictly zero-argument view getters matching{" "}
-                    <code>FirstcallLauncher.sol</code> ABI.
+                    Exports both <code>LauncherConfig</code> (with 12-field <code>FirstcallConfig</code> ABI encoder
+                    for <code>transactions.create: true</code>) and <code>Launcher</code> detail surface.
                   </span>
                 </li>
                 <li>
@@ -428,7 +498,9 @@ export function WidgetWorkbench() {
                 <li>
                   <span className="check-ok">PASS</span>
                   <span>
-                    Inline JSX styles only, read-only host bridge, zero external CDNs or network fetches.
+                    Companion Standalone Mini App v2 (<code>widget/firstcall-miniapp-v2.zip</code>, Format Version 7)
+                    passed <code>app:check</code>, 6/6 Playwright <code>app:e2e</code>, and{" "}
+                    <code>app:verify-package</code>.
                   </span>
                 </li>
               </ul>

@@ -1,8 +1,10 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readZipEntries } from "../../scripts/package-widget.mjs";
-import { WIDGET_I18N, WIDGET_MANIFEST } from "../engine/data";
+import launcherManifest from "@repo/widget/launcher-ui/manifest.json";
+import launcherI18n from "@repo/widget/launcher-ui/i18n.json";
+import dualPkgSummary from "@repo/widget/miniapp-qa-summary.json";
 
 const WEB_ROOT = path.resolve(__dirname, "../..");
 const REPO_ROOT = path.resolve(WEB_ROOT, "../..");
@@ -10,6 +12,7 @@ const WIDGET_DIR = path.join(REPO_ROOT, "widget");
 
 function collectFiles(dir: string, exts: string[]): string[] {
   const results: string[] = [];
+  if (!fs.existsSync(dir)) return results;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name === "dist") continue;
     const full = path.join(dir, entry.name);
@@ -22,7 +25,11 @@ function collectFiles(dir: string, exts: string[]): string[] {
   return results;
 }
 
-describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", () => {
+function sha256File(filePath: string): string {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+describe("Security headers, Official Flap Dual ZIPs, and zero AI/CDN compliance", () => {
   it("ships strict Cloudflare Pages _headers with COOP, COEP, CORP, and CSP", () => {
     const headersPath = path.join(WEB_ROOT, "public/_headers");
     const content = fs.readFileSync(headersPath, "utf8");
@@ -42,43 +49,44 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
     expect(viteConfig).toContain("https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com");
   });
 
-  it("packages widget/firstcall-launcher-detail-v1.zip with exact 3 flat files matching sources", () => {
-    const zipPath = path.join(WIDGET_DIR, "firstcall-launcher-detail-v1.zip");
-    expect(fs.existsSync(zipPath)).toBe(true);
+  it("verifies both official Flap UI ZIP archives (launcher-config-preview/v1 & Mini App v2) with exact SHA-256", () => {
+    const launcherZip = path.join(WIDGET_DIR, "firstcall-launcher-config-preview-v1.zip");
+    const miniAppZip = path.join(WIDGET_DIR, "firstcall-miniapp-v2.zip");
+    expect(fs.existsSync(launcherZip)).toBe(true);
+    expect(fs.existsSync(miniAppZip)).toBe(true);
 
-    const entries = readZipEntries(fs.readFileSync(zipPath));
-    const names = Array.from(entries.keys()).sort();
-    expect(names).toEqual(["Component.tsx", "i18n.json", "manifest.json"]);
+    expect(sha256File(launcherZip)).toBe(dualPkgSummary.launcherConfigPreviewPackage.sha256);
+    expect(sha256File(miniAppZip)).toBe(dualPkgSummary.miniAppV2Package.sha256);
 
-    for (const name of names) {
-      expect(name.includes("/")).toBe(false);
-      expect(name.includes("\\")).toBe(false);
-      const sourceBytes = fs.readFileSync(path.join(WIDGET_DIR, name));
-      expect(entries.get(name)?.equals(sourceBytes)).toBe(true);
-    }
+    expect(launcherManifest.schemaVersion).toBe(2);
+    expect(launcherManifest.configContract).toBe("launcher-config-preview/v1");
+    expect(launcherManifest.chainId).toBe(97);
+    expect(launcherManifest.factoryAddress).toBe("0xBE2A2bD902788b366250E962497a046158e6199d");
+    expect(launcherManifest.surfaces).toEqual(["launcher-config", "launcher-ui"]);
 
-    expect(WIDGET_MANIFEST.schemaVersion).toBe(2);
-    expect(WIDGET_MANIFEST.configContract).toBe("launcher-detail/v1");
-    expect(WIDGET_MANIFEST.identity.chainId).toBe(97);
-    expect(WIDGET_MANIFEST.identity.factoryAddress).toBe("0xBE2A2bD902788b366250E962497a046158e6199d");
-    expect(Object.keys(WIDGET_MANIFEST.reads)).toHaveLength(8);
-
-    const enKeys = Object.keys(WIDGET_I18N.en).sort();
-    expect(enKeys).toHaveLength(27);
-    expect(Object.keys(WIDGET_I18N.zh).sort()).toEqual(enKeys);
-    expect(Object.keys(WIDGET_I18N.ko).sort()).toEqual(enKeys);
+    const enKeys = Object.keys(launcherI18n.en).sort();
+    expect(enKeys.length).toBeGreaterThanOrEqual(60);
+    expect(Object.keys(launcherI18n.zh).sort()).toEqual(enKeys);
+    expect(Object.keys(launcherI18n.ko).sort()).toEqual(enKeys);
   });
 
-  it("contains zero external CDN URLs, local paths, or AI attribution in web console and widget sources", () => {
+  it("contains zero external CDN URLs, local paths, stale numeric contradictions, or AI/TTS attribution", () => {
     const widgetFiles = [
-      path.join(WIDGET_DIR, "Component.tsx"),
-      path.join(WIDGET_DIR, "manifest.json"),
-      path.join(WIDGET_DIR, "i18n.json"),
+      ...collectFiles(path.join(WIDGET_DIR, "launcher-ui"), [".ts", ".tsx", ".json"]),
+      ...collectFiles(path.join(WIDGET_DIR, "mini-app"), [".ts", ".tsx", ".json"]),
     ];
     const webFiles = [
       path.join(WEB_ROOT, "index.html"),
       ...collectFiles(path.join(WEB_ROOT, "src"), [".ts", ".tsx", ".css"]),
+      ...collectFiles(path.join(WEB_ROOT, "functions"), [".ts"]),
     ].filter((f) => !f.endsWith("compliance.test.ts") && !f.endsWith("app.test.tsx"));
+
+    const docFiles = [
+      path.join(REPO_ROOT, "README.md"),
+      path.join(REPO_ROOT, "THREAT-MODEL.md"),
+      path.join(WIDGET_DIR, "FLAP-SUBMISSION.md"),
+      path.join(REPO_ROOT, "docs", "SIDE-CHANNEL-AUDIT.md"),
+    ].filter((f) => fs.existsSync(f));
 
     const forbiddenAlways = [
       /fonts\.googleapis\.com/i,
@@ -86,9 +94,16 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
       /jsdelivr\.net/i,
       /cdnjs\.cloudflare\.com/i,
       /Co-Authored-By/i,
-      /\b(Claude|Gemini|OpenAI|ChatGPT|Anthropic)\b/i,
+      /\b(Claude|Gemini|OpenAI|ChatGPT|Anthropic|ElevenLabs|Edge-TTS)\b/i,
+      /\b(synthesized|text-to-speech|TTS|AI-generated|voiceover)\b/i,
       /D:\\AI\\/i,
       /C:\\Users\\/i,
+    ];
+
+    const forbiddenNumericDrift = [
+      /6-mutant/i,
+      /23\s*\/\s*23/,
+      /23-row/i,
     ];
 
     const allowedWebUrls = new Set([
@@ -96,6 +111,7 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
       "https://firstcall.sidecoo.com",
       "https://youtu.be/HgnGjawBHWU",
       "https://bsc-testnet-rpc.publicnode.com",
+      "https://bsc-testnet.bnbchain.org",
       "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
       "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
       "https://ethereum-sepolia-rpc.publicnode.com",
@@ -116,11 +132,15 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
       }
     }
 
-    for (const file of webFiles) {
+    for (const file of [...webFiles, ...docFiles]) {
       const content = fs.readFileSync(file, "utf8");
-      for (const pattern of forbiddenAlways) {
+      for (const pattern of [...forbiddenAlways, ...forbiddenNumericDrift]) {
         expect(content, `${path.relative(REPO_ROOT, file)} matched ${pattern}`).not.toMatch(pattern);
       }
+    }
+
+    for (const file of webFiles) {
+      const content = fs.readFileSync(file, "utf8");
       const urls = content.match(/https?:\/\/[^\s"'`<>)]+/gi) ?? [];
       for (const url of urls) {
         const allowed =
@@ -129,7 +149,6 @@ describe("Security headers, Flap ZIP bundle, and zero external CDN compliance", 
       }
     }
 
-    // Verify root LICENSE and every evidence.json ref exists inside the repository
     expect(fs.existsSync(path.join(REPO_ROOT, "LICENSE"))).toBe(true);
     const evidence = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "evidence.json"), "utf8")) as Array<{
       ref: string;

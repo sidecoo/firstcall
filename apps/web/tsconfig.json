@@ -27,6 +27,8 @@
   },
   "include": [
     "src",
-    "../../widget/Component.tsx"
+    "functions",
+    "../../widget/Component.tsx",
+    "../../widget/launcher-ui/Component.tsx"
   ]
 }

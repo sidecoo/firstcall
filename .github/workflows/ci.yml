@@ -34,8 +34,8 @@ jobs:
       - name: Run Foundry unit, HCU, and 256-run differential suites
         run: forge test --no-match-path "test/*Fork*.t.sol" -vv
 
-  verify-flap-package:
-    name: Verify Format-6 Flap Vault UI Package
+  verify-flap-packages:
+    name: Verify Official Flap Launcher & Mini App v2 Packages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -46,24 +46,31 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify exact SHA-256 of widget/firstcall-verified-package.zip
+      - name: Verify exact SHA-256 of both official Flap UI ZIPs
         run: |
-          EXPECTED="eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d"
-          ACTUAL="$(sha256sum widget/firstcall-verified-package.zip | awk '{print $1}')"
-          echo "Actual SHA-256: $ACTUAL"
-          test "$ACTUAL" = "$EXPECTED"
+          EXPECTED_LAUNCHER="d286ffba798e319f360b6f46b679d8abb44a33aa3c85e9668c8fdd08ac4db8ad"
+          ACTUAL_LAUNCHER="$(sha256sum widget/firstcall-launcher-config-preview-v1.zip | awk '{print $1}')"
+          echo "Launcher ZIP SHA-256: $ACTUAL_LAUNCHER"
+          test "$ACTUAL_LAUNCHER" = "$EXPECTED_LAUNCHER"
 
-      - name: Run official Flap vault:verify-package
+          EXPECTED_MINIAPP="d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9"
+          ACTUAL_MINIAPP="$(sha256sum widget/firstcall-miniapp-v2.zip | awk '{print $1}')"
+          echo "Mini App v2 ZIP SHA-256: $ACTUAL_MINIAPP"
+          test "$ACTUAL_MINIAPP" = "$EXPECTED_MINIAPP"
+
+      - name: Run official Flap launcher:check-source and app:verify-package
         run: |
           mkdir -p /tmp/flap-verify
-          npm install --prefix /tmp/flap-verify --no-audit --no-fund viem
+          npm install --prefix /tmp/flap-verify --no-audit --no-fund viem typescript archiver
           git clone --depth 1 https://github.com/flap-sh/flap-vault-component-template.git /tmp/flap-verify/template
+          ln -s /tmp/flap-verify/node_modules /tmp/flap-verify/template/node_modules
           cd /tmp/flap-verify/template
+          node scripts/launcher-check-source.mjs "$GITHUB_WORKSPACE/widget/launcher-ui"
           node --input-type=module -e '
             import { verifyPackage } from "./scripts/vault-verify-package.mjs";
-            const res = await verifyPackage(process.env.GITHUB_WORKSPACE + "/widget/firstcall-verified-package.zip");
+            const res = await verifyPackage(process.env.GITHUB_WORKSPACE + "/widget/firstcall-miniapp-v2.zip");
             console.log(JSON.stringify(res, null, 2));
-            if (!res?.ok) process.exit(1);
+            if (!res?.ok || res.packageFormatVersion !== 7) process.exit(1);
           '
 
   web:
@@ -89,7 +96,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Run Vitest suite (clearing, compliance, UI)
+      - name: Run Vitest suite (clearing, verification, compliance, UI)
         run: npm test
 
       - name: Build production bundle

@@ -1,0 +1,36 @@
+{
+  "launcherConfigPreviewPackage": {
+    "packageFile": "widget/firstcall-launcher-config-preview-v1.zip",
+    "sha256": "d286ffba798e319f360b6f46b679d8abb44a33aa3c85e9668c8fdd08ac4db8ad",
+    "bytes": 13619,
+    "artifactId": "firstcall-launcher",
+    "configContract": "launcher-config-preview/v1",
+    "surfaces": ["launcher-config", "launcher-ui"],
+    "chainId": 97,
+    "factoryAddress": "0xBE2A2bD902788b366250E962497a046158e6199d",
+    "readsCount": 12,
+    "transactionsCreate": true,
+    "tool": "yarn launcher:package (flap-sh/flap-vault-component-template v0.1.56)",
+    "checkSourcePassed": true
+  },
+  "miniAppV2Package": {
+    "packageFile": "widget/firstcall-miniapp-v2.zip",
+    "sha256": "d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9",
+    "bytes": 18486,
+    "packageKind": "flap-vault-ui-source-package",
+    "packageFormatVersion": 7,
+    "packageMarkerFile": "flap-vault-package.json",
+    "templateVersion": "0.1.56",
+    "runtimePackageName": "@flapsdk/vault-runtime",
+    "runtimePackageVersion": "0.1.56",
+    "runtimePackageGitHead": "1665d136efe89c63c761bf6f531c8da693db17f6",
+    "artifactId": "vaultui_firstcall_01MB2TVDG7PY5MT64RTDWAPHE6",
+    "slug": "firstcall",
+    "publicRoute": "/apps/firstcall",
+    "walletChains": [97],
+    "appCheckPassed": true,
+    "appE2ePassed": true,
+    "appE2eChecks": "6/6 (pc/ipad/h5 guest & connected, 0 blocking, 0 warning)",
+    "verifyPackagePassed": true
+  }
+}

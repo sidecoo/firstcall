@@ -120,6 +120,42 @@ export interface SubQuorumFailProof {
   txs: Record<string, string>;
 }
 
+export interface OpenDemoSaltLockProof {
+  launcher: string;
+  salt: string;
+  predictedToken: string;
+  endsWith7777: boolean;
+  portalLockOwner: string;
+  portalLockType: number;
+  portalLockUsed: boolean;
+  txHash: string;
+}
+
+export interface DiscloseAclProof {
+  launcher: string;
+  orderId: number;
+  owner: string;
+  auditor: string;
+  unauthorizedProbe: string;
+  aclContract: string;
+  escrowHandle: string;
+  deliveredHandle: string;
+  txHash: string;
+  auditorEscrowAllowed: boolean;
+  auditorDeliveredAllowed: boolean;
+  unauthorizedEscrowAllowed: boolean;
+  unauthorizedDeliveredAllowed: boolean;
+}
+
+export interface SideChannelReceiptRow {
+  label: string;
+  txHash: string;
+  blockNumber: number;
+  gasUsed: number;
+  logCount: number;
+  topic0Fingerprint: string;
+}
+
 export interface LiveDeploymentManifest {
   network: string;
   chainId: number;
@@ -150,6 +186,9 @@ export interface LiveDeploymentManifest {
   liveUsdPortalProof?: LiveUsdPortalProof;
   postLaunchTaxProof?: PostLaunchTaxProof;
   subQuorumFailProof?: SubQuorumFailProof;
+  openDemoSaltLock?: OpenDemoSaltLockProof;
+  discloseAclProof?: DiscloseAclProof;
+  liveSideChannelReceipts?: SideChannelReceiptRow[];
 }
 
 export interface VaultPackageSummary {

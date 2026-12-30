@@ -3,8 +3,8 @@
     "kind": "test",
     "chain": "local-fhevm",
     "ref": "test/FirstcallUnit.t.sol",
-    "what": "18/18 unit, state-machine, immutability, floor-recheck, salt front-run rewrap, fake initializeDistribution, reentrancy, batch-cap-6, unfunded-escrow, proportional-scaling, Gate-4 F-03/F-06/F-11a, v2 lockSaltEarly (F-04), mismatched-wrapper revert, and full v2 dual-quote ERC-20 USD factory end-to-end + rewrap tests passed (55.9M gas executed)",
-    "at": "2026-12-19T15:38:45Z"
+    "what": "19/19 unit, state-machine, immutability, floor-recheck, salt front-run rewrap, fake initializeDistribution, reentrancy, batch-cap-6, unfunded-escrow, proportional-scaling, Gate-4 F-03/F-06/F-11a, v2 lockSaltEarly (F-04), mismatched-wrapper revert, full v2 dual-quote ERC-20 USD factory end-to-end + rewrap, and F-12 defense-in-depth invalid-salt veto fallback refund tests passed",
+    "at": "2026-12-30T07:12:00Z"
   },
   {
     "kind": "test",
@@ -17,8 +17,8 @@
     "kind": "test",
     "chain": "bsc-testnet-fork",
     "ref": "test/FirstcallFork.t.sol",
-    "what": "3/3 end-to-end fork tests passed against real Flap Pool Launch Portal v1.3.0 (0x000042108465206185A077Edc3F3fd2b49060000), WBNB, official Testnet USD (0x190C...0157), Pancake V2, and Zama FHEVM + HCULimit at BSC Testnet block 149377163: BNB launch 0x16f1...7777 (R=3.0 BNB, 0-wei spread, LP burned), USD launch + lockSaltEarly 0xDe94...7777 (R=3,376.524 USD, 0-wei spread, LP burned, 0 native value on execute), and salt front-run timeout rewrap refund",
-    "at": "2026-12-19T11:57:47Z"
+    "what": "End-to-end fork suite against real Flap Pool Launch Portal v1.3.0 (0x000042108465206185A077Edc3F3fd2b49060000), WBNB, official Testnet USD (0x190C...0157), Pancake V2, and Zama FHEVM + HCULimit: BNB launch 0x16f1...7777 (R=3.0 BNB, 0-wei nominal spread, LP burned), USD launch + lockSaltEarly 0xDe94...7777 (R=3,376.524 USD, 0-wei nominal spread, LP burned), salt front-run timeout rewrap refund, F-12 real Portal VanityAddressRequirementNotMet(address) defense proof (defeating post-clearing invalid-salt veto), and 12-wallet marginal rationing (buyersRationed=true, warm funded bid gas 6,153,394-6,153,466 across 100x sizes & 30 tiers, 0-capital spam neutralized) + disclose() ACL",
+    "at": "2026-12-30T07:27:00Z"
   },
   {
     "kind": "benchmark",
@@ -45,14 +45,21 @@
     "kind": "audit",
     "chain": "local-fhevm",
     "ref": "docs/REDTEAM-REPORT.md",
-    "what": "Independent blind red-team audit (0 Critical, 0 High, 4 Medium, 6 Low) and Gate-4 + v2 remediation completed: fixed F-03 min-supply bound, F-04 creator-gated lockSaltEarly, F-06 ABORTING/REFUNDING getters, F-07 formatUtc guard, F-08 ERC-1363 wrap guard, F-11a repeat abort guard, and documented F-01/F-02/F-09/F-10 boundaries",
-    "at": "2026-12-19T11:25:00Z"
+    "what": "Internal blind red-team review (0 Critical, 0 High, 4 Medium, 6 Low) and Gate-4 + v2 remediation completed: fixed F-03 min-supply bound, F-04 creator-gated lockSaltEarly, F-06 ABORTING/REFUNDING getters, F-07 formatUtc guard, F-08 ERC-1363 wrap guard, F-11a repeat abort guard, and documented F-01/F-02/F-09/F-10/F-12 boundaries",
+    "at": "2026-12-30T06:50:00Z"
+  },
+  {
+    "kind": "audit",
+    "chain": "bsc-testnet",
+    "ref": "docs/SIDE-CHANNEL-AUDIT.md",
+    "what": "Live Chain-97 Gas & Event Log side-channel isomorphism audit across all 7 live submitBuy receipts (cold slot #0: 5,804,966-5,804,970 gas / 244 logs / identical topic-0 fingerprint; warm slots #1+: 5,888,088-5,888,112 gas, max 24-gas delta / 242 logs / identical topic-0 fingerprint) plus live disclose(0, auditor) tx 0xe70f...1385 confirming Zama ACL persistAllowed(auditor)=true vs unauthorized=false, and live openDemo lockSaltEarly tx 0x4ebb...f9f9 locking 0x8635...7777",
+    "at": "2026-12-30T06:40:00Z"
   },
   {
     "kind": "proof",
     "chain": "bsc",
     "ref": "docs/BSC-SNIPER-DATA.md",
-    "what": "Empirical BSC Mainnet 72h measurement (blocks 139,445,529-140,021,132, 27,622 Flap launches): 9.3% external block-0 sniping, 19.7% within 3 blocks, 87.7% creator block-0 self-buy, +60.1 BNB realized profit by 979 first-block wallets",
+    "what": "Empirical BSC Mainnet 72h measurement (blocks 139,445,529-140,021,132, 27,622 standard Flap bonding-curve launches): 9.3% external block-0 buys, 19.7% within 3 blocks, 87.7% creator creation-tx self-buy, +60.1 BNB realized profit lower bound by 979 first-block wallets",
     "at": "2026-12-18T06:57:55Z"
   },
   {
@@ -73,35 +80,35 @@
     "kind": "launch",
     "chain": "bsc-testnet",
     "ref": "script/live-usd-launch.mjs",
-    "what": "Live end-to-end Zama FHE launch executed on the real official Flap Pool Launch Portal (0x000042108465206185A077Edc3F3fd2b49060000) via official mintable Testnet USD: Launcher 0xc0Df8A16E33711C6443CD0557224C721eb821E9E (indexed on abc.flap.sh), lockSaltEarly tx 0x32eb...9fab, 3 real FHE bids + 6x clearStep + real Zama KMS settle/finalizeUnwrap, execute tx 0xbb61...13f7 launching vanity token 0x8807C62935c2C4B854da9B77Eb1208488e177777 and real PancakeSwap V2 pool 0x28a488AB859BaAF18C18bD38A2677F247782C0B6 (k*=5, p*=1.159273 USD/lot, R=3,477.819 USD, 0-wei opening spread, 100% LP burned to 0x...dEaD), permissionless claims, buyer confidentialTransfer to fresh wallet B (tx 0x9510...8734), plus live 40-day OPEN Demo Launcher 0xA2Bb9bf629D193B272c3Df1e759278Da402A6749 with 2 team-seeded FHE bids (txs 0xc455...8c5f, 0xebc5...9cd5)",
+    "what": "Live end-to-end Zama FHE launch executed on the real official Flap Pool Launch Portal (0x000042108465206185A077Edc3F3fd2b49060000) via official mintable Testnet USD: Launcher 0xc0Df8A16E33711C6443CD0557224C721eb821E9E (indexed on abc.flap.sh), lockSaltEarly tx 0x32eb...9fab, 3 real FHE bids + 6x clearStep + real Zama KMS settle/finalizeUnwrap, execute tx 0xbb61...13f7 launching vanity token 0x8807C62935c2C4B854da9B77Eb1208488e177777 and real PancakeSwap V2 pool 0x28a488AB859BaAF18C18bD38A2677F247782C0B6 (k*=5, p*=1.159273 USD/lot, R=3,477.819 USD, 0-wei nominal opening spread, 100% distributable LP burned to 0x...dEaD + 1,000 wei V2 lock), permissionless claims, buyer confidentialTransfer to fresh wallet B (tx 0x9510...8734), plus live 40-day OPEN Demo Launcher 0xA2Bb9bf629D193B272c3Df1e759278Da402A6749 with locked 0x7777 salt and 2 team-seeded Demo Seed Bids",
     "at": "2026-12-19T15:40:17Z"
   },
   {
     "kind": "launch",
     "chain": "bsc-testnet",
     "ref": "script/live-v3-proofs.mjs",
-    "what": "Live v3 Chain-97 post-launch swaps + TaxProcessor dispatch & sub-quorum 0-leakage proofs (recorded in deployments/bsc-testnet-97.json across initial 150 USD + threshold 1,000 USD swap cycles): (1) PancakeSwap V2 buys (txs 0x5b5b...33a9, 0x0003...0af1) + sell tax flush (tx 0xe942...9efd) burning 1,233,721.66 FCLV to 0x...dEaD and sending 26.883 USD to TaxProcessor 0x50AD...E298, auto-dispatched 4 blocks later by Flap's permissionless keeper (tx 0x66d2...2c4b, block 150181246) delivering 24.322697 USD to creator MARKETING wallet 0x34C6...6c36 + 2.560284 USD protocol fee (follow-up dispatch() tx 0x66ae...87a7 confirmed 0 pending); (2) Deliberate <3 quorum failed auction Launcher 0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F with 2 oversubscribed FHE bids (3,600 lots >= 3,000 supply, txs 0x517e...eb5f, 0x34cf...8fe0) -> 6x clearStep -> Zama KMS settle (tx 0xb3b9...42ce) outputting 160 bytes of all zeros (ok=false, k*=0, S=0, raisedWei=0 — 0-leakage) -> 100% lossless cUSD claimRefund(0) (tx 0x24d5...3f21) & claimRefund(1) (tx 0xd7b0...c8a0)",
+    "what": "Live Chain-97 post-launch swaps + TaxProcessor dispatch & sub-quorum masked-abort proofs (team-controlled Testnet USD): (1) PancakeSwap V2 buys (1,150 USD combined: txs 0x5b5b...33a9, 0x0003...0af1) + sell tax flush (tx 0xe942...9efd) burning 1,233,721.66 FCLV to 0x...dEaD and sending 26.883 USD to TaxProcessor 0x50AD...E298, auto-dispatched 4 blocks later by Flap's permissionless keeper (tx 0x66d2...2c4b, block 150181246) delivering 24.322697 USD to creator MARKETING + 2.560284 USD Flap protocol fee; (2) Deliberate <3 funded orders failed auction Launcher 0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F with 2 oversubscribed controlled test orders (3,600 lots = 120% of 3,000 supply) -> Zama KMS settle (tx 0xb3b9...42ce) outputting 160 bytes of all zeros (ok=false, raisedWei=0; metadata remains public) -> 100% escrowed cUSD principal refunded via claimRefund(0) & claimRefund(1)",
     "at": "2026-12-23T16:10:00Z"
   },
   {
     "kind": "package",
     "chain": "flap-workbench",
-    "ref": "widget/firstcall-verified-package.zip",
-    "what": "Official Flap Vault UI Format-Version 6 Verified Source Package built via flap-sh/flap-vault-component-template v0.1.56 (@flapsdk/vault-runtime@0.1.56 gitHead 1665d136...): artifactId vaultui_firstcall-vault_01MAHT37N5954WZXGP89W61VXB, SHA-256 eb2025b987d686c6950857f69448c462cb3cdec8633b1002747ebffa7ffeb14d (18,581 B), bound to Chain-97 USD Factory 0xBE2A...199d & live 0x7777 FCLV token 0x8807...7777; yarn vault:check (0 blocking/0 warning), yarn vault:e2e --chain 97 (12/12 PC/iPad/H5 checks PASS), yarn vault:verify-package PASS",
-    "at": "2026-12-23T16:33:50Z"
+    "ref": "widget/firstcall-launcher-config-preview-v1.zip",
+    "what": "Official Flap Launcher UI source package built via flap-sh/flap-vault-component-template v0.1.56 yarn launcher:package (configContract launcher-config-preview/v1, surfaces launcher-config + launcher-ui, artifactId firstcall-launcher, 12 reads + transactions.create: true): SHA-256 d286ffba798e319f360b6f46b679d8abb44a33aa3c85e9668c8fdd08ac4db8ad (13,619 B), bound to Chain-97 USD Factory 0xBE2A...199d; yarn launcher:check-source PASS (0 issues)",
+    "at": "2026-12-30T06:41:42Z"
   },
   {
     "kind": "package",
     "chain": "flap-workbench",
-    "ref": "widget/firstcall-launcher-detail-v1.zip",
-    "what": "Companion Flap launcher-detail/v1 read-only detail archive verified with --strict-production (3 flat root entries: Component.tsx, i18n.json, manifest.json; 8 zero-arg getters; 27 symmetric EN/ZH/KO keys; byte-for-byte CRC32 verified; BOUND LIVE FACTORY 0xBE2A2bD902788b366250E962497a046158e6199d on Chain 97)",
-    "at": "2026-12-19T12:20:00Z"
+    "ref": "widget/firstcall-miniapp-v2.zip",
+    "what": "Official Flap Standalone Mini App v2 source package (Format Version 7, route /apps/firstcall) built via flap-sh/flap-vault-component-template v0.1.56 (@flapsdk/vault-runtime@0.1.56 gitHead 1665d136...): artifactId vaultui_firstcall_01MB2TVDG7PY5MT64RTDWAPHE6, SHA-256 d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9 (18,486 B), yarn app:check PASS (0 blocking), yarn app:e2e PASS (6/6 PC/iPad/H5 guest & connected, 0 blocking, 0 warning), yarn app:verify-package PASS, PR #87 @flapsdk/vault-runtime/zama ready",
+    "at": "2026-12-30T06:47:51Z"
   },
   {
     "kind": "ui",
     "chain": "local-web",
     "ref": "apps/web/",
-    "what": "Interactive Live Chain-97 Desk & Launch Auction Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 (idle background FHE Worker preloading, 1-Click Guided Testnet Bid flow, zero-wallet live official Portal + TaxProcessor + <3 quorum 0-leakage proofs, Uniform-Price coupling comparison with arXiv:2609.10246 & arXiv:2610.39458, Flap Widget Workbench preview, and strict Cloudflare Pages COOP/COEP/CSP _headers)",
-    "at": "2026-12-23T16:16:08Z"
+    "what": "v6 Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + Cloudflare Pages Function /api/faucet: 15-second public-vs-sealed interactive hero comparison, Fair-Launch Receipt card, live Chain-97 RPC receipt parity verifier (no hardcoded 0 wei), zero-wallet ephemeral burner FHE bid flow, live CREATE2 0x7777 lockedSalt validator, adversarial simulator challenges, and strict COOP/COEP/CSP _headers",
+    "at": "2026-12-30T06:50:00Z"
   }
 ]

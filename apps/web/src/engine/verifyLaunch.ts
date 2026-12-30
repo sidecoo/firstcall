@@ -1,0 +1,491 @@
+import {
+  createPublicClient,
+  decodeAbiParameters,
+  decodeEventLog,
+  decodeFunctionData,
+  fallback,
+  http,
+  parseAbi,
+  type Address,
+  type Hex,
+  type Log,
+} from "viem";
+import { bscTestnet } from "viem/chains";
+import {
+  CHAIN_97_ID,
+  FIRSTCALL_LAUNCHER_ABI,
+  FLAP_TESTNET_PORTAL,
+  FLAP_TESTNET_USD,
+} from "./chain97";
+import { LIVE_DEPLOYMENT } from "./data";
+import { verifySaltLockOnChain, type SaltVerificationResult } from "./saltVerifier";
+
+/**
+ * Archive-capable BSC Testnet RPCs that retain historical December 2026 receipts
+ * (publicnode prunes older receipts, so historical receipt verification queries BNBChain seeds first).
+ */
+export const ARCHIVE_CHAIN_97_RPCS = [
+  "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+  "https://bsc-testnet.bnbchain.org",
+  "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
+] as const;
+
+export const DEAD_ADDRESS: Address = "0x000000000000000000000000000000000000dEaD";
+const ZERO_ADDRESS: Address = "0x0000000000000000000000000000000000000000";
+
+const PAIR_ABI = parseAbi([
+  "function token0() view returns (address)",
+  "function token1() view returns (address)",
+  "event Sync(uint112 reserve0, uint112 reserve1)",
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
+]);
+
+const SETTLE_ABI = parseAbi([
+  "function settle(uint64 id, bytes cleartexts, bytes proof)",
+]);
+
+const FACTORY_CHECK_ABI = parseAbi([
+  "function isLauncher(address) view returns (bool)",
+]);
+
+export type VerificationStatus = "idle" | "verifying" | "verified" | "mismatch" | "unreachable";
+
+export interface ParityMathResult {
+  clearingPriceWei: bigint;
+  supplyLots: bigint;
+  tokensPerLotWei: bigint;
+  openingTokenReserveWei: bigint;
+  openingQuoteReserveWei: bigint;
+  openingQuotePerLotWei: bigint;
+  /** Exact integer spread |openingQuotePerLotWei - clearingPriceWei| in quote wei */
+  spreadPerLotWei: bigint;
+  /** Exact cross-multiplication residual: openingQuoteReserveWei * tokensPerLotWei - clearingPriceWei * openingTokenReserveWei */
+  crossProductResidual: bigint;
+  exactParity: boolean;
+}
+
+export interface LiveReceiptVerificationReport {
+  status: VerificationStatus;
+  verifiedAtIso: string | null;
+  chainId: number | null;
+  error: string | null;
+  factoryBound: boolean | null;
+  executeBlock: number | null;
+  settleBlock: number | null;
+  parity: ParityMathResult | null;
+  lpMintedToDeadWei: bigint | null;
+  lpMinLiquidityLockedWei: bigint | null;
+  lpOtherRecipientWei: bigint | null;
+  saltCheck: SaltVerificationResult | null;
+  taxDispatch: {
+    blockNumber: number;
+    creatorMarketingWei: bigint;
+    flapProtocolFeeWei: bigint;
+    verified: boolean;
+  } | null;
+  subQuorum: {
+    stateCode: number;
+    clearingPriceWei: bigint;
+    raisedWei: bigint;
+    cleartextsBytes: number;
+    allZeroCleartexts: boolean;
+    verified: boolean;
+  } | null;
+}
+
+/**
+ * Pure integer parity computation from decoded opening V2 Sync reserves and on-chain clearingPriceWei.
+ * Handles token0/token1 orientation cleanly and never uses floating-point rounding.
+ */
+export function computeOpeningParityFromReserves(params: {
+  tokenAddress: Address;
+  token0: Address;
+  reserve0: bigint;
+  reserve1: bigint;
+  clearingPriceWei: bigint;
+  supplyLots: bigint;
+  poolTokenWei: bigint;
+}): ParityMathResult {
+  const isToken0 = params.token0.toLowerCase() === params.tokenAddress.toLowerCase();
+  const openingTokenReserveWei = isToken0 ? params.reserve0 : params.reserve1;
+  const openingQuoteReserveWei = isToken0 ? params.reserve1 : params.reserve0;
+  const tokensPerLotWei = params.supplyLots > 0n ? params.poolTokenWei / params.supplyLots : 0n;
+  const openingQuotePerLotWei =
+    params.supplyLots > 0n ? openingQuoteReserveWei / params.supplyLots : 0n;
+  const diff = openingQuotePerLotWei - params.clearingPriceWei;
+  const spreadPerLotWei = diff < 0n ? -diff : diff;
+  const lhs = openingQuoteReserveWei * tokensPerLotWei;
+  const rhs = params.clearingPriceWei * openingTokenReserveWei;
+  const crossProductResidual = lhs >= rhs ? lhs - rhs : rhs - lhs;
+
+  return {
+    clearingPriceWei: params.clearingPriceWei,
+    supplyLots: params.supplyLots,
+    tokensPerLotWei,
+    openingTokenReserveWei,
+    openingQuoteReserveWei,
+    openingQuotePerLotWei,
+    spreadPerLotWei,
+    crossProductResidual,
+    exactParity:
+      openingTokenReserveWei > 0n &&
+      openingQuoteReserveWei > 0n &&
+      spreadPerLotWei === 0n &&
+      crossProductResidual === 0n,
+  };
+}
+
+/**
+ * Pure decoder for PancakeSwap V2 Sync + LP Transfer logs inside the `execute()` transaction receipt.
+ */
+export function extractOpeningPoolLogs(
+  logs: readonly Pick<Log, "address" | "data" | "topics">[],
+  poolAddress: Address
+): {
+  initialReserve0: bigint;
+  initialReserve1: bigint;
+  lpToDeadWei: bigint;
+  lpMinLiquidityWei: bigint;
+  lpOtherWei: bigint;
+} | null {
+  const poolLower = poolAddress.toLowerCase();
+  let initialReserve0: bigint | null = null;
+  let initialReserve1: bigint | null = null;
+  let lpToDeadWei = 0n;
+  let lpMinLiquidityWei = 0n;
+  let lpOtherWei = 0n;
+
+  for (const log of logs) {
+    if (log.address.toLowerCase() !== poolLower) continue;
+    try {
+      const decoded = decodeEventLog({
+        abi: PAIR_ABI,
+        data: log.data,
+        topics: log.topics as [Hex, ...Hex[]],
+      });
+      if (decoded.eventName === "Sync" && initialReserve0 === null) {
+        initialReserve0 = BigInt(decoded.args.reserve0);
+        initialReserve1 = BigInt(decoded.args.reserve1);
+      } else if (decoded.eventName === "Transfer") {
+        const from = decoded.args.from.toLowerCase();
+        const to = decoded.args.to.toLowerCase();
+        const value = BigInt(decoded.args.value);
+        if (from === ZERO_ADDRESS) {
+          if (to === DEAD_ADDRESS.toLowerCase()) {
+            lpToDeadWei += value;
+          } else if (to === ZERO_ADDRESS) {
+            lpMinLiquidityWei += value;
+          } else {
+            lpOtherWei += value;
+          }
+        } else if (to === DEAD_ADDRESS.toLowerCase()) {
+          // Portal mints distributable LP then forwards to 0x...dEaD
+          lpToDeadWei += value;
+          if (lpOtherWei >= value) lpOtherWei -= value;
+        }
+      }
+    } catch {
+      // Ignore non-matching Pair events (e.g. Mint)
+    }
+  }
+
+  if (initialReserve0 === null || initialReserve1 === null) return null;
+  return {
+    initialReserve0,
+    initialReserve1,
+    lpToDeadWei,
+    lpMinLiquidityWei,
+    lpOtherWei,
+  };
+}
+
+/**
+ * Pure decoder for settle() calldata confirming 160-byte all-zero cleartexts on sub-quorum aborts.
+ */
+export function inspectSubQuorumSettleInput(inputData: Hex): {
+  cleartextsBytes: number;
+  allZeroCleartexts: boolean;
+} {
+  const decoded = decodeFunctionData({ abi: SETTLE_ABI, data: inputData });
+  const cleartexts = decoded.args[1] as Hex;
+  const hexBody = cleartexts.startsWith("0x") ? cleartexts.slice(2) : cleartexts;
+  const cleartextsBytes = hexBody.length / 2;
+  const allZeroCleartexts = cleartextsBytes === 160 && /^0+$/.test(hexBody);
+  // Sanity-check ABI decode of the 5 uint/bool words
+  if (allZeroCleartexts) {
+    const words = decodeAbiParameters(
+      [
+        { type: "bool" },
+        { type: "uint8" },
+        { type: "uint64" },
+        { type: "uint64" },
+        { type: "uint64" },
+      ],
+      cleartexts
+    );
+    const okZero = words[0] === false && words[1] === 0 && words[2] === 0n && words[3] === 0n && words[4] === 0n;
+    return { cleartextsBytes, allZeroCleartexts: okZero };
+  }
+  return { cleartextsBytes, allZeroCleartexts: false };
+}
+
+function makeArchiveClient(rpcUrl?: string) {
+  const transport = rpcUrl
+    ? http(rpcUrl, { timeout: 15_000, retryCount: 2 })
+    : fallback(ARCHIVE_CHAIN_97_RPCS.map((url) => http(url, { timeout: 15_000, retryCount: 1 })));
+  return createPublicClient({
+    chain: bscTestnet,
+    transport,
+  });
+}
+
+/**
+ * Runs a full zero-wallet live Chain-97 RPC verification across:
+ *   1. Chain ID == 97 & Factory registration (`isLauncher`)
+ *   2. Settled `execute()` receipt historical V2 Pair opening `Sync` reserves -> exact integer clearing parity
+ *   3. Opening LP mint & transfer flow to `0x...dEaD` (separating V2 MINIMUM_LIQUIDITY = 1,000 wei)
+ *   4. `lockedSalt` CREATE2 `0x7777` + Portal lock verification
+ *   5. `TaxProcessor.dispatch()` receipt ERC-20 `Transfer` logs (creator marketing + Flap protocol fee)
+ *   6. Sub-quorum `<3` Launcher live state + `settle()` tx 160-byte all-zero cleartexts
+ */
+export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveReceiptVerificationReport> {
+  const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
+  const taxProof = LIVE_DEPLOYMENT.postLaunchTaxProof;
+  const quorumProof = LIVE_DEPLOYMENT.subQuorumFailProof;
+  const usdFactory = (LIVE_DEPLOYMENT.contracts.find((c) => c.name === "FirstcallLauncherFactory (USD)")?.address ??
+    "0xBE2A2bD902788b366250E962497a046158e6199d") as Address;
+
+  if (!liveRun) {
+    return {
+      status: "unreachable",
+      verifiedAtIso: null,
+      chainId: null,
+      error: "Missing liveUsdPortalProof index in deployment manifest.",
+      factoryBound: null,
+      executeBlock: null,
+      settleBlock: null,
+      parity: null,
+      lpMintedToDeadWei: null,
+      lpMinLiquidityLockedWei: null,
+      lpOtherRecipientWei: null,
+      saltCheck: null,
+      taxDispatch: null,
+      subQuorum: null,
+    };
+  }
+
+  const client = makeArchiveClient(rpcUrl);
+  try {
+    const chainId = await client.getChainId();
+    if (chainId !== CHAIN_97_ID) {
+      return {
+        status: "mismatch",
+        verifiedAtIso: new Date().toISOString(),
+        chainId,
+        error: `Connected RPC returned chainId ${chainId}, expected BSC Testnet (97).`,
+        factoryBound: null,
+        executeBlock: null,
+        settleBlock: null,
+        parity: null,
+        lpMintedToDeadWei: null,
+        lpMinLiquidityLockedWei: null,
+        lpOtherRecipientWei: null,
+        saltCheck: null,
+        taxDispatch: null,
+        subQuorum: null,
+      };
+    }
+
+    const settledLauncher = liveRun.settledLauncher as Address;
+    const poolAddr = liveRun.launchedPool as Address;
+    const tokenAddr = liveRun.launchedToken as Address;
+
+    const [
+      factoryBound,
+      clearingPriceWei,
+      poolTokenWei,
+      lockedSalt,
+      batchStateRaw,
+      resTuple,
+      token0,
+      executeReceipt,
+      settleReceipt,
+      taxReceipt,
+    ] = await Promise.all([
+      client.readContract({
+        address: usdFactory,
+        abi: FACTORY_CHECK_ABI,
+        functionName: "isLauncher",
+        args: [settledLauncher],
+      }),
+      client.readContract({
+        address: settledLauncher,
+        abi: FIRSTCALL_LAUNCHER_ABI,
+        functionName: "clearingPriceWei",
+      }),
+      client.readContract({
+        address: settledLauncher,
+        abi: FIRSTCALL_LAUNCHER_ABI,
+        functionName: "poolTokenWei",
+      }),
+      client.readContract({
+        address: settledLauncher,
+        abi: FIRSTCALL_LAUNCHER_ABI,
+        functionName: "lockedSalt",
+      }),
+      client.readContract({
+        address: settledLauncher,
+        abi: FIRSTCALL_LAUNCHER_ABI,
+        functionName: "batchState",
+      }),
+      client.readContract({
+        address: settledLauncher,
+        abi: FIRSTCALL_LAUNCHER_ABI,
+        functionName: "result",
+        args: [1n],
+      }),
+      client.readContract({
+        address: poolAddr,
+        abi: PAIR_ABI,
+        functionName: "token0",
+      }),
+      client.getTransactionReceipt({ hash: liveRun.launchTxHash as Hex }),
+      client.getTransactionReceipt({ hash: liveRun.txs.settle as Hex }),
+      taxProof?.txs.taxProcessorDispatch
+        ? client.getTransactionReceipt({ hash: taxProof.txs.taxProcessorDispatch as Hex })
+        : Promise.resolve(null),
+    ]);
+
+    const poolLogs = extractOpeningPoolLogs(executeReceipt.logs, poolAddr);
+    const supplyLots = BigInt(resTuple[2]);
+    const parity = poolLogs
+      ? computeOpeningParityFromReserves({
+          tokenAddress: tokenAddr,
+          token0,
+          reserve0: poolLogs.initialReserve0,
+          reserve1: poolLogs.initialReserve1,
+          clearingPriceWei,
+          supplyLots,
+          poolTokenWei,
+        })
+      : null;
+
+    const saltCheck = await verifySaltLockOnChain({
+      launcherAddress: settledLauncher,
+      lockedSalt,
+      batchState: Number(batchStateRaw),
+      rpcUrl: rpcUrl ?? ARCHIVE_CHAIN_97_RPCS[0],
+    });
+
+    // Decode live TaxProcessor.dispatch() ERC-20 USD Transfer events
+    let taxDispatch: LiveReceiptVerificationReport["taxDispatch"] = null;
+    if (taxReceipt && taxProof) {
+      let creatorMarketingWei = 0n;
+      let flapProtocolFeeWei = 0n;
+      const usdLower = FLAP_TESTNET_USD.toLowerCase();
+      const marketingLower = taxProof.marketingRecipient.toLowerCase();
+      const protoLower = (taxProof.protocolFeeRecipient ?? "").toLowerCase();
+
+      for (const lg of taxReceipt.logs) {
+        if (lg.address.toLowerCase() !== usdLower) continue;
+        try {
+          const ev = decodeEventLog({
+            abi: PAIR_ABI,
+            data: lg.data,
+            topics: lg.topics as [Hex, ...Hex[]],
+          });
+          if (ev.eventName === "Transfer") {
+            const to = ev.args.to.toLowerCase();
+            if (to === marketingLower) creatorMarketingWei += BigInt(ev.args.value);
+            if (protoLower && to === protoLower) flapProtocolFeeWei += BigInt(ev.args.value);
+          }
+        } catch {
+          // Ignore non-Transfer logs
+        }
+      }
+      taxDispatch = {
+        blockNumber: Number(taxReceipt.blockNumber),
+        creatorMarketingWei,
+        flapProtocolFeeWei,
+        verified: creatorMarketingWei > 0n && flapProtocolFeeWei > 0n,
+      };
+    }
+
+    // Verify sub-quorum <3 Launcher state + 160-byte all-zero settle() calldata
+    let subQuorum: LiveReceiptVerificationReport["subQuorum"] = null;
+    if (quorumProof) {
+      const subAddr = quorumProof.launcher as Address;
+      const [sqState, sqPrice, sqRaised, sqTx] = await Promise.all([
+        client.readContract({ address: subAddr, abi: FIRSTCALL_LAUNCHER_ABI, functionName: "batchState" }),
+        client.readContract({ address: subAddr, abi: FIRSTCALL_LAUNCHER_ABI, functionName: "clearingPriceWei" }),
+        client.readContract({ address: subAddr, abi: FIRSTCALL_LAUNCHER_ABI, functionName: "raisedWei" }),
+        client.getTransaction({ hash: quorumProof.txs.settle as Hex }),
+      ]);
+      const decodedSettle = inspectSubQuorumSettleInput(sqTx.input);
+      subQuorum = {
+        stateCode: Number(sqState),
+        clearingPriceWei: sqPrice,
+        raisedWei: sqRaised,
+        cleartextsBytes: decodedSettle.cleartextsBytes,
+        allZeroCleartexts: decodedSettle.allZeroCleartexts,
+        verified:
+          Number(sqState) === 8 &&
+          sqPrice === 0n &&
+          sqRaised === 0n &&
+          decodedSettle.allZeroCleartexts,
+      };
+    }
+
+    const allVerified = Boolean(
+      factoryBound &&
+        executeReceipt.status === "success" &&
+        settleReceipt.status === "success" &&
+        parity?.exactParity &&
+        poolLogs &&
+        poolLogs.lpToDeadWei > 0n &&
+        poolLogs.lpOtherWei === 0n &&
+        saltCheck.endsWith7777 &&
+        (taxDispatch ? taxDispatch.verified : true) &&
+        (subQuorum ? subQuorum.verified : true)
+    );
+
+    return {
+      status: allVerified ? "verified" : "mismatch",
+      verifiedAtIso: new Date().toISOString(),
+      chainId,
+      error: allVerified ? null : "One or more on-chain checks did not match expected invariants.",
+      factoryBound,
+      executeBlock: Number(executeReceipt.blockNumber),
+      settleBlock: Number(settleReceipt.blockNumber),
+      parity,
+      lpMintedToDeadWei: poolLogs?.lpToDeadWei ?? null,
+      lpMinLiquidityLockedWei: poolLogs?.lpMinLiquidityWei ?? null,
+      lpOtherRecipientWei: poolLogs?.lpOtherWei ?? null,
+      saltCheck,
+      taxDispatch,
+      subQuorum,
+    };
+  } catch (err) {
+    return {
+      status: "unreachable",
+      verifiedAtIso: null,
+      chainId: null,
+      error:
+        err instanceof Error
+          ? `Live Chain-97 RPC unreachable (${err.message}). Showing recorded on-chain snapshot.`
+          : "Live Chain-97 RPC unreachable. Showing recorded on-chain snapshot.",
+      factoryBound: null,
+      executeBlock: null,
+      settleBlock: null,
+      parity: null,
+      lpMintedToDeadWei: null,
+      lpMinLiquidityLockedWei: null,
+      lpOtherRecipientWei: null,
+      saltCheck: null,
+      taxDispatch: null,
+      subQuorum: null,
+    };
+  }
+}
+
+export { FLAP_TESTNET_PORTAL };

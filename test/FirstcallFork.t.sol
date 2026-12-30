@@ -57,6 +57,8 @@ contract FirstcallForkTest is TestFhevm {
     address internal constant WBNB_97 = 0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd;
     address internal constant TEST_USD_97 = 0x190C989D5665a0e404B444b53CAE9AbCfb600157;
     address internal constant TOKEN_IMPL_97 = 0x7777c57ff7dc441c1715b2e36fa581c48B782222;
+    address internal constant LIVE_USD_FACTORY_97 = 0xBE2A2bD902788b366250E962497a046158e6199d;
+    address internal constant LIVE_CUSD_97 = 0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7;
     address internal constant DEAD = 0x000000000000000000000000000000000000dEaD;
 
     uint256 internal constant FEE = 1e14;
@@ -81,14 +83,17 @@ contract FirstcallForkTest is TestFhevm {
             fhevm.createSelectFork(getFhevmChain("bnb_smart_chain_testnet"), pinBlock);
         }
         forked = true;
-
-        cWbnb = new ConfidentialWBNB(IERC20(WBNB_97));
         deployer = new FirstcallWrapperDeployer();
+        vm.deal(creator, 50 ether);
+    }
+
+    function _ensureBnbStack() internal {
+        if (address(factory) != address(0)) return;
+        cWbnb = new ConfidentialWBNB(IERC20(WBNB_97));
         impl = new FirstcallLauncher(address(0));
         factory = new FirstcallLauncherFactory(
             PORTAL_97, GUARDIAN_97, WBNB_97, address(cWbnb), address(deployer), address(impl)
         );
-        vm.deal(creator, 50 ether);
     }
 
     function _user(uint256 i) internal pure returns (address) {
@@ -126,6 +131,7 @@ contract FirstcallForkTest is TestFhevm {
     }
 
     function _createViaRealPortal(FirstcallConfig memory c) internal returns (FirstcallLauncher l) {
+        _ensureBnbStack();
         uint256 creationFee = factory.quoteCreationFee();
         assertEq(creationFee, IPortal(PORTAL_97).SALT_LOCK_FEE() + 0.005 ether);
         vm.prank(creator);
@@ -503,5 +509,272 @@ contract FirstcallForkTest is TestFhevm {
         assertEq(_bal(l.wrappedToken(), address(l)), 0);
         assertEq(_bal(address(cUsd), address(l)), 0);
         assertEq(_bal(address(cUsd), _user(63)), uint64(wrapWei / QUOTE_RATE), "outbid buyer gets 100% cUSD refund");
+    }
+
+    function _mineNon7777Salt(bytes32 seed) internal returns (bytes32 salt) {
+        uint256 start = (++saltCounter << 128) + 1;
+        for (uint256 i = start;; ++i) {
+            assembly ("memory-safe") {
+                mstore(0x00, seed)
+                mstore(0x20, i)
+                salt := keccak256(0x00, 0x40)
+            }
+            address predicted = Clones.predictDeterministicAddress(TOKEN_IMPL_97, salt, PORTAL_97);
+            if (uint16(uint160(predicted)) != 0x7777) return salt;
+        }
+    }
+
+    /// @notice Empirical BSC Testnet Fork proof for F-12 (post-clearing invalid-salt veto attempt against real Flap Portal v1.3.0):
+    ///         even if creator leaves lockedSalt == 0 during OPEN and tries to call lockSaltEarly(non7777Salt) after clearing,
+    ///         real Flap Portal v1.3.0 rejects lockSalt(badSalt, 0) immediately with VanityAddressRequirementNotMet(address)
+    ///         (0xca4c5b2d), atomically rolling back lockedSalt == 0 so any permissionless keeper can still execute(validSalt).
+    ///         (Defense-in-depth fallback against a relaxed Portal is verified in FirstcallUnit.t.sol.)
+    function test_fork_postClearingInvalidSaltVetoBlockedByRealPortal() public {
+        vm.skip(!forked);
+        assertEq(block.chainid, 97);
+
+        FirstcallTokenWrapper cUsd = new FirstcallTokenWrapper(IERC20(TEST_USD_97), "Confidential Testnet USD", "cUSD");
+        FirstcallLauncher usdImpl = new FirstcallLauncher(TEST_USD_97);
+        FirstcallLauncherFactory usdFactory = new FirstcallLauncherFactory(
+            PORTAL_97, GUARDIAN_97, WBNB_97, address(cUsd), address(deployer), address(usdImpl)
+        );
+
+        FirstcallConfig memory c = FirstcallConfig({
+            name: "Firstcall Salt Veto",
+            symbol: "FCSV",
+            meta: "bafkreig4y5nwb4izyilbbmiydumvkld446d4k7j4ohg3x3q2lfel3fo4yq",
+            supplyLots: 3_000,
+            tokensPerLot: 100_000,
+            basePriceRaw: 1_000_000,
+            stepBps: 300,
+            window: 120,
+            deadline: 600,
+            buyTaxRate: 300,
+            sellTaxRate: 500,
+            marketingBps: 5000
+        });
+
+        uint256 creationFee = usdFactory.quoteCreationFee();
+        vm.prank(creator);
+        FirstcallLauncher l = FirstcallLauncher(
+            payable(IPortal(PORTAL_97).newLauncher{value: creationFee}(address(usdFactory), abi.encode(c)))
+        );
+        // Creator intentionally leaves lockedSalt == 0 during OPEN window
+        assertEq(l.lockedSalt(), bytes32(0));
+
+        uint256 wrapWei = 5_000 ether;
+        for (uint256 i; i < 3; i++) {
+            address u = _user(120 + i);
+            vm.deal(u, 0.1 ether);
+            IFlapTestUsd(TEST_USD_97).mint(u, wrapWei);
+            vm.startPrank(u);
+            IFlapTestUsd(TEST_USD_97).approve(address(cUsd), wrapWei);
+            cUsd.wrap(u, wrapWei);
+            cUsd.setOperator(address(l), uint48(block.timestamp + 2 days));
+            vm.stopPrank();
+
+            EncryptedInput memory e = encryptValues(tvUint64(1_200), tvUint8(5), address(l), u);
+            (,,, bytes32 ladder,,) = l.info(1);
+            vm.prank(u);
+            l.submitBuy{value: FEE}(
+                ladder, type(uint64).max, e.externalEuint64At(0), e.externalEuint8At(1), e.inputProof()
+            );
+        }
+
+        (, uint64 closeAt,,,,) = l.info(1);
+        vm.warp(closeAt + 1);
+        for (uint256 s; s < 6; s++) {
+            l.clearStep(1);
+        }
+        {
+            (Plaintexts memory p, bytes memory clearProof) = decryptPublicWithSignatures(l.handles(1));
+            l.settle(1, p.abiEncoded(), clearProof);
+        }
+        assertTrue(l.result(1).ok);
+
+        {
+            l.requestUnwrap();
+            bytes32[] memory uHs = new bytes32[](1);
+            uHs[0] = l.requestId();
+            (, bytes memory uProof) = decryptPublicWithSignatures(uHs);
+            l.finalizeUnwrap(uProof);
+        }
+        assertEq(l.batchState(), uint256(State.UNWRAPPED));
+
+        // Post-clearing veto attempt: creator tries to lock a non-0x7777 salt after seeing clearing price
+        bytes32 badSalt = _mineNon7777Salt("firstcall-invalid-salt-veto");
+        address badPredicted = Clones.predictDeterministicAddress(TOKEN_IMPL_97, badSalt, PORTAL_97);
+        assertTrue(uint16(uint160(badPredicted)) != 0x7777);
+
+        // Real Flap Portal v1.3.0 immediately reverts inside lockSalt(badSalt, 0) with VanityAddressRequirementNotMet(badPredicted)
+        vm.prank(creator);
+        vm.expectRevert(abi.encodeWithSignature("VanityAddressRequirementNotMet(address)", badPredicted));
+        l.lockSaltEarly(badSalt);
+
+        // Atomic rollback preserves lockedSalt == 0 and saltFeeReserve, defeating the veto attempt
+        assertEq(l.lockedSalt(), bytes32(0));
+        assertEq(l.saltFeeReserve(), IPortal(PORTAL_97).SALT_LOCK_FEE());
+
+        // Permissionless keeper completes launch with a valid 0x7777 salt without creator cooperation
+        bytes32 validSalt = 0x34fff89f0d10a6781b35798a8cea2e59ba66706a0b3b48845d73cf9d36a1835b;
+        assertEq(uint16(uint160(Clones.predictDeterministicAddress(TOKEN_IMPL_97, validSalt, PORTAL_97))), 0x7777);
+        vm.prank(_user(199));
+        l.execute(validSalt);
+        assertEq(l.batchState(), uint256(State.SETTLED));
+        assertEq(uint16(uint160(l.launchedToken())), 0x7777);
+        console2.log("REAL PORTAL VETO DEFENSE VERIFIED: badSalt reverted VanityAddressRequirementNotMet & keeper launched", l.launchedToken());
+    }
+
+    /// @notice 12-wallet marginal-rationed fork proof against real Flap Portal v1.3.0:
+    ///         measures gas/log side-channel isomorphism across 100x bid sizes, 30 tiers, and 0-capital spam,
+    ///         verifies buyersRationed == true exact conservation across all 12 claims, and proves disclose() ACL.
+    function test_fork_12WalletMarginalRationingSideChannelAndDiscloseAcl() public {
+        vm.skip(!forked);
+        assertEq(block.chainid, 97);
+
+        (FirstcallLauncher l, FirstcallTokenWrapper cUsd) = _deploy12WalletUsdLauncherFork();
+        uint256 wrapWei = 4_000 ether;
+        _submit12WalletBidsFork(l, cUsd, wrapWei);
+        _clearSettleAndExecute12WalletFork(l);
+        _verify12WalletClaimsAndDiscloseFork(l, cUsd, wrapWei);
+    }
+
+    function _deploy12WalletUsdLauncherFork()
+        private
+        returns (FirstcallLauncher l, FirstcallTokenWrapper cUsd)
+    {
+        cUsd = new FirstcallTokenWrapper(IERC20(TEST_USD_97), "Confidential Testnet USD", "cUSD");
+        FirstcallLauncher usdImpl = new FirstcallLauncher(TEST_USD_97);
+        FirstcallLauncherFactory usdFactory = new FirstcallLauncherFactory(
+            PORTAL_97, GUARDIAN_97, WBNB_97, address(cUsd), address(deployer), address(usdImpl)
+        );
+        FirstcallConfig memory c = FirstcallConfig({
+            name: "Firstcall Scale 12",
+            symbol: "FC12",
+            meta: "bafkreig4y5nwb4izyilbbmiydumvkld446d4k7j4ohg3x3q2lfel3fo4yq",
+            supplyLots: 3_000,
+            tokensPerLot: 100_000,
+            basePriceRaw: 1_000_000,
+            stepBps: 300,
+            window: 180,
+            deadline: 600,
+            buyTaxRate: 300,
+            sellTaxRate: 500,
+            marketingBps: 5000
+        });
+        uint256 creationFee = usdFactory.quoteCreationFee();
+        vm.prank(creator);
+        l = FirstcallLauncher(
+            payable(IPortal(PORTAL_97).newLauncher{value: creationFee}(address(usdFactory), abi.encode(c)))
+        );
+        bytes32 salt = 0xb53b05e3d64705c9f121566c08fb13c1d21153dfa9937dbaa83a51c6e3468d57;
+        assertEq(uint16(uint160(Clones.predictDeterministicAddress(TOKEN_IMPL_97, salt, PORTAL_97))), 0x7777);
+        vm.prank(creator);
+        l.lockSaltEarly(salt);
+    }
+
+    function _submit12WalletBidsFork(FirstcallLauncher l, FirstcallTokenWrapper cUsd, uint256 wrapWei) private {
+        uint64[12] memory qs = [
+            uint64(600), 500, 400, 300,
+            700, 600, 500, 400,
+            800, 500, 50,
+            5_000
+        ];
+        uint8[12] memory ls = [
+            uint8(20), 15, 11, 9,
+            7, 7, 7, 7,
+            4, 2, 0,
+            31
+        ];
+        (,,, bytes32 ladder,,) = l.info(1);
+        for (uint256 i; i < 12; i++) {
+            address u = _user(200 + i);
+            vm.deal(u, 0.1 ether);
+            if (i < 11) {
+                IFlapTestUsd(TEST_USD_97).mint(u, wrapWei);
+                vm.startPrank(u);
+                IFlapTestUsd(TEST_USD_97).approve(address(cUsd), wrapWei);
+                cUsd.wrap(u, wrapWei);
+                cUsd.setOperator(address(l), uint48(block.timestamp + 2 days));
+                vm.stopPrank();
+            } else {
+                vm.prank(u);
+                cUsd.setOperator(address(l), uint48(block.timestamp + 2 days));
+            }
+            EncryptedInput memory e = encryptValues(tvUint64(qs[i]), tvUint8(ls[i]), address(l), u);
+            uint256 g0 = gasleft();
+            vm.prank(u);
+            l.submitBuy{value: FEE}(
+                ladder, type(uint64).max, e.externalEuint64At(0), e.externalEuint8At(1), e.inputProof()
+            );
+            console2.log("SIDECHANNEL_BID", i, g0 - gasleft());
+        }
+    }
+
+    function _clearSettleAndExecute12WalletFork(FirstcallLauncher l) private {
+        (, uint64 closeAt,,,,) = l.info(1);
+        vm.warp(closeAt + 1);
+        for (uint256 s; s < 6; s++) {
+            l.clearStep(1);
+        }
+        (Plaintexts memory p, bytes memory clearProof) = decryptPublicWithSignatures(l.handles(1));
+        l.settle(1, p.abiEncoded(), clearProof);
+
+        Result memory res = l.result(1);
+        assertTrue(res.ok);
+        assertEq(res.k, 7);
+        assertEq(res.volume, 3_000);
+        assertTrue(res.buyersRationed, "must trigger marginal pro-rata rationing");
+        assertEq(res.priority, 1_800);
+        assertEq(res.level, 4_000);
+
+        l.requestUnwrap();
+        bytes32[] memory uHs = new bytes32[](1);
+        uHs[0] = l.requestId();
+        (, bytes memory uProof) = decryptPublicWithSignatures(uHs);
+        l.finalizeUnwrap(uProof);
+
+        vm.prank(_user(299));
+        l.execute(bytes32(0));
+        assertEq(l.batchState(), uint256(State.SETTLED));
+        assertEq(uint16(uint160(l.launchedToken())), 0x7777);
+    }
+
+    function _verify12WalletClaimsAndDiscloseFork(
+        FirstcallLauncher l,
+        FirstcallTokenWrapper cUsd,
+        uint256 wrapWei
+    ) private {
+        for (uint256 b; b < 6; b++) {
+            uint256[] memory ids = new uint256[](2);
+            ids[0] = b * 2;
+            ids[1] = b * 2 + 1;
+            l.claim(ids);
+        }
+
+        address wrapper = l.wrappedToken();
+        assertEq(_bal(wrapper, address(l)), 0, "all cToken distributed");
+        assertEq(_bal(address(cUsd), address(l)), 0, "all cUSD settled or refunded");
+        assertEq(_bal(wrapper, _user(211)), 0, "unfunded spam receives 0 tokens");
+        assertEq(_bal(address(cUsd), _user(211)), 0, "unfunded spam drains 0 cUSD");
+        uint64 wrapRaw = uint64(wrapWei / QUOTE_RATE);
+        for (uint256 i = 8; i < 11; i++) {
+            assertEq(_bal(wrapper, _user(200 + i)), 0);
+            assertEq(_bal(address(cUsd), _user(200 + i)), wrapRaw);
+        }
+
+        address auditor = _user(290);
+        address unauthorized = _user(291);
+        OrderReceipt memory r0 = l.receipt(0);
+        address acl = fhevm.protocol().acl;
+        assertFalse(IACLv(acl).persistAllowed(euint64.unwrap(r0.delivered), auditor));
+        assertFalse(IACLv(acl).persistAllowed(euint64.unwrap(r0.delivered), unauthorized));
+
+        vm.prank(_user(200));
+        l.disclose(0, auditor);
+
+        assertTrue(IACLv(acl).persistAllowed(euint64.unwrap(r0.delivered), auditor), "auditor granted ACL");
+        assertTrue(IACLv(acl).persistAllowed(euint64.unwrap(r0.escrow), auditor), "auditor granted escrow ACL");
+        assertFalse(IACLv(acl).persistAllowed(euint64.unwrap(r0.delivered), unauthorized), "unauthorized still blocked");
     }
 }

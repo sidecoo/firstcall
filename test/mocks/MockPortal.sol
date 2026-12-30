@@ -60,6 +60,7 @@ contract MockPortal is IPortal {
     }
 
     mapping(bytes32 => Lock) public locks;
+    mapping(bytes32 => bool) public invalidVanitySalt;
     mapping(address => LauncherRecord) public records;
     mapping(address => bool) public launched;
     mapping(address => uint256[3]) public allocations;
@@ -74,6 +75,7 @@ contract MockPortal is IPortal {
     error AntiSniperDisabled();
     error InvalidTaxBps(uint256 bps);
     error ExcessiveRemainder(address token, uint256 remainder);
+    error InvalidVanitySalt(bytes32 salt);
 
     event FlapNewLauncherCreated(address launcher, address factory, address creator, string description);
     event FlapDirectLaunched(address token, address pool, address creator, uint256 poolQuote, uint256 poolToken);
@@ -99,6 +101,10 @@ contract MockPortal is IPortal {
 
     function setReenterDistribution(bool v) external {
         reenterDistribution = v;
+    }
+
+    function setInvalidVanitySalt(bytes32 salt, bool invalid) external {
+        invalidVanitySalt[salt] = invalid;
     }
 
     function newLauncher(address launcherFactory, bytes calldata data) external payable override returns (address l) {
@@ -197,6 +203,7 @@ contract MockPortal is IPortal {
         }
         Lock storage lk = locks[p.salt];
         if (lk.locker != msg.sender || lk.used) revert FlapSaltLockedByAnotherUser(p.salt, lk.locker);
+        if (invalidVanitySalt[p.salt]) revert InvalidVanitySalt(p.salt);
 
         bool enabled = customQuoteSet[p.quoteToken] ? customQuoteEnabled[p.quoteToken] : quoteEnabled;
         uint256 priceUsd = customQuoteSet[p.quoteToken] ? customQuotePriceUsd[p.quoteToken] : quotePriceUsd;

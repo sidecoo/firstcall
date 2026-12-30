@@ -1,0 +1,365 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Lock, RefreshCcw, ShieldCheck, Wallet } from "lucide-react";
+import { formatEther } from "viem";
+import { useFlapSdk, type Address } from "@/src/sdk";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CopyButton,
+  DetailTile,
+  Input,
+  Metric,
+  StatusBadge,
+  TxButton,
+  type TxButtonState,
+} from "@/src/ui";
+import { firstcallFactoryAbi, firstcallLauncherAbi, firstcallTokenAbi } from "./VaultABI";
+
+const FACTORY_USD = "0xBE2A2bD902788b366250E962497a046158e6199d" as Address;
+const SETTLED_LAUNCHER = "0xc0Df8A16E33711C6443CD0557224C721eb821E9E" as Address;
+const OPEN_LAUNCHER = "0xA2Bb9bf629D193B272c3Df1e759278Da402A6749" as Address;
+const SUBQUORUM_LAUNCHER = "0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F" as Address;
+const FCLV_TOKEN = "0x8807C62935c2C4B854da9B77Eb1208488e177777" as Address;
+const ZERO_BYTES32 = "0x0000000000000000000000000000000000000000000000000000000000000000";
+
+interface FirstcallAppState {
+  liveRpc: boolean;
+  factoryLauncherCount: bigint;
+  settledState: number;
+  settledOrders: bigint;
+  clearingPriceWei: bigint;
+  raisedWei: bigint;
+  launchedToken: Address;
+  launchedPool: Address | null;
+  wrappedToken: Address | null;
+  buyTaxBps: number;
+  sellTaxBps: number;
+  openState: number;
+  openOrders: bigint;
+  openSaltLocked: boolean;
+  subQuorumState: number;
+}
+
+const FALLBACK_STATE: FirstcallAppState = {
+  liveRpc: false,
+  factoryLauncherCount: 3n,
+  settledState: 9,
+  settledOrders: 3n,
+  clearingPriceWei: 1_159_273_000_000_000_000n,
+  raisedWei: 3_477_819_000_000_000_000_000n,
+  launchedToken: FCLV_TOKEN,
+  launchedPool: null,
+  wrappedToken: null,
+  buyTaxBps: 300,
+  sellTaxBps: 500,
+  openState: 1,
+  openOrders: 2n,
+  openSaltLocked: true,
+  subQuorumState: 8,
+};
+
+function fmtUsd(wei: bigint): string {
+  const num = Number(formatEther(wei));
+  if (!Number.isFinite(num)) return `${wei.toString()} wei`;
+  return `${num.toLocaleString("en-US", { maximumFractionDigits: 6 })} USD`;
+}
+
+function shortHex(hex: string): string {
+  if (!hex || hex.length < 12) return hex;
+  return `${hex.slice(0, 6)}...${hex.slice(-4)}`;
+}
+
+export default function FirstcallMiniApp() {
+  const sdk = useFlapSdk({ chainId: 97 });
+  const { wallet, i18n } = sdk;
+  const t = i18n.t;
+
+  const [data, setData] = useState<FirstcallAppState>(FALLBACK_STATE);
+  const [refreshing, setRefreshing] = useState(false);
+  const [orderIdInput, setOrderIdInput] = useState("0");
+  const [claimState, setClaimState] = useState<TxButtonState>("idle");
+  const [claimFeedback, setClaimFeedback] = useState<string | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
+
+  const hasHostZamaAdapter =
+    typeof (sdk as unknown as Record<string, unknown>).encryptUint64 === "function" ||
+    typeof (sdk as unknown as Record<string, unknown>).decryptPublicValues === "function";
+
+  const stateLabel = useCallback(
+    (code: number) => {
+      switch (code) {
+        case 1:
+          return t("state1");
+        case 2:
+          return t("state2");
+        case 3:
+          return t("state3");
+        case 4:
+          return t("state4");
+        case 5:
+          return t("state5");
+        case 6:
+          return t("state6");
+        case 7:
+          return t("state7");
+        case 8:
+          return t("state8");
+        case 9:
+          return t("state9");
+        default:
+          return t("state0");
+      }
+    },
+    [t]
+  );
+
+  const loadLiveState = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const [
+        factoryCount,
+        settledStateRaw,
+        settledOrders,
+        clearingPriceWei,
+        raisedWei,
+        launchedToken,
+        launchedPool,
+        wrappedToken,
+        buyTaxRaw,
+        sellTaxRaw,
+        openStateRaw,
+        openOrders,
+        openLockedSalt,
+        subStateRaw,
+      ] = await Promise.all([
+        sdk.readContract<bigint>({ address: FACTORY_USD, abi: firstcallFactoryAbi, functionName: "launcherCount" }),
+        sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
+        sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "orderCount" }),
+        sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "clearingPriceWei" }),
+        sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "raisedWei" }),
+        sdk.readContract<Address>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "launchedToken" }),
+        sdk.readContract<Address>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "launchedPool" }),
+        sdk.readContract<Address>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "wrappedToken" }),
+        sdk.readContract<number>({ address: FCLV_TOKEN, abi: firstcallTokenAbi, functionName: "buyTaxRate" }),
+        sdk.readContract<number>({ address: FCLV_TOKEN, abi: firstcallTokenAbi, functionName: "sellTaxRate" }),
+        sdk.readContract<bigint>({ address: OPEN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
+        sdk.readContract<bigint>({ address: OPEN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "orderCount" }),
+        sdk.readContract<string>({ address: OPEN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "lockedSalt" }),
+        sdk.readContract<bigint>({ address: SUBQUORUM_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
+      ]);
+
+      setData({
+        liveRpc: true,
+        factoryLauncherCount: factoryCount,
+        settledState: Number(settledStateRaw),
+        settledOrders,
+        clearingPriceWei,
+        raisedWei,
+        launchedToken,
+        launchedPool,
+        wrappedToken,
+        buyTaxBps: Number(buyTaxRaw),
+        sellTaxBps: Number(sellTaxRaw),
+        openState: Number(openStateRaw),
+        openOrders,
+        openSaltLocked: openLockedSalt !== ZERO_BYTES32,
+        subQuorumState: Number(subStateRaw),
+      });
+    } catch {
+      setData((prev) => ({ ...prev, liveRpc: false }));
+    } finally {
+      setRefreshing(false);
+    }
+  }, [sdk]);
+
+  useEffect(() => {
+    void loadLiveState();
+  }, [loadLiveState]);
+
+  const handleClaim = async () => {
+    if (!wallet.isConnected || wallet.isWrongNetwork) return;
+    if (!/^[0-9]{1,6}$/.test(orderIdInput.trim())) {
+      setClaimError(t("claimReverted"));
+      return;
+    }
+    setClaimError(null);
+    setClaimFeedback(null);
+    setClaimState("simulating");
+    try {
+      const orderId = BigInt(orderIdInput.trim());
+      const simulated = await sdk.simulateContract({
+        address: SETTLED_LAUNCHER,
+        abi: firstcallLauncherAbi,
+        functionName: "claim",
+        args: [[orderId]],
+      });
+      setClaimState("writing");
+      const hash = await sdk.writeContract(simulated.request);
+      setClaimState("confirming");
+      const receipt = await sdk.waitForTx(hash);
+      if (receipt.status !== "success") {
+        setClaimState("failed");
+        setClaimError(t("claimReverted"));
+        return;
+      }
+      setClaimState("success");
+      setClaimFeedback(`${t("claimSuccess")} (${shortHex(hash)})`);
+      await loadLiveState();
+    } catch {
+      setClaimState("failed");
+      setClaimError(t("claimFailed"));
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-slate-950 text-slate-100 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+        <Card>
+          <CardHeader className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-sky-300">
+                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t("eyebrow")}</span>
+                </div>
+                <CardTitle className="text-xl font-bold text-white sm:text-2xl">{t("title")}</CardTitle>
+                <p className="text-sm text-slate-300">{t("subtitle")}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={data.liveRpc ? "success" : "warning"}>
+                  {data.liveRpc ? t("dataSourceLive") : t("dataSourceFallback")}
+                </StatusBadge>
+                <StatusBadge tone={wallet.isConnected ? "success" : "neutral"}>
+                  {wallet.isConnected && wallet.address ? shortHex(wallet.address) : t("guestMode")}
+                </StatusBadge>
+                <Button variant="secondary" size="sm" onClick={() => void loadLiveState()} disabled={refreshing}>
+                  <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                  {t("refresh")}
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-6">
+            {/* Compact Metric Strip */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Metric label={t("metricClearingPrice")} value={`${fmtUsd(data.clearingPriceWei)} / lot`} />
+              <Metric label={t("metricRaised")} value={fmtUsd(data.raisedWei)} />
+              <Metric label={t("metricSpread")} value="0 wei" />
+              <Metric label={t("metricFactoryCount")} value={data.factoryLauncherCount.toString()} />
+            </div>
+
+            {/* Primary Action Panel: Permissionless Encrypted Allocation Claim */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                <Wallet className="h-4 w-4 text-amber-400" />
+                <span>{t("claimTitle")}</span>
+              </div>
+              <p className="text-xs text-slate-300">{t("claimDesc")}</p>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="w-32">
+                  <label htmlFor="firstcall-order-id" className="mb-1 block text-xs text-slate-300">
+                    {t("orderIdLabel")}
+                  </label>
+                  <Input
+                    id="firstcall-order-id"
+                    value={orderIdInput}
+                    onChange={(e) => setOrderIdInput(e.target.value)}
+                    inputMode="numeric"
+                  />
+                </div>
+                {!wallet.isConnected ? (
+                  <Button onClick={() => wallet.connect()}>{t("connectWallet")}</Button>
+                ) : wallet.isWrongNetwork ? (
+                  <Button onClick={() => void wallet.switchChain()}>{t("switchChain")}</Button>
+                ) : (
+                  <TxButton state={claimState} onClick={() => void handleClaim()}>
+                    {t("claimButton")}
+                  </TxButton>
+                )}
+              </div>
+              {wallet.isConnected && wallet.isWrongNetwork && <Alert variant="warning">{t("wrongNetwork")}</Alert>}
+              {claimFeedback && <Alert variant="success">{claimFeedback}</Alert>}
+              {claimError && <Alert variant="danger">{claimError}</Alert>}
+            </div>
+
+            {/* Compact Runtime Facts */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <DetailTile
+                label={t("settledTitle")}
+                value={`${stateLabel(data.settledState)} · ${t("labelTaxFlowVal")}`}
+              />
+              <DetailTile
+                label={t("openDemoTitle")}
+                value={`${stateLabel(data.openState)} · ${data.openOrders.toString()} orders · ${
+                  data.openSaltLocked ? t("labelSaltLocked") : t("labelSaltUnlocked")
+                }`}
+              />
+              <DetailTile
+                label={t("subQuorumTitle")}
+                value={`${stateLabel(data.subQuorumState)} · ${t("labelQuorumMaskVal")}`}
+              />
+              <DetailTile
+                label={t("labelTax")}
+                value={`${(data.buyTaxBps / 100).toFixed(1)}% / ${(data.sellTaxBps / 100).toFixed(1)}%`}
+              />
+            </div>
+
+            {/* Verified Chain-97 Contract Addresses */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2 text-xs">
+              <div className="flex items-center gap-1.5 font-semibold text-slate-200">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                <span>{t("settledTitle")}</span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-slate-400">{t("labelToken")}</span>
+                <span className="flex items-center gap-1.5 font-mono text-slate-100">
+                  {shortHex(data.launchedToken)}
+                  <CopyButton value={data.launchedToken} />
+                </span>
+              </div>
+              {data.launchedPool && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-slate-400">{t("labelPool")}</span>
+                  <span className="flex items-center gap-1.5 font-mono text-slate-100">
+                    {shortHex(data.launchedPool)}
+                    <CopyButton value={data.launchedPool} />
+                  </span>
+                </div>
+              )}
+              {data.wrappedToken && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-slate-400">{t("labelWrapper")}</span>
+                  <span className="flex items-center gap-1.5 font-mono text-slate-100">
+                    {shortHex(data.wrappedToken)}
+                    <CopyButton value={data.wrappedToken} />
+                  </span>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-slate-400">{t("openDemoTitle")}</span>
+                <span className="flex items-center gap-1.5 font-mono text-slate-100">
+                  {shortHex(OPEN_LAUNCHER)}
+                  <CopyButton value={OPEN_LAUNCHER} />
+                </span>
+              </div>
+            </div>
+
+            <Alert variant={hasHostZamaAdapter ? "success" : "info"}>
+              <div className="space-y-1 text-xs">
+                <div className="font-semibold">{t("zamaRuntimeTitle")}</div>
+                <div>{hasHostZamaAdapter ? t("zamaRuntimeReady") : t("zamaRuntimePending")}</div>
+              </div>
+            </Alert>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

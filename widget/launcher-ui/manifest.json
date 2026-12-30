@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 2,
+  "kind": "launcher-ui",
+  "artifactId": "firstcall-launcher",
+  "name": "Firstcall FHE Pool Launch",
+  "chainId": 97,
+  "factoryAddress": "0xBE2A2bD902788b366250E962497a046158e6199d",
+  "configContract": "launcher-config-preview/v1",
+  "surfaces": [
+    "launcher-config",
+    "launcher-ui"
+  ],
+  "entry": "Component.tsx",
+  "reads": {
+    "batchState": {
+      "functionName": "batchState",
+      "returns": "uint256"
+    },
+    "orderCount": {
+      "functionName": "orderCount",
+      "returns": "uint256"
+    },
+    "closeAt": {
+      "functionName": "closeAt",
+      "returns": "uint256"
+    },
+    "clearingPriceWei": {
+      "functionName": "clearingPriceWei",
+      "returns": "uint256"
+    },
+    "raisedWei": {
+      "functionName": "raisedWei",
+      "returns": "uint256"
+    },
+    "launchedToken": {
+      "functionName": "launchedToken",
+      "returns": "address"
+    },
+    "launchedPool": {
+      "functionName": "launchedPool",
+      "returns": "address"
+    },
+    "wrappedToken": {
+      "functionName": "wrappedToken",
+      "returns": "address"
+    },
+    "creator": {
+      "functionName": "creator",
+      "returns": "address"
+    },
+    "poolTokenWei": {
+      "functionName": "poolTokenWei",
+      "returns": "uint256"
+    },
+    "totalSupplyWei": {
+      "functionName": "totalSupplyWei",
+      "returns": "uint256"
+    },
+    "quoteUnderlying": {
+      "functionName": "quoteUnderlying",
+      "returns": "address"
+    }
+  },
+  "transactions": {
+    "create": true
+  }
+}

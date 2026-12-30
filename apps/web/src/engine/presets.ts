@@ -42,10 +42,10 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     badgeKind: "fork-proof",
     badgeText: "CHAIN-97 FORK PROOF",
     summary:
-      "Exact 5-bidder execution verified on BSC Testnet block 149193331 against live Flap Portal v1.3.0, Pancake V2, and Zama FHEVM. Clears at k* = 5 (p* = 60 raw/lot, +20% above floor) with R = 3.0 BNB and 0-wei deviation against V2 pool 0xa350...9556.",
+      "Exact 5-bidder execution verified on BSC Testnet block 149377163 against live Flap Portal v1.3.0, Pancake V2, and Zama FHEVM. Clears at k* = 5 (p* = 60 raw/lot, +20% above floor) with R = 3.0 BNB and 0-wei nominal deviation against V2 pool 0xa350...9556.",
     forkRef: {
       chain: "BSC Testnet (Chain 97) Fork",
-      block: 149193331,
+      block: 149377163,
       portal: "0x000042108465206185A077Edc3F3fd2b49060000",
       token: "0x16f1Dd413FeF8Ea512A982a9A5900B594B8B7777",
       pool: "0xa3509131245d954D7A1A65aF466AFE2c6Bf79556",
@@ -105,10 +105,10 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     badgeKind: "fork-proof",
     badgeText: "CHAIN-97 FORK PROOF",
     summary:
-      "Mirrors test_fork_saltFrontrunAndTimeoutRewrapRefund on BSC Testnet block 149193331. Three bids clear at k* = 3 (p* = 56 raw/lot, R = 2.8 BNB), unwrap to native BNB, encounter a front-run 0x7777 salt lock on Portal, hold safely in UNWRAPPED, and rewrap 100% back to cWBNB on post-deadline abort(1).",
+      "Mirrors test_fork_saltFrontrunAndTimeoutRewrapRefund on BSC Testnet block 149377163. Three bids clear at k* = 3 (p* = 56 raw/lot, R = 2.8 BNB), unwrap to native BNB, encounter a front-run 0x7777 salt lock on Portal, hold safely in UNWRAPPED, and rewrap 100% of escrowed cWBNB principal on post-deadline abort(1).",
     forkRef: {
       chain: "BSC Testnet (Chain 97) Fork",
-      block: 149193331,
+      block: 149377163,
       portal: "0x000042108465206185A077Edc3F3fd2b49060000",
       token: "Not deployed (reverted atomically)",
       pool: "Not deployed (reverted atomically)",

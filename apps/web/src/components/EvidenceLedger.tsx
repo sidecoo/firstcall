@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EXPLORER_BASE } from "../engine/chain97";
 import { EVIDENCE_DATA, LIVE_DEPLOYMENT } from "../engine/data";
 import { formatInt } from "../engine/clearing";
 import {
@@ -14,6 +15,8 @@ import {
 export function EvidenceLedger() {
   const [kindFilter, setKindFilter] = useState<string>("all");
   const kinds = ["all", ...Array.from(new Set(EVIDENCE_DATA.map((e) => e.kind)))];
+  const sideChannelRows = LIVE_DEPLOYMENT.liveSideChannelReceipts ?? [];
+  const discloseProof = LIVE_DEPLOYMENT.discloseAclProof;
 
   const filteredEvidence =
     kindFilter === "all"
@@ -33,7 +36,7 @@ export function EvidenceLedger() {
               Broadcast live via <code>{LIVE_DEPLOYMENT.script}</code> from{" "}
               <code className="mono">{LIVE_DEPLOYMENT.deployer}</code> ({formatInt(LIVE_DEPLOYMENT.totalGasUsed)}{" "}
               total gas at 0.1 gwei). Live <code>cast call</code> verified{" "}
-              <code>factorySpecVersion = "{LIVE_DEPLOYMENT.liveSanityChecks.factorySpecVersion}"</code>,{" "}
+              <code>factorySpecVersion = &quot;{LIVE_DEPLOYMENT.liveSanityChecks.factorySpecVersion}&quot;</code>,{" "}
               <code>quoteCreationFee = 0.01 BNB</code>, and <code>cWBNB rate = 1e12</code>.
             </p>
           </div>
@@ -70,7 +73,7 @@ export function EvidenceLedger() {
                   </th>
                   <td data-label="Address" className="mono" style={{ fontSize: "0.78rem" }}>
                     <a
-                      href={`https://testnet.bscscan.com/address/${c.address}`}
+                      href={`${EXPLORER_BASE}/address/${c.address}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ color: "inherit", textDecoration: "underline" }}
@@ -80,7 +83,7 @@ export function EvidenceLedger() {
                   </td>
                   <td data-label="Broadcast Tx" className="mono" style={{ fontSize: "0.78rem" }}>
                     <a
-                      href={`https://testnet.bscscan.com/tx/${c.txHash}`}
+                      href={`${EXPLORER_BASE}/tx/${c.txHash}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ color: "inherit", textDecoration: "underline" }}
@@ -104,26 +107,121 @@ export function EvidenceLedger() {
         </div>
       </section>
 
+      {/* Live Gas & Event Log Side-Channel Isomorphism Audit + disclose() ACL */}
+      {sideChannelRows.length > 0 && (
+        <section className="card" aria-labelledby="sidechannel-heading" data-testid="sidechannel-audit-card">
+          <div className="card-header">
+            <div>
+              <h2 id="sidechannel-heading" className="card-title">
+                Live Chain-97 Gas &amp; Event Log Side-Channel Isomorphism Audit
+              </h2>
+              <p className="card-desc">
+                Measured directly from all {sideChannelRows.length} live BSC Testnet <code>submitBuy</code> receipts
+                across 3 deployed Launchers (team-controlled test bids). Every cold first-slot bid executes in{" "}
+                <code>5,804,966–5,804,970 gas</code> (244 logs, identical topic sequence) and every warm subsequent bid
+                executes in <code>5,888,088–5,888,112 gas</code> (max 24-gas calldata zero-byte delta, 242 logs,
+                identical topic sequence) — confirming bid quantity and limit tier do not leak through gas or logs.
+              </p>
+            </div>
+            <span className="badge badge-emerald">GAS DELTA ≤ 24 · LOGS IDENTICAL</span>
+          </div>
+
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="sidechannel-table-caption"
+            className="table-wrapper"
+          >
+            <table className="data-table stack-mobile">
+              <caption id="sidechannel-table-caption">
+                Live Chain-97 submitBuy Receipts — Gas &amp; Event Topic Fingerprint Comparison
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Live Bid</th>
+                  <th scope="col">Tx Hash</th>
+                  <th scope="col" className="align-right">Block</th>
+                  <th scope="col" className="align-right">Gas Used</th>
+                  <th scope="col" className="align-right">Logs</th>
+                  <th scope="col">Topic-0 Fingerprint</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sideChannelRows.map((row) => (
+                  <tr key={row.txHash}>
+                    <th scope="row">{row.label}</th>
+                    <td data-label="Tx Hash" className="mono">
+                      <a
+                        href={`${EXPLORER_BASE}/tx/${row.txHash}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="tour-link"
+                      >
+                        {row.txHash.slice(0, 12)}...{row.txHash.slice(-6)} ↗
+                      </a>
+                    </td>
+                    <td data-label="Block" className="align-right num">
+                      {formatInt(row.blockNumber)}
+                    </td>
+                    <td data-label="Gas Used" className="align-right num">
+                      {formatInt(row.gasUsed)}
+                    </td>
+                    <td data-label="Logs" className="align-right num">
+                      {row.logCount}
+                    </td>
+                    <td data-label="Topic Fingerprint" className="mono">
+                      {row.topic0Fingerprint.slice(0, 14)}...
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {discloseProof && (
+            <div className="callout callout-emerald" style={{ marginTop: "12px" }}>
+              <strong>Live Chain-97 Selective <code>disclose(0, auditor)</code> ACL Proof:</strong>{" "}
+              Tx{" "}
+              <a
+                href={`${EXPLORER_BASE}/tx/${discloseProof.txHash}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tour-link mono"
+              >
+                {discloseProof.txHash.slice(0, 14)}...{discloseProof.txHash.slice(-8)} ↗
+              </a>{" "}
+              verified on Zama ACL <code className="mono">{discloseProof.aclContract}</code>: authorized auditor{" "}
+              <code className="mono">{discloseProof.auditor.slice(0, 8)}...</code> has{" "}
+              <code>persistAllowed(escrow) = {String(discloseProof.auditorEscrowAllowed)}</code> &amp;{" "}
+              <code>persistAllowed(delivered) = {String(discloseProof.auditorDeliveredAllowed)}</code>, while
+              unauthorized probe <code className="mono">{discloseProof.unauthorizedProbe.slice(0, 8)}...</code> has{" "}
+              <code>persistAllowed = {String(discloseProof.unauthorizedDeliveredAllowed)}</code>.
+            </div>
+          )}
+        </section>
+      )}
+
       {/* BSC Testnet 97 Fork Proof Card */}
       <section className="card" aria-labelledby="fork-proof-heading">
         <div className="card-header">
           <div>
             <h2 id="fork-proof-heading" className="card-title">
-              BSC Testnet (Chain 97) Real Flap Portal Fork Proof
+              BSC Testnet (Chain 97) Real Flap Portal Fork Proof &amp; Security Suites
             </h2>
             <p className="card-desc">
-              Executed against live BSC Testnet block <strong>149,377,163</strong> — Portal v1.3.0, canonical WBNB &amp;
-              official Testnet USD, real Pancake V2 Pairs, and real Zama FHEVM + HCULimit (0 real tBNB spent).
+              Executed against live BSC Testnet Flap Portal v1.3.0 (pinned block <strong>149,377,163</strong> and
+              latest blocks), canonical WBNB &amp; official Testnet USD, real Pancake V2 Pairs, and real Zama FHEVM +
+              HCULimit (including post-clearing invalid-salt veto counterexample &amp; 12-wallet marginal rationing).
             </p>
           </div>
-          <span className="badge badge-emerald">CHAIN-97 FORK VERIFIED (3/3 PASS)</span>
+          <span className="badge badge-emerald">CHAIN-97 FORK VERIFIED</span>
         </div>
 
         <div className="outcome-grid">
           <div className="metric-box">
             <div className="metric-box-label">Offline + Fork Suites</div>
-            <div className="metric-box-value">22/22 + 3/3 PASS</div>
-            <div className="metric-box-sub">18 Unit · 3 HCU · 1 Diff + 3 Portal Fork E2E (BNB &amp; USD)</div>
+            <div className="metric-box-value">22/22 + Fork PASS</div>
+            <div className="metric-box-sub">18 Unit · 3 HCU · 1 Diff + Portal Fork E2E (BNB, USD, Salt Veto, 12-Wallet)</div>
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Differential Fuzzing</div>
@@ -149,25 +247,97 @@ export function EvidenceLedger() {
               <span className="addr-chip">0x000042108465206185A077Edc3F3fd2b49060000</span>
             </div>
             <div>
-              <strong>Launched Token (0x7777):</strong>{" "}
+              <strong>Fork Token (0x7777):</strong>{" "}
               <span className="addr-chip">0x16f1Dd413FeF8Ea512A982a9A5900B594B8B7777</span>
             </div>
             <div>
-              <strong>Pancake V2 Pool:</strong>{" "}
+              <strong>Fork V2 Pool:</strong>{" "}
               <span className="addr-chip">0xa3509131245d954D7A1A65aF466AFE2c6Bf79556</span>
             </div>
             <div>
-              <strong>ERC-7984 Wrapper:</strong>{" "}
+              <strong>Fork Wrapper:</strong>{" "}
               <span className="addr-chip">0xFb02F4fa07b34d7a3587051169EE9E18D237263C</span>
             </div>
           </div>
           <div style={{ marginTop: "8px" }}>
             Verified outcome: <code>k* = 5</code>, <code>p* = 60</code> raw/lot (<code>+20%</code> above floor),{" "}
             <code>R = 3.0 BNB</code>, pool reserves <code>500,000,000</code> token / <code>3.0 BNB</code> WBNB (
-            <strong>0 wei spread</strong>), LP burned to <code>0x...dEaD</code>, <code>0</code> wrap tax (
-            <code>W == 5e14</code>), 5/5 confidential claims + user 0 real ERC-20 unwrap, plus salt front-run timeout
-            rewrap recovery.
+            <strong>0 wei nominal spread</strong>), distributable LP burned to <code>0x...dEaD</code>,{" "}
+            <code>0</code> wrap tax (<code>W == 5e14</code>), 5/5 confidential claims + user 0 real ERC-20 unwrap,
+            plus post-clearing invalid-salt veto refund counterexample.
           </div>
+        </div>
+      </section>
+
+      {/* Architecture Comparison & Literature Grounding (moved cleanly from hero to Evidence) */}
+      <section className="card" aria-labelledby="comparison-heading">
+        <div className="card-header">
+          <div>
+            <h2 id="comparison-heading" className="card-title">
+              Breaking Flap&apos;s Uniform-Price Coupling &amp; Literature Grounding
+            </h2>
+            <p className="card-desc">
+              Flap Pool Launch enforces <code className="mono">poolToken + distribution.amount == totalSupply</code>.
+              Fixed supply <code className="mono">U = 2S</code> (50% V2 pool + 50%{" "}
+              <code className="mono">FirstcallTokenWrapper</code>) with <code className="mono">poolQuote = S * p*</code>{" "}
+              decouples clearing price discovery from initial pool parity across all 32 tiers.
+            </p>
+          </div>
+          <span className="badge badge-emerald">SOLVED: 0-WEI NOMINAL OPENING PARITY</span>
+        </div>
+
+        <div className="table-wrapper" tabIndex={0} role="region" aria-label="Launch architecture comparison">
+          <table className="data-table stack-mobile">
+            <thead>
+              <tr>
+                <th scope="col">Launch Architecture</th>
+                <th scope="col">Sealed Demand Privacy</th>
+                <th scope="col">Opening Price Discovery</th>
+                <th scope="col">Flap Pool Parity &amp; Failure Privacy</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Fixed-Raise FHE Crowdfunding</th>
+                <td data-label="Privacy">Encrypted contributions; masked fail achievable</td>
+                <td data-label="Discovery">None (static raise valuation)</td>
+                <td data-label="Parity">No encrypted orderbook clearing</td>
+              </tr>
+              <tr>
+                <th scope="row">Commit-Reveal Launchers</th>
+                <td data-label="Privacy">Plaintext bids revealed; last-revealer abort risk</td>
+                <td data-label="Discovery">Reveal-stage plaintext clearing</td>
+                <td data-label="Parity">Two-stage UX; no post-claim FHE balances</td>
+              </tr>
+              <tr>
+                <th scope="row">Fixed-Denomination ZK Pools</th>
+                <td data-label="Privacy">Anonymous notes (trusted setup); public sizing</td>
+                <td data-label="Discovery">None (fixed pool seed)</td>
+                <td data-label="Parity">Hides identity rather than orderbook demand</td>
+              </tr>
+              <tr>
+                <th scope="row">Plaintext CCA (Uniswap × Aztec)</th>
+                <td data-label="Privacy">Mid-auction curve visible on-chain</td>
+                <td data-label="Discovery">Uniform clearing into AMM pool</td>
+                <td data-label="Parity">Lacks sealed FHE demand protection</td>
+              </tr>
+              <tr className="row-highlight">
+                <th scope="row">Firstcall (32-Tier FHE + Flap Pool Launch)</th>
+                <td data-label="Privacy">Single-phase Zama FHE (q, L, escrow, fills, refunds)</td>
+                <td data-label="Discovery"><strong>32-tier uniform p*</strong> in 6 bounded FHE steps (&lt;= 14.71M HCU)</td>
+                <td data-label="Parity"><strong>0 wei nominal opening spread</strong> + 160B all-zero &lt;3 abort + official Flap dual UI packages</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="callout" style={{ marginTop: "10px", fontSize: "12px" }}>
+          <strong>Empirical &amp; Literature Grounding:</strong> Cross-chain launchpad manipulation is documented in{" "}
+          <em>Szwajcok et al. (ACM CCS, arXiv:2609.10246 — 15M coins analyzed)</em>,{" "}
+          <em>Gafarov (arXiv:2610.39458 preprint — 200,443 mints)</em>, and the{" "}
+          <em>Uniswap Labs × Aztec Continuous Clearing Auction (CCA)</em> specification, complementing our 72h BSC
+          Mainnet empirical study of 27,622 Flap bonding-curve launches (9.3% external block-0 buys, 87.7% creator
+          creation-tx buys — context for bringing fair-launch demand to Flap Pool Launch).
         </div>
       </section>
 
@@ -180,7 +350,7 @@ export function EvidenceLedger() {
             </h2>
             <p className="card-desc">
               Directly bundled from root <code>evidence.json</code> ({EVIDENCE_DATA.length} records). Every record
-              explicitly labels local-fhevm, bsc-testnet-fork, or mainnet empirical scope.
+              explicitly labels local-fhevm, bsc-testnet-fork, bsc-testnet, or mainnet empirical scope.
             </p>
           </div>
           <div className="preset-bar" style={{ marginBottom: 0 }} role="group" aria-label="Filter evidence by kind">
@@ -239,7 +409,7 @@ export function EvidenceLedger() {
         </div>
       </section>
 
-      {/* Full 23-Row HCU & Critical-Path Depth Budget Table */}
+      {/* Full 25-Row HCU & Critical-Path Depth Budget Table */}
       <section className="card" aria-labelledby="hcu-heading">
         <div className="card-header">
           <div>
@@ -252,7 +422,9 @@ export function EvidenceLedger() {
               <strong>&lt;= {formatInt(DEPTH_LIMIT)} depth</strong> (chain-97 ceiling {formatInt(DEPTH_CHAIN_CEILING)}).
             </p>
           </div>
-          <span className="badge badge-emerald">23 / 23 WITHIN BUDGET</span>
+          <span className="badge badge-emerald">
+            {HCU_MEASUREMENTS.length} / {HCU_MEASUREMENTS.length} WITHIN BUDGET
+          </span>
         </div>
 
         <div
@@ -263,7 +435,7 @@ export function EvidenceLedger() {
         >
           <table className="data-table stack-mobile">
             <caption id="hcu-table-caption">
-              Complete 23-Operation HCU, Critical-Path Depth &amp; Local Gas Table (docs/HCU.md)
+              Complete {HCU_MEASUREMENTS.length}-Operation HCU, Critical-Path Depth &amp; Local Gas Table (docs/HCU.md)
             </caption>
             <thead>
               <tr>
