@@ -60,18 +60,11 @@ jobs:
 
       - name: Run official Flap launcher:check-source and app:verify-package
         run: |
-          mkdir -p /tmp/flap-verify
-          npm install --prefix /tmp/flap-verify --no-audit --no-fund viem typescript archiver
           git clone --depth 1 https://github.com/flap-sh/flap-vault-component-template.git /tmp/flap-verify/template
-          ln -s /tmp/flap-verify/node_modules /tmp/flap-verify/template/node_modules
           cd /tmp/flap-verify/template
-          node scripts/launcher-check-source.mjs "$GITHUB_WORKSPACE/widget/launcher-ui"
-          node --input-type=module -e '
-            import { verifyPackage } from "./scripts/vault-verify-package.mjs";
-            const res = await verifyPackage(process.env.GITHUB_WORKSPACE + "/widget/firstcall-miniapp-v2.zip");
-            console.log(JSON.stringify(res, null, 2));
-            if (!res?.ok || res.packageFormatVersion !== 7) process.exit(1);
-          '
+          npx --yes yarn@1.22.22 install --frozen-lockfile --ignore-scripts
+          npx --yes yarn@1.22.22 launcher:check-source "$GITHUB_WORKSPACE/widget/launcher-ui"
+          npx --yes yarn@1.22.22 app:verify-package "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v2.zip"
 
   web:
     name: Web Console Typecheck, Tests & Build
