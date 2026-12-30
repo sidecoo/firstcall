@@ -63,6 +63,8 @@ jobs:
           git clone --depth 1 https://github.com/flap-sh/flap-vault-component-template.git /tmp/flap-verify/template
           cd /tmp/flap-verify/template
           npx --yes yarn@1.22.22 install --frozen-lockfile --ignore-scripts
+          mkdir -p src/vaults/firstcall
+          cp -r "$GITHUB_WORKSPACE/widget/mini-app/." src/vaults/firstcall/
           npx --yes yarn@1.22.22 launcher:check-source "$GITHUB_WORKSPACE/widget/launcher-ui"
           npx --yes yarn@1.22.22 app:verify-package "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v2.zip"
 
