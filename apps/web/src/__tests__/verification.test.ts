@@ -6,6 +6,8 @@ import {
 } from "../engine/saltVerifier";
 import {
   computeOpeningParityFromReserves,
+  evaluateLiveVerificationInvariants,
+  evaluateSubQuorumSettleProof,
   inspectSubQuorumSettleInput,
 } from "../engine/verifyLaunch";
 import {
@@ -187,5 +189,149 @@ describe("v6 Salt Validator, Live Receipt Parity Math & Permutation Invariance",
     expect(baseline.firstcall.clearingPriceRaw).toBe(reversed.firstcall.clearingPriceRaw);
     expect(baseline.firstcall.spreadWei).toBe(0n);
     expect(botFirst.sequential.lateBuyerPremiumPct).toBeGreaterThan(20);
+  });
+
+  it("rejects OWNER_MISMATCH salt locks and wrong execute/settle targets in aggregate verification invariants", () => {
+    const settledLauncher = LIVE_DEPLOYMENT.liveUsdPortalProof!.settledLauncher as Address;
+    const validSalt = LIVE_DEPLOYMENT.liveUsdPortalProof!.lockedSalt as Hex;
+    const token = LIVE_DEPLOYMENT.liveUsdPortalProof!.launchedToken as Address;
+    const quote = LIVE_DEPLOYMENT.liveUsdPortalProof!.quoteToken as Address;
+    const tokRes = 300_000_000n * 10n ** 18n;
+    const quoteRes = 3_477_819n * 10n ** 15n;
+    const parity = computeOpeningParityFromReserves({
+      tokenAddress: token,
+      token0: quote,
+      reserve0: quoteRes,
+      reserve1: tokRes,
+      clearingPriceWei: 1_159_273_000_000_000_000n,
+      supplyLots: 3_000n,
+      poolTokenWei: tokRes,
+    });
+
+    const validSaltCheck = evaluateSaltLock({
+      launcherAddress: settledLauncher,
+      lockedSalt: validSalt,
+      portalLockOwner: settledLauncher,
+      portalLockUsed: true,
+      batchState: 9,
+    });
+
+    const ownerMismatchSaltCheck = evaluateSaltLock({
+      launcherAddress: settledLauncher,
+      lockedSalt: validSalt,
+      portalLockOwner: "0x000000000000000000000000000000000000dEaD",
+      portalLockUsed: true,
+      batchState: 9,
+    });
+    expect(ownerMismatchSaltCheck.endsWith7777).toBe(true);
+    expect(ownerMismatchSaltCheck.status).toBe("OWNER_MISMATCH");
+
+    // Baseline valid case passes
+    expect(
+      evaluateLiveVerificationInvariants({
+        factoryBound: true,
+        settledLauncher,
+        executeReceiptStatus: "0x1",
+        executeReceiptTo: settledLauncher,
+        settleReceiptStatus: "success",
+        settleReceiptTo: settledLauncher,
+        parity,
+        lpToDeadWei: 1000n,
+        lpOtherWei: 0n,
+        saltCheck: validSaltCheck,
+        taxDispatchVerified: true,
+        subQuorumVerified: true,
+      })
+    ).toBe(true);
+
+    // Negative counterexample 1: OWNER_MISMATCH must FAIL even when salt ends with 7777
+    expect(
+      evaluateLiveVerificationInvariants({
+        factoryBound: true,
+        settledLauncher,
+        executeReceiptStatus: "0x1",
+        executeReceiptTo: settledLauncher,
+        settleReceiptStatus: "0x1",
+        settleReceiptTo: settledLauncher,
+        parity,
+        lpToDeadWei: 1000n,
+        lpOtherWei: 0n,
+        saltCheck: ownerMismatchSaltCheck,
+        taxDispatchVerified: true,
+        subQuorumVerified: true,
+      })
+    ).toBe(false);
+
+    // Negative counterexample 2: execute receipt targeting a different address must FAIL
+    expect(
+      evaluateLiveVerificationInvariants({
+        factoryBound: true,
+        settledLauncher,
+        executeReceiptStatus: "0x1",
+        executeReceiptTo: "0x000000000000000000000000000000000000dEaD",
+        settleReceiptStatus: "0x1",
+        settleReceiptTo: settledLauncher,
+        parity,
+        lpToDeadWei: 1000n,
+        lpOtherWei: 0n,
+        saltCheck: validSaltCheck,
+        taxDispatchVerified: true,
+        subQuorumVerified: true,
+      })
+    ).toBe(false);
+  });
+
+  it("rejects reverted or wrong-target sub-quorum settle() receipts even with 160-byte all-zero calldata", () => {
+    const subLauncher = LIVE_DEPLOYMENT.subQuorumFailProof!.launcher as Address;
+    const settleAbi = parseAbi(["function settle(uint64 id, bytes cleartexts, bytes proof)"]);
+    const allZero = encodeAbiParameters(
+      [{ type: "bool" }, { type: "uint8" }, { type: "uint64" }, { type: "uint64" }, { type: "uint64" }],
+      [false, 0, 0n, 0n, 0n]
+    );
+    const zeroCall = encodeFunctionData({
+      abi: settleAbi,
+      functionName: "settle",
+      args: [1n, allZero, "0x1234"],
+    });
+
+    // Valid 0x1 status & matching target passes
+    const valid = evaluateSubQuorumSettleProof({
+      expectedLauncher: subLauncher,
+      txTo: subLauncher,
+      receiptStatus: "0x1",
+      inputData: zeroCall,
+      stateCode: 8,
+      clearingPriceWei: 0n,
+      raisedWei: 0n,
+    });
+    expect(valid.verified).toBe(true);
+    expect(valid.txSucceeded).toBe(true);
+    expect(valid.targetMatchesLauncher).toBe(true);
+
+    // Negative counterexample 1: reverted receipt status ("0x0" / "reverted") MUST fail
+    const reverted = evaluateSubQuorumSettleProof({
+      expectedLauncher: subLauncher,
+      txTo: subLauncher,
+      receiptStatus: "0x0",
+      inputData: zeroCall,
+      stateCode: 8,
+      clearingPriceWei: 0n,
+      raisedWei: 0n,
+    });
+    expect(reverted.txSucceeded).toBe(false);
+    expect(reverted.verified).toBe(false);
+
+    // Negative counterexample 2: settle() sent to a different contract MUST fail
+    const wrongTarget = evaluateSubQuorumSettleProof({
+      expectedLauncher: subLauncher,
+      txTo: "0x000000000000000000000000000000000000dEaD",
+      receiptStatus: "0x1",
+      inputData: zeroCall,
+      stateCode: 8,
+      clearingPriceWei: 0n,
+      raisedWei: 0n,
+    });
+    expect(wrongTarget.targetMatchesLauncher).toBe(false);
+    expect(wrongTarget.verified).toBe(false);
   });
 });

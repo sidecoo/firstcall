@@ -319,11 +319,22 @@ export function LiveTestnetDesk({
       }
 
       // Wait until burner wallet sees tBNB balance on RPC
+      const requiredGasWei = ORDER_FEE_WEI + 800_000_000_000_000n;
+      let gasArrived = false;
       const deadlineMs = Date.now() + 30_000;
       while (Date.now() < deadlineMs) {
         const b = await pub.getBalance({ address: burnerAccount.address });
-        if (b >= ORDER_FEE_WEI + 800_000_000_000_000n) break;
+        if (b >= requiredGasWei) {
+          gasArrived = true;
+          break;
+        }
         await new Promise((r) => window.setTimeout(r, 1500));
+      }
+      if (!gasArrived) {
+        const faucetRef = faucetJson.txHash ? ` (faucet tx ${shortAddr(faucetJson.txHash)})` : "";
+        throw new Error(
+          `Testnet gas did not arrive within 30s${faucetRef}. RPC confirmation may be delayed — click Retry Guest FHE Bid below or connect your own BSC Testnet wallet.`
+        );
       }
 
       const gasPrice = await pub.getGasPrice().catch(() => 100_000_000n);
@@ -357,11 +368,11 @@ export function LiveTestnetDesk({
       const untilSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
       await sendBurnerTx(buildSetOperatorTx(targetSnap.quoteWrapper, targetSnap.launcherAddress, untilSec));
 
-      // Stage 5: Encrypt (q, L) locally in browser WASM via @zama-fhe/sdk
+      // Stage 5: Encrypt (q, L) locally in browser WASM via @zama-fhe/sdk (zero EIP-1193 dependency)
       let activeFhe = fheSession;
       if (!activeFhe) {
         setGuestBusyStep("Stage 5/6: Initializing @zama-fhe/sdk v3.9.2 WASM worker...");
-        activeFhe = await getOrInitializeBrowserFheSession({ walletAddress: burnerAccount.address });
+        activeFhe = await getOrInitializeBrowserFheSession({ walletAddress: null });
         setFheSession(activeFhe);
       }
       setGuestBusyStep(
@@ -932,7 +943,7 @@ export function LiveTestnetDesk({
                 {guestBusyStep
                   ? `Running (${elapsedSec}s)...`
                   : snapshot && snapshot.orderCount < 3
-                    ? "Place the 3rd Bid (No Wallet Needed)"
+                    ? `Place Bid #${snapshot.orderCount + 1} (No Wallet Needed)`
                     : "Place Live FHE Bid (No Wallet Needed)"}
               </button>
             </div>
@@ -950,8 +961,24 @@ export function LiveTestnetDesk({
         )}
 
         {guestError && (
-          <div className="callout callout-crimson" style={{ marginTop: "12px" }}>
-            <strong>Guest Bid Notice:</strong> {guestError}
+          <div
+            className="callout callout-crimson"
+            style={{ marginTop: "12px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}
+            data-testid="guest-bid-error"
+          >
+            <div>
+              <strong>Guest Bid Notice:</strong> {guestError}
+            </div>
+            {!guestBusyStep && !busyAction && (
+              <button
+                type="button"
+                className="btn btn-amber"
+                onClick={() => void handleGuestBurnerBid()}
+                data-testid="guest-retry-bid-btn"
+              >
+                Retry Guest FHE Bid
+              </button>
+            )}
           </div>
         )}
 

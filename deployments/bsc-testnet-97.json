@@ -180,7 +180,9 @@
       "withdrawCredits": "0xc437a288dd04eedd3a48c624752f807fb6ca425475dcbfa1a43e24ff720f87f2",
       "createOpenDemoLauncher": "0x93bccd58c5c5dffe26cc9d1f71b68df73afa949d98fa4a777eca9082c4692df8",
       "openDemoTeamSeedBid_0": "0xc4555bf05cb8823c317d3f3869066c2a83124431bc3c082d8dbe122e52478c5f",
-      "openDemoTeamSeedBid_1": "0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5"
+      "openDemoTeamSeedBid_1": "0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5",
+      "openDemoZeroWalletGuestFaucet": "0x50bd23092503b426ad30fc5fd7874a0229cc84d3949813ad96fe0d112b2b08fb",
+      "openDemoZeroWalletGuestBid_2": "0x74ab918e2ba348b976047d26ba181c8460756a5f2368514e7ee205fed07797bf"
     }
   },
   "postLaunchTaxProof": {

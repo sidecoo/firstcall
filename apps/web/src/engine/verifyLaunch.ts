@@ -89,8 +89,109 @@ export interface LiveReceiptVerificationReport {
     raisedWei: bigint;
     cleartextsBytes: number;
     allZeroCleartexts: boolean;
+    txSucceeded: boolean;
+    targetMatchesLauncher: boolean;
     verified: boolean;
   } | null;
+}
+
+/**
+ * Normalizes both viem receipt status ("success" / "reverted") and raw JSON-RPC status ("0x1" / "0x0").
+ */
+export function isReceiptStatusSuccess(status: string | number | null | undefined): boolean {
+  if (typeof status === "number") return status === 1;
+  if (typeof status !== "string") return false;
+  const norm = status.trim().toLowerCase();
+  return norm === "success" || norm === "0x1" || norm === "1";
+}
+
+/**
+ * Pure verifier for sub-quorum settle() transaction receipt, target launcher address, and 160-byte zero cleartexts.
+ */
+export function evaluateSubQuorumSettleProof(params: {
+  expectedLauncher: Address;
+  txTo: Address | null | undefined;
+  receiptStatus: string | number | null | undefined;
+  inputData: Hex;
+  stateCode: number;
+  clearingPriceWei: bigint;
+  raisedWei: bigint;
+}): NonNullable<LiveReceiptVerificationReport["subQuorum"]> {
+  let cleartextsBytes = 0;
+  let allZeroCleartexts = false;
+  try {
+    const decodedSettle = inspectSubQuorumSettleInput(params.inputData);
+    cleartextsBytes = decodedSettle.cleartextsBytes;
+    allZeroCleartexts = decodedSettle.allZeroCleartexts;
+  } catch {
+    cleartextsBytes = 0;
+    allZeroCleartexts = false;
+  }
+
+  const txSucceeded = isReceiptStatusSuccess(params.receiptStatus);
+  const targetMatchesLauncher =
+    Boolean(params.txTo) && params.txTo!.toLowerCase() === params.expectedLauncher.toLowerCase();
+
+  return {
+    stateCode: params.stateCode,
+    clearingPriceWei: params.clearingPriceWei,
+    raisedWei: params.raisedWei,
+    cleartextsBytes,
+    allZeroCleartexts,
+    txSucceeded,
+    targetMatchesLauncher,
+    verified:
+      params.stateCode === 8 &&
+      params.clearingPriceWei === 0n &&
+      params.raisedWei === 0n &&
+      txSucceeded &&
+      targetMatchesLauncher &&
+      allZeroCleartexts,
+  };
+}
+
+/**
+ * Pure aggregate invariant check used to decide VERIFIED vs MISMATCH.
+ * Rejects OWNER_MISMATCH, unverified salt locks, reverted receipts, or wrong target contracts.
+ */
+export function evaluateLiveVerificationInvariants(params: {
+  factoryBound: boolean;
+  settledLauncher: Address;
+  executeReceiptStatus: string | number | null | undefined;
+  executeReceiptTo: Address | null | undefined;
+  settleReceiptStatus: string | number | null | undefined;
+  settleReceiptTo: Address | null | undefined;
+  parity: ParityMathResult | null;
+  lpToDeadWei: bigint | null;
+  lpOtherWei: bigint | null;
+  saltCheck: SaltVerificationResult;
+  taxDispatchVerified: boolean;
+  subQuorumVerified: boolean;
+}): boolean {
+  const launcherLower = params.settledLauncher.toLowerCase();
+  const executeTargetOk =
+    Boolean(params.executeReceiptTo) && params.executeReceiptTo!.toLowerCase() === launcherLower;
+  const settleTargetOk =
+    Boolean(params.settleReceiptTo) && params.settleReceiptTo!.toLowerCase() === launcherLower;
+  const saltOk =
+    params.saltCheck.endsWith7777 &&
+    params.saltCheck.status !== "OWNER_MISMATCH" &&
+    params.saltCheck.creatorVetoClosed;
+
+  return Boolean(
+    params.factoryBound &&
+      isReceiptStatusSuccess(params.executeReceiptStatus) &&
+      executeTargetOk &&
+      isReceiptStatusSuccess(params.settleReceiptStatus) &&
+      settleTargetOk &&
+      params.parity?.exactParity &&
+      params.lpToDeadWei !== null &&
+      params.lpToDeadWei > 0n &&
+      params.lpOtherWei === 0n &&
+      saltOk &&
+      params.taxDispatchVerified &&
+      params.subQuorumVerified
+  );
 }
 
 /**
@@ -411,43 +512,42 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
       };
     }
 
-    // Verify sub-quorum <3 Launcher state + 160-byte all-zero settle() calldata
+    // Verify sub-quorum <3 Launcher state + settle() tx receipt status, target address & 160-byte zero cleartexts
     let subQuorum: LiveReceiptVerificationReport["subQuorum"] = null;
     if (quorumProof) {
       const subAddr = quorumProof.launcher as Address;
-      const [sqState, sqPrice, sqRaised, sqTx] = await Promise.all([
+      const [sqState, sqPrice, sqRaised, sqTx, sqReceipt] = await Promise.all([
         client.readContract({ address: subAddr, abi: FIRSTCALL_LAUNCHER_ABI, functionName: "batchState" }),
         client.readContract({ address: subAddr, abi: FIRSTCALL_LAUNCHER_ABI, functionName: "clearingPriceWei" }),
         client.readContract({ address: subAddr, abi: FIRSTCALL_LAUNCHER_ABI, functionName: "raisedWei" }),
         client.getTransaction({ hash: quorumProof.txs.settle as Hex }),
+        client.getTransactionReceipt({ hash: quorumProof.txs.settle as Hex }),
       ]);
-      const decodedSettle = inspectSubQuorumSettleInput(sqTx.input);
-      subQuorum = {
+      subQuorum = evaluateSubQuorumSettleProof({
+        expectedLauncher: subAddr,
+        txTo: sqReceipt.to ?? sqTx.to,
+        receiptStatus: sqReceipt.status,
+        inputData: sqTx.input,
         stateCode: Number(sqState),
         clearingPriceWei: sqPrice,
         raisedWei: sqRaised,
-        cleartextsBytes: decodedSettle.cleartextsBytes,
-        allZeroCleartexts: decodedSettle.allZeroCleartexts,
-        verified:
-          Number(sqState) === 8 &&
-          sqPrice === 0n &&
-          sqRaised === 0n &&
-          decodedSettle.allZeroCleartexts,
-      };
+      });
     }
 
-    const allVerified = Boolean(
-      factoryBound &&
-        executeReceipt.status === "success" &&
-        settleReceipt.status === "success" &&
-        parity?.exactParity &&
-        poolLogs &&
-        poolLogs.lpToDeadWei > 0n &&
-        poolLogs.lpOtherWei === 0n &&
-        saltCheck.endsWith7777 &&
-        (taxDispatch ? taxDispatch.verified : true) &&
-        (subQuorum ? subQuorum.verified : true)
-    );
+    const allVerified = evaluateLiveVerificationInvariants({
+      factoryBound,
+      settledLauncher,
+      executeReceiptStatus: executeReceipt.status,
+      executeReceiptTo: executeReceipt.to,
+      settleReceiptStatus: settleReceipt.status,
+      settleReceiptTo: settleReceipt.to,
+      parity,
+      lpToDeadWei: poolLogs?.lpToDeadWei ?? null,
+      lpOtherWei: poolLogs?.lpOtherWei ?? null,
+      saltCheck,
+      taxDispatchVerified: taxDispatch ? taxDispatch.verified : true,
+      subQuorumVerified: subQuorum ? subQuorum.verified : true,
+    });
 
     return {
       status: allVerified ? "verified" : "mismatch",

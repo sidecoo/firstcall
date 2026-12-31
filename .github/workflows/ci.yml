@@ -53,7 +53,7 @@ jobs:
           echo "Launcher ZIP SHA-256: $ACTUAL_LAUNCHER"
           test "$ACTUAL_LAUNCHER" = "$EXPECTED_LAUNCHER"
 
-          EXPECTED_MINIAPP="d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9"
+          EXPECTED_MINIAPP="9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e"
           ACTUAL_MINIAPP="$(sha256sum widget/firstcall-miniapp-v2.zip | awk '{print $1}')"
           echo "Mini App v2 ZIP SHA-256: $ACTUAL_MINIAPP"
           test "$ACTUAL_MINIAPP" = "$EXPECTED_MINIAPP"

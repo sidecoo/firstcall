@@ -228,15 +228,15 @@ export async function initializeBrowserZamaSdk(options?: {
       ...(cachedKeyBytes ? { fheEncryptionKey: cachedKeyBytes as never } : {}),
     });
 
-    if (signerAddress) {
+    const ethereum = signerAddress ? getActiveEip1193Provider() : null;
+    if (signerAddress && ethereum) {
       const walletClient = getActiveWalletClient(signerAddress);
-      const ethereum = getActiveEip1193Provider();
       return new ZamaSDK(
         createViemConfig({
           chains: [fheChain as typeof bscTestnetFhe],
           publicClient,
           walletClient,
-          ...(ethereum ? { ethereum: ethereum as never } : {}),
+          ethereum: ethereum as never,
           permitTTL: 1,
           transportKeyPairTTL: 86_400,
           clearCredentialsOnWalletChange: true,

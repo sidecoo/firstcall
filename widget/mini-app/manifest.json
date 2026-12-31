@@ -43,11 +43,14 @@
         "function orderCount() view returns (uint256)",
         "function clearingPriceWei() view returns (uint256)",
         "function raisedWei() view returns (uint256)",
+        "function poolTokenWei() view returns (uint256)",
         "function launchedToken() view returns (address)",
         "function launchedPool() view returns (address)",
         "function wrappedToken() view returns (address)",
         "function lockedSalt() view returns (bytes32)",
-        "function creator() view returns (address)"
+        "function creator() view returns (address)",
+        "function result(uint64 id) view returns ((bool ok, uint8 k, uint64 volume, bool buyersRationed, uint64 priority, uint64 level))",
+        "function receipt(uint256 id) view returns ((address owner, uint64 batch, bool buy, bool claimed, bytes32 limit, bytes32 requested, bytes32 q, bytes32 need, bytes32 escrow, bytes32 fill, bytes32 delivered, bytes32 payment, bytes32 refund, bytes32 baseDebt, bytes32 quoteDebt))"
       ]
     },
     {

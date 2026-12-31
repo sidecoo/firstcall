@@ -26,14 +26,14 @@ Built with official `yarn app:check`, `yarn app:e2e`, `yarn app:package`, and `y
 
 | Field | Value |
 | --- | --- |
-| **Verified ZIP** | `widget/firstcall-miniapp-v2.zip` (`18,486` bytes) |
-| **ZIP SHA-256** | `d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9` |
+| **Verified ZIP** | `widget/firstcall-miniapp-v2.zip` (`21,687` bytes) |
+| **ZIP SHA-256** | `9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e` |
 | **Package Format** | `flap-vault-ui-source-package` · **Format Version 7** (`flap-vault-package.json` + `qa/e2e-report.json`) |
 | **Artifact ID** | `vaultui_firstcall_01MB2TVDG7PY5MT64RTDWAPHE6` |
 | **Immutable Slug** | `firstcall` (public route `/apps/firstcall`, `mode: "mini-app"`, `appModel: "standalone"`, `match.bindings: []`) |
 | **Runtime Provenance** | `@flapsdk/vault-runtime@0.1.56` (`gitHead: 1665d136efe89c63c761bf6f531c8da693db17f6`) |
-| **Declared Contracts** | Chain `97`: USD Factory `0xBE2A...199d` (reads), Settled Launcher `0xc0Df...1E9E` (reads + `claim(uint256[])`), 40-Day Open Demo `0xA2Bb...6749` (reads), Sub-Quorum Proof `0x0ccF...937F` (reads), `FCLV` Token `0x8807...7777` (reads) |
-| **Validation Gates** | `yarn app:check firstcall` **PASS** (0 blocking) · `yarn app:e2e firstcall` **PASS** (6/6 PC/iPad/H5 guest & connected, 0 blocking, 0 warning) · `yarn app:package firstcall` **PASS** · `yarn app:verify-package` **PASS** |
+| **Declared Contracts** | Chain `97`: USD Factory `0xBE2A...199d` (reads), Settled Launcher `0xc0Df...1E9E` (reads incl. `receipt(uint256)`, `result(uint64)`, `poolTokenWei()` + `claim(uint256[])`), 40-Day Open Demo `0xA2Bb...6749` (reads), Sub-Quorum Proof `0x0ccF...937F` (reads), `FCLV` Token `0x8807...7777` (reads) |
+| **Validation Gates** | `yarn app:check firstcall` **PASS** (`0 blocking / 5 non-blocking warnings`, 1 `manual-review/standalone-wallet` per declared contract) · `yarn app:e2e firstcall` **PASS** (6/6 PC/iPad/H5 guest & connected, 0 blocking, 0 warning) · `yarn app:package firstcall` **PASS** · `yarn app:verify-package` **PASS** |
 | **Source Folder** | `widget/mini-app/` (`Component.tsx`, `manifest.json`, `VaultABI.ts`, `i18n.json`) |
 
 ## Alignment With Flap PR #87 (`@flapsdk/vault-runtime/zama`)
@@ -59,8 +59,8 @@ Package 1 (Launcher Config + Detail, launcher-config-preview/v1):
 - Gate: yarn launcher:check-source PASS + yarn launcher:package PASS
 
 Package 2 (Standalone Mini App v2, /apps/firstcall, Format Version 7):
-- File: widget/firstcall-miniapp-v2.zip (18,486 B)
-- SHA-256: d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9
+- File: widget/firstcall-miniapp-v2.zip (21,687 B)
+- SHA-256: 9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e
 - Artifact ID: vaultui_firstcall_01MB2TVDG7PY5MT64RTDWAPHE6
-- Gate: yarn app:check PASS + yarn app:e2e 6/6 PASS + yarn app:package PASS + yarn app:verify-package PASS
+- Gate: yarn app:check PASS (0 blocking / 5 non-blocking warnings) + yarn app:e2e 6/6 PASS + yarn app:package PASS + yarn app:verify-package PASS
 ```

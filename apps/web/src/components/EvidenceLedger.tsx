@@ -220,8 +220,8 @@ export function EvidenceLedger() {
         <div className="outcome-grid">
           <div className="metric-box">
             <div className="metric-box-label">Offline + Fork Suites</div>
-            <div className="metric-box-value">22/22 + Fork PASS</div>
-            <div className="metric-box-sub">18 Unit · 3 HCU · 1 Diff + Portal Fork E2E (BNB, USD, Salt Veto, 12-Wallet)</div>
+            <div className="metric-box-value">23/23 + Fork PASS</div>
+            <div className="metric-box-sub">19 Unit · 3 HCU · 1 Diff + Portal Fork E2E (BNB, USD, Salt Veto, 12-Wallet)</div>
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Differential Fuzzing</div>
@@ -264,7 +264,7 @@ export function EvidenceLedger() {
             <code>R = 3.0 BNB</code>, pool reserves <code>500,000,000</code> token / <code>3.0 BNB</code> WBNB (
             <strong>0 wei nominal spread</strong>), distributable LP burned to <code>0x...dEaD</code>,{" "}
             <code>0</code> wrap tax (<code>W == 5e14</code>), 5/5 confidential claims + user 0 real ERC-20 unwrap,
-            plus post-clearing invalid-salt veto refund counterexample.
+            plus real Portal invalid-salt veto rejection proof (<code>VanityAddressRequirementNotMet</code>).
           </div>
         </div>
       </section>

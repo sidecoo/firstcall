@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Lock, RefreshCcw, ShieldCheck, Wallet } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Lock, RefreshCcw, ShieldCheck, Wallet } from "lucide-react";
 import { formatEther } from "viem";
-import { useFlapSdk, type Address } from "@/src/sdk";
+import { ZERO_ADDRESS, useFlapSdk, useMiniAppRouter, type Address } from "@/src/sdk";
 import {
   Alert,
   Button,
@@ -28,6 +28,28 @@ const SUBQUORUM_LAUNCHER = "0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F" as Addre
 const FCLV_TOKEN = "0x8807C62935c2C4B854da9B77Eb1208488e177777" as Address;
 const ZERO_BYTES32 = "0x0000000000000000000000000000000000000000000000000000000000000000";
 
+interface ReceiptTuple {
+  owner: Address;
+  batch: bigint;
+  buy: boolean;
+  claimed: boolean;
+}
+
+interface ClearingResultTuple {
+  ok: boolean;
+  k: number;
+  volume: bigint;
+  buyersRationed: boolean;
+  priority: bigint;
+  level: bigint;
+}
+
+interface OrderClaimRecord {
+  id: number;
+  hasOwner: boolean;
+  claimed: boolean;
+}
+
 interface FirstcallAppState {
   liveRpc: boolean;
   factoryLauncherCount: bigint;
@@ -35,6 +57,8 @@ interface FirstcallAppState {
   settledOrders: bigint;
   clearingPriceWei: bigint;
   raisedWei: bigint;
+  clearingVolumeLots: bigint;
+  computedOpeningSpreadWei: bigint | null;
   launchedToken: Address;
   launchedPool: Address | null;
   wrappedToken: Address | null;
@@ -44,6 +68,7 @@ interface FirstcallAppState {
   openOrders: bigint;
   openSaltLocked: boolean;
   subQuorumState: number;
+  settledOrderRecords: Record<string, OrderClaimRecord>;
 }
 
 const FALLBACK_STATE: FirstcallAppState = {
@@ -53,6 +78,8 @@ const FALLBACK_STATE: FirstcallAppState = {
   settledOrders: 3n,
   clearingPriceWei: 1_159_273_000_000_000_000n,
   raisedWei: 3_477_819_000_000_000_000_000n,
+  clearingVolumeLots: 3_000n,
+  computedOpeningSpreadWei: null,
   launchedToken: FCLV_TOKEN,
   launchedPool: null,
   wrappedToken: null,
@@ -62,6 +89,12 @@ const FALLBACK_STATE: FirstcallAppState = {
   openOrders: 2n,
   openSaltLocked: true,
   subQuorumState: 8,
+  // Recorded Chain-97 snapshot: all 3 settled FCLV orders (#0-#2) are already claimed on-chain
+  settledOrderRecords: {
+    "0": { id: 0, hasOwner: true, claimed: true },
+    "1": { id: 1, hasOwner: true, claimed: true },
+    "2": { id: 2, hasOwner: true, claimed: true },
+  },
 };
 
 function fmtUsd(wei: bigint): string {
@@ -75,8 +108,30 @@ function shortHex(hex: string): string {
   return `${hex.slice(0, 6)}...${hex.slice(-4)}`;
 }
 
+function parseLauncherQuery(search: string): Address | null {
+  if (!search) return null;
+  const params = new URLSearchParams(search);
+  const raw = (params.get("launcher") ?? "").trim();
+  if (/^0x[0-9a-fA-F]{40}$/.test(raw)) {
+    return raw as Address;
+  }
+  return null;
+}
+
+type FocusKind = "settled" | "open" | "subquorum" | "custom";
+
+function classifyLauncherFocus(addr: Address | null): FocusKind {
+  if (!addr) return "settled";
+  const lower = addr.toLowerCase();
+  if (lower === SETTLED_LAUNCHER.toLowerCase()) return "settled";
+  if (lower === OPEN_LAUNCHER.toLowerCase()) return "open";
+  if (lower === SUBQUORUM_LAUNCHER.toLowerCase()) return "subquorum";
+  return "custom";
+}
+
 export default function FirstcallMiniApp() {
   const sdk = useFlapSdk({ chainId: 97 });
+  const router = useMiniAppRouter();
   const { wallet, i18n } = sdk;
   const t = i18n.t;
 
@@ -86,6 +141,9 @@ export default function FirstcallMiniApp() {
   const [claimState, setClaimState] = useState<TxButtonState>("idle");
   const [claimFeedback, setClaimFeedback] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
+
+  const requestedLauncher = useMemo(() => parseLauncherQuery(router.search), [router.search]);
+  const focusKind = useMemo(() => classifyLauncherFocus(requestedLauncher), [requestedLauncher]);
 
   const hasHostZamaAdapter =
     typeof (sdk as unknown as Record<string, unknown>).encryptUint64 === "function" ||
@@ -128,6 +186,7 @@ export default function FirstcallMiniApp() {
         settledOrders,
         clearingPriceWei,
         raisedWei,
+        clearingResult,
         launchedToken,
         launchedPool,
         wrappedToken,
@@ -143,6 +202,12 @@ export default function FirstcallMiniApp() {
         sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "orderCount" }),
         sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "clearingPriceWei" }),
         sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "raisedWei" }),
+        sdk.readContract<ClearingResultTuple>({
+          address: SETTLED_LAUNCHER,
+          abi: firstcallLauncherAbi,
+          functionName: "result",
+          args: [1n],
+        }),
         sdk.readContract<Address>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "launchedToken" }),
         sdk.readContract<Address>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "launchedPool" }),
         sdk.readContract<Address>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "wrappedToken" }),
@@ -154,6 +219,39 @@ export default function FirstcallMiniApp() {
         sdk.readContract<bigint>({ address: SUBQUORUM_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
       ]);
 
+      const countNum = Math.min(Number(settledOrders), 16);
+      const receipts = await Promise.all(
+        Array.from({ length: countNum }, (_, idx) =>
+          sdk
+            .readContract<ReceiptTuple>({
+              address: SETTLED_LAUNCHER,
+              abi: firstcallLauncherAbi,
+              functionName: "receipt",
+              args: [BigInt(idx)],
+            })
+            .then((rec) => ({
+              id: idx,
+              hasOwner: rec.owner.toLowerCase() !== ZERO_ADDRESS.toLowerCase(),
+              claimed: Boolean(rec.claimed),
+            }))
+        )
+      );
+
+      const settledOrderRecords: Record<string, OrderClaimRecord> = {};
+      for (const item of receipts) {
+        settledOrderRecords[String(item.id)] = item;
+      }
+
+      const clearingVolumeLots = BigInt(clearingResult.volume);
+      let computedOpeningSpreadWei: bigint | null = null;
+      if (clearingResult.ok && clearingVolumeLots > 0n) {
+        const openingQuotePerLotWei = raisedWei / clearingVolumeLots;
+        computedOpeningSpreadWei =
+          openingQuotePerLotWei >= clearingPriceWei
+            ? openingQuotePerLotWei - clearingPriceWei
+            : clearingPriceWei - openingQuotePerLotWei;
+      }
+
       setData({
         liveRpc: true,
         factoryLauncherCount: factoryCount,
@@ -161,6 +259,8 @@ export default function FirstcallMiniApp() {
         settledOrders,
         clearingPriceWei,
         raisedWei,
+        clearingVolumeLots,
+        computedOpeningSpreadWei,
         launchedToken,
         launchedPool,
         wrappedToken,
@@ -170,9 +270,14 @@ export default function FirstcallMiniApp() {
         openOrders,
         openSaltLocked: openLockedSalt !== ZERO_BYTES32,
         subQuorumState: Number(subStateRaw),
+        settledOrderRecords,
       });
     } catch {
-      setData((prev) => ({ ...prev, liveRpc: false }));
+      setData((prev) => ({
+        ...prev,
+        liveRpc: false,
+        computedOpeningSpreadWei: null,
+      }));
     } finally {
       setRefreshing(false);
     }
@@ -182,17 +287,42 @@ export default function FirstcallMiniApp() {
     void loadLiveState();
   }, [loadLiveState]);
 
+  const parsedOrderId = useMemo(() => {
+    const trimmed = orderIdInput.trim();
+    if (!/^[0-9]{1,6}$/.test(trimmed)) return null;
+    return Number(trimmed);
+  }, [orderIdInput]);
+
+  const isOrderInRange =
+    parsedOrderId !== null && parsedOrderId >= 0 && BigInt(parsedOrderId) < data.settledOrders;
+  const selectedOrderRecord =
+    parsedOrderId !== null ? data.settledOrderRecords[String(parsedOrderId)] ?? null : null;
+  const isSelectedOrderClaimed = Boolean(selectedOrderRecord?.claimed);
+  const isSelectedOrderClaimable =
+    isOrderInRange &&
+    data.settledState === 9 &&
+    selectedOrderRecord !== null &&
+    selectedOrderRecord.hasOwner &&
+    !selectedOrderRecord.claimed;
+
+  const spreadDisplay =
+    data.liveRpc && data.computedOpeningSpreadWei !== null
+      ? `${data.computedOpeningSpreadWei.toString()} wei`
+      : t("metricSpreadSnapshot");
+
+  const handleSelectLauncher = (addr: Address) => {
+    router.replace(`/?launcher=${addr}`);
+  };
+
   const handleClaim = async () => {
-    if (!wallet.isConnected || wallet.isWrongNetwork) return;
-    if (!/^[0-9]{1,6}$/.test(orderIdInput.trim())) {
-      setClaimError(t("claimReverted"));
+    if (!wallet.isConnected || wallet.isWrongNetwork || !isSelectedOrderClaimable || parsedOrderId === null) {
       return;
     }
     setClaimError(null);
     setClaimFeedback(null);
     setClaimState("simulating");
     try {
-      const orderId = BigInt(orderIdInput.trim());
+      const orderId = BigInt(parsedOrderId);
       const simulated = await sdk.simulateContract({
         address: SETTLED_LAUNCHER,
         abi: firstcallLauncherAbi,
@@ -216,6 +346,11 @@ export default function FirstcallMiniApp() {
       setClaimError(t("claimFailed"));
     }
   };
+
+  const orderStatusList = useMemo(
+    () => Object.values(data.settledOrderRecords).sort((a, b) => a.id - b.id),
+    [data.settledOrderRecords]
+  );
 
   return (
     <div className="min-h-screen w-full bg-slate-950 text-slate-100 px-4 py-6 sm:px-6">
@@ -244,24 +379,106 @@ export default function FirstcallMiniApp() {
                 </Button>
               </div>
             </div>
+
+            {/* Launcher deep-link switcher (reads & updates ?launcher=<address>) */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button
+                variant={focusKind === "settled" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => handleSelectLauncher(SETTLED_LAUNCHER)}
+              >
+                {t("focusTabSettled")}
+              </Button>
+              <Button
+                variant={focusKind === "open" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => handleSelectLauncher(OPEN_LAUNCHER)}
+              >
+                {t("focusTabOpen")}
+              </Button>
+              <Button
+                variant={focusKind === "subquorum" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => handleSelectLauncher(SUBQUORUM_LAUNCHER)}
+              >
+                {t("focusTabSubQuorum")}
+              </Button>
+            </div>
           </CardHeader>
 
           <CardContent className="space-y-6">
+            {requestedLauncher && focusKind !== "settled" && (
+              <Alert variant="info">
+                <div className="space-y-1 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 font-semibold">
+                    <span>{t("focusBannerTitle")}</span>
+                    <span className="font-mono">{shortHex(requestedLauncher)}</span>
+                    <CopyButton value={requestedLauncher} />
+                  </div>
+                  <div>
+                    {focusKind === "open"
+                      ? t("focusOpenNote")
+                      : focusKind === "subquorum"
+                        ? t("focusSubQuorumNote")
+                        : t("focusCustomNote")}
+                  </div>
+                </div>
+              </Alert>
+            )}
+
             {/* Compact Metric Strip */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Metric label={t("metricClearingPrice")} value={`${fmtUsd(data.clearingPriceWei)} / lot`} />
               <Metric label={t("metricRaised")} value={fmtUsd(data.raisedWei)} />
-              <Metric label={t("metricSpread")} value="0 wei" />
+              <Metric label={t("metricSpread")} value={spreadDisplay} />
               <Metric label={t("metricFactoryCount")} value={data.factoryLauncherCount.toString()} />
             </div>
 
             {/* Primary Action Panel: Permissionless Encrypted Allocation Claim */}
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Wallet className="h-4 w-4 text-amber-400" />
-                <span>{t("claimTitle")}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Wallet className="h-4 w-4 text-amber-400" />
+                  <span>{t("claimTitle")}</span>
+                </div>
+                <StatusBadge
+                  tone={
+                    isSelectedOrderClaimed
+                      ? "success"
+                      : isSelectedOrderClaimable
+                        ? "warning"
+                        : "neutral"
+                  }
+                >
+                  {isSelectedOrderClaimed
+                    ? t("orderClaimedBadge")
+                    : isSelectedOrderClaimable
+                      ? t("orderClaimableBadge")
+                      : t("orderOutOfRangeBadge")}
+                </StatusBadge>
               </div>
               <p className="text-xs text-slate-300">{t("claimDesc")}</p>
+
+              {orderStatusList.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {orderStatusList.map((ord) => (
+                    <Button
+                      key={ord.id}
+                      variant={parsedOrderId === ord.id ? "primary" : "secondary"}
+                      size="sm"
+                      onClick={() => {
+                        setOrderIdInput(String(ord.id));
+                        setClaimError(null);
+                        setClaimFeedback(null);
+                      }}
+                    >
+                      {ord.claimed && <CheckCircle2 className="mr-1 h-3.5 w-3.5 text-emerald-300" />}
+                      #{ord.id} · {ord.claimed ? t("orderClaimedBadge") : t("orderClaimableBadge")}
+                    </Button>
+                  ))}
+                </div>
+              )}
+
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-32">
                   <label htmlFor="firstcall-order-id" className="mb-1 block text-xs text-slate-300">
@@ -270,11 +487,24 @@ export default function FirstcallMiniApp() {
                   <Input
                     id="firstcall-order-id"
                     value={orderIdInput}
-                    onChange={(e) => setOrderIdInput(e.target.value)}
+                    onChange={(e) => {
+                      setOrderIdInput(e.target.value);
+                      setClaimError(null);
+                      setClaimFeedback(null);
+                    }}
                     inputMode="numeric"
                   />
                 </div>
-                {!wallet.isConnected ? (
+                {isSelectedOrderClaimed ? (
+                  <Button variant="secondary" disabled>
+                    <CheckCircle2 className="mr-1.5 h-4 w-4 text-emerald-400" />
+                    {t("orderClaimedBadge")}
+                  </Button>
+                ) : !isSelectedOrderClaimable ? (
+                  <Button variant="secondary" disabled>
+                    {t("orderOutOfRangeBadge")}
+                  </Button>
+                ) : !wallet.isConnected ? (
                   <Button onClick={() => wallet.connect()}>{t("connectWallet")}</Button>
                 ) : wallet.isWrongNetwork ? (
                   <Button onClick={() => void wallet.switchChain()}>{t("switchChain")}</Button>
@@ -284,7 +514,14 @@ export default function FirstcallMiniApp() {
                   </TxButton>
                 )}
               </div>
-              {wallet.isConnected && wallet.isWrongNetwork && <Alert variant="warning">{t("wrongNetwork")}</Alert>}
+
+              {isSelectedOrderClaimed && <Alert variant="info">{t("orderAlreadyClaimedInfo")}</Alert>}
+              {!isSelectedOrderClaimed && !isOrderInRange && (
+                <Alert variant="warning">{t("orderOutOfRangeInfo")}</Alert>
+              )}
+              {wallet.isConnected && wallet.isWrongNetwork && isSelectedOrderClaimable && (
+                <Alert variant="warning">{t("wrongNetwork")}</Alert>
+              )}
               {claimFeedback && <Alert variant="success">{claimFeedback}</Alert>}
               {claimError && <Alert variant="danger">{claimError}</Alert>}
             </div>

@@ -17,7 +17,7 @@
     "kind": "test",
     "chain": "bsc-testnet-fork",
     "ref": "test/FirstcallFork.t.sol",
-    "what": "End-to-end fork suite against real Flap Pool Launch Portal v1.3.0 (0x000042108465206185A077Edc3F3fd2b49060000), WBNB, official Testnet USD (0x190C...0157), Pancake V2, and Zama FHEVM + HCULimit: BNB launch 0x16f1...7777 (R=3.0 BNB, 0-wei nominal spread, LP burned), USD launch + lockSaltEarly 0xDe94...7777 (R=3,376.524 USD, 0-wei nominal spread, LP burned), salt front-run timeout rewrap refund, F-12 real Portal VanityAddressRequirementNotMet(address) defense proof (defeating post-clearing invalid-salt veto), and 12-wallet marginal rationing (buyersRationed=true, warm funded bid gas 6,153,394-6,153,466 across 100x sizes & 30 tiers, 0-capital spam neutralized) + disclose() ACL",
+    "what": "End-to-end fork suite against real Flap Pool Launch Portal v1.3.0 (0x000042108465206185A077Edc3F3fd2b49060000), WBNB, official Testnet USD (0x190C...0157), Pancake V2, and Zama FHEVM + HCULimit: BNB launch 0x16f1...7777 (R=3.0 BNB, 0-wei nominal spread, LP burned), USD launch + lockSaltEarly 0xDe94...7777 (R=3,376.524 USD, 0-wei nominal spread, LP burned), salt front-run timeout rewrap refund, F-12 real Portal VanityAddressRequirementNotMet(address) defense proof (defeating post-clearing invalid-salt veto), and 12-wallet marginal rationing (buyersRationed=true, 9 distinct price tiers, warm funded bid gas 6,153,394-6,153,466 across 16x funded scale 50-800 lots; 0-capital spam order neutralized to 0 tokens & 0 cUSD drained, ~16,000 gas lower so zero-balance wallets are distinguishable) + disclose() ACL",
     "at": "2026-12-30T07:27:00Z"
   },
   {
@@ -101,14 +101,21 @@
     "kind": "package",
     "chain": "flap-workbench",
     "ref": "widget/firstcall-miniapp-v2.zip",
-    "what": "Official Flap Standalone Mini App v2 source package (Format Version 7, route /apps/firstcall) built via flap-sh/flap-vault-component-template v0.1.56 (@flapsdk/vault-runtime@0.1.56 gitHead 1665d136...): artifactId vaultui_firstcall_01MB2TVDG7PY5MT64RTDWAPHE6, SHA-256 d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9 (18,486 B), yarn app:check PASS (0 blocking), yarn app:e2e PASS (6/6 PC/iPad/H5 guest & connected, 0 blocking, 0 warning), yarn app:verify-package PASS, PR #87 @flapsdk/vault-runtime/zama ready",
-    "at": "2026-12-30T06:47:51Z"
+    "what": "Official Flap Standalone Mini App v2 source package (Format Version 7, route /apps/firstcall) built via flap-sh/flap-vault-component-template v0.1.56 (@flapsdk/vault-runtime@0.1.56 gitHead 1665d136...): artifactId vaultui_firstcall_01MB2TVDG7PY5MT64RTDWAPHE6, SHA-256 9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e (21,687 B), live receipt(orderId) claim guard (Claimed ✓ disables button to prevent InvalidOrder reverts), ?launcher= deep-link routing via useMiniAppRouter, live computed opening spread with honest last-snapshot fallback, yarn app:check PASS (0 blocking / 5 non-blocking warnings), yarn app:e2e PASS (6/6 PC/iPad/H5 guest & connected, 0 blocking, 0 warning), yarn app:verify-package PASS, PR #87 @flapsdk/vault-runtime/zama ready",
+    "at": "2026-12-31T00:51:30Z"
+  },
+  {
+    "kind": "launch",
+    "chain": "bsc-testnet",
+    "ref": "apps/web/functions/api/faucet.ts",
+    "what": "Live production zero-wallet guest FHE bid executed end-to-end from https://firstcall.sidecoo.com in headless Chromium (zero browser wallet, crossOriginIsolated=true): same-origin POST /api/faucet funded ephemeral burner 0x561458d24dF380c8189323E18e3581d4197B0E6B with 0.0018 tBNB (tx 0x50bd23092503b426ad30fc5fd7874a0229cc84d3949813ad96fe0d112b2b08fb, block 151592957), browser minted/approved/wrapped 298.51275 cUSD, encrypted (q=250 lots, L=6) in 9.34s via @zama-fhe/sdk@3.9.2 WASM worker, and broadcast real submitBuy tx 0x74ab918e2ba348b976047d26ba181c8460756a5f2368514e7ee205fed07797bf (block 151592996, status=success, 5,888,076 gas, 242 logs) to 40-day Open Demo Launcher 0xA2Bb9bf629D193B272c3Df1e759278Da402A6749, advancing orderCount from 2 to 3 (faucet nonce=2, remaining balance 0.13939496 tBNB)",
+    "at": "2026-12-31T00:57:40Z"
   },
   {
     "kind": "ui",
     "chain": "local-web",
     "ref": "apps/web/",
-    "what": "v6 Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + Cloudflare Pages Function /api/faucet: 15-second public-vs-sealed interactive hero comparison, Fair-Launch Receipt card, live Chain-97 RPC receipt parity verifier (no hardcoded 0 wei), zero-wallet ephemeral burner FHE bid flow, live CREATE2 0x7777 lockedSalt validator, adversarial simulator challenges, and strict COOP/COEP/CSP _headers",
-    "at": "2026-12-30T06:50:00Z"
+    "what": "v6 Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + hardened Cloudflare Pages Function /api/faucet (pre-reserved KV/Cache API rate limit, same-origin check, serialized pending-nonce queue, redacted error strings): 27/27 Vitest PASS, 15-second public-vs-sealed interactive hero comparison, Fair-Launch Receipt card, live Chain-97 RPC receipt parity verifier (checks OWNER_MISMATCH, receipt status 0x1, and launcher target), zero-wallet ephemeral burner FHE bid flow with timeout/retry UI, live CREATE2 0x7777 lockedSalt validator, adversarial simulator challenges, and strict COOP/COEP/CSP _headers",
+    "at": "2026-12-31T00:52:00Z"
   }
 ]

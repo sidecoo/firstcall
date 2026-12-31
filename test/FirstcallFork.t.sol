@@ -626,7 +626,8 @@ contract FirstcallForkTest is TestFhevm {
     }
 
     /// @notice 12-wallet marginal-rationed fork proof against real Flap Portal v1.3.0:
-    ///         measures gas/log side-channel isomorphism across 100x bid sizes, 30 tiers, and 0-capital spam,
+    ///         measures gas/log side-channel isomorphism across 9 distinct price tiers, 16x warm funded bid sizes (50-800 lots),
+    ///         and 0-capital spam (which uses ~16k less gas and is distinguishable as zero-balance, while neutralized to 0 fills),
     ///         verifies buyersRationed == true exact conservation across all 12 claims, and proves disclose() ACL.
     function test_fork_12WalletMarginalRationingSideChannelAndDiscloseAcl() public {
         vm.skip(!forked);

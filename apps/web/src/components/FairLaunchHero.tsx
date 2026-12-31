@@ -80,7 +80,7 @@ export function FairLaunchHero({
       ? `Place Bid #${openOrderCount + 1} — Live FHE (No Wallet)`
       : openOrderCount !== null
         ? `Place Live FHE Bid #${openOrderCount + 1} (No Wallet)`
-        : "Place the 3rd Bid — Live FHE (No Wallet)";
+        : "Place Live FHE Bid — No Wallet Needed";
 
   const settledFlapUrl = liveRun
     ? `https://abc.flap.sh/launcher/${liveRun.settledLauncher}?chain=bnb-testnet`

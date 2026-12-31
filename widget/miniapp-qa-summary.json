@@ -15,8 +15,8 @@
   },
   "miniAppV2Package": {
     "packageFile": "widget/firstcall-miniapp-v2.zip",
-    "sha256": "d85ef23216e3ee5a32fb7042f51453e04928782be34eb7f97c627b0b9692a3b9",
-    "bytes": 18486,
+    "sha256": "9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e",
+    "bytes": 21687,
     "packageKind": "flap-vault-ui-source-package",
     "packageFormatVersion": 7,
     "packageMarkerFile": "flap-vault-package.json",
@@ -29,6 +29,7 @@
     "publicRoute": "/apps/firstcall",
     "walletChains": [97],
     "appCheckPassed": true,
+    "appCheckSummary": "0 blocking / 5 non-blocking warnings (manual-review/standalone-wallet, 1 per declared contract)",
     "appE2ePassed": true,
     "appE2eChecks": "6/6 (pc/ipad/h5 guest & connected, 0 blocking, 0 warning)",
     "verifyPackagePassed": true
