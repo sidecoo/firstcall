@@ -156,6 +156,89 @@ export interface SideChannelReceiptRow {
   topic0Fingerprint: string;
 }
 
+export interface Eip712DecryptedOrderRow {
+  orderId: number;
+  bidder: string;
+  role: string;
+  submittedLots: number;
+  submittedTier: number;
+  submitTxHash: string;
+  submitBlock: number;
+  decryptedFillLots: number;
+  decryptedDeliveredTokens: string;
+  decryptedPaymentWei: string;
+  decryptedRefundWei: string;
+  decryptedFinalCUsdWei: string;
+  fillHandle: string;
+  deliveredHandle: string;
+  refundHandle: string;
+}
+
+export interface MarginalRationingProof {
+  launcher: string;
+  factory: string;
+  quoteToken: string;
+  quoteWrapper: string;
+  lockedSalt: string;
+  launchedToken: string;
+  launchedPool: string;
+  wrappedToken: string;
+  clearingTier: number;
+  clearingVolumeLots: number;
+  buyersRationed: boolean;
+  priorityLots: number;
+  levelLots: number;
+  marginalQuotaLots: number;
+  marginalDemandLots: number;
+  clearingPriceWei: string;
+  raisedWei: string;
+  poolTokenReserveWei: string;
+  poolQuoteReserveWei: string;
+  openingSpreadPerLotWei: string;
+  lpTotalSupply: string;
+  lpBurnedToDead: string;
+  executeBlock: number;
+  settleBlock: number;
+  eip712UserDecryptedOrders: Eip712DecryptedOrderRow[];
+  sideChannelReceipts?: SideChannelReceiptRow[];
+  txs: Record<string, string>;
+}
+
+export interface BnbRecoveredBidderRow {
+  orderId: number;
+  bidder: string;
+  wrappedWei: string;
+  submitTxHash: string;
+  submitBlock: number;
+  claimRefundTxHash: string;
+  decryptedRecoveredCWbnbWei: string;
+}
+
+export interface LiveBnbFactoryProof {
+  factory: string;
+  factoryLauncherCount: number;
+  launcher: string;
+  quoteToken: string;
+  quoteWrapper: string;
+  portalMinFloorWei: string;
+  lockedSalt: string;
+  predictedToken: string;
+  endsWith7777: boolean;
+  portalLockOwner: string;
+  portalLockType: number;
+  portalLockUsed: boolean;
+  fundedBidCount: number;
+  batchState: number;
+  stateName: string;
+  kmsAbiEncodedClearValues: string | null;
+  clearingPriceWei: string;
+  raisedWei: string;
+  settleBlock: number;
+  scopeNote: string;
+  eip712RecoveredBidders: BnbRecoveredBidderRow[];
+  txs: Record<string, string>;
+}
+
 export interface LiveDeploymentManifest {
   network: string;
   chainId: number;
@@ -188,6 +271,8 @@ export interface LiveDeploymentManifest {
   subQuorumFailProof?: SubQuorumFailProof;
   openDemoSaltLock?: OpenDemoSaltLockProof;
   discloseAclProof?: DiscloseAclProof;
+  marginalRationingProof?: MarginalRationingProof;
+  liveBnbFactoryProof?: LiveBnbFactoryProof;
   liveSideChannelReceipts?: SideChannelReceiptRow[];
 }
 

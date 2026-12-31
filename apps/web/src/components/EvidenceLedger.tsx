@@ -117,13 +117,13 @@ export function EvidenceLedger() {
               </h2>
               <p className="card-desc">
                 Measured directly from all {sideChannelRows.length} live BSC Testnet <code>submitBuy</code> receipts
-                across 3 deployed Launchers (team-controlled test bids). Every cold first-slot bid executes in{" "}
-                <code>5,804,966–5,804,970 gas</code> (244 logs, identical topic sequence) and every warm subsequent bid
-                executes in <code>5,888,088–5,888,112 gas</code> (max 24-gas calldata zero-byte delta, 242 logs,
+                across 4 deployed USD Launchers (team-controlled test bids). Every cold first-slot bid executes in{" "}
+                <code>5,804,958–5,804,970 gas</code> (244 logs, identical topic sequence) and every warm subsequent bid
+                executes in <code>5,888,064–5,888,112 gas</code> (max 48-gas calldata zero-byte delta, 242 logs,
                 identical topic sequence) — confirming bid quantity and limit tier do not leak through gas or logs.
               </p>
             </div>
-            <span className="badge badge-emerald">GAS DELTA ≤ 24 · LOGS IDENTICAL</span>
+            <span className="badge badge-emerald">GAS DELTA ≤ 48 · LOGS IDENTICAL</span>
           </div>
 
           <div

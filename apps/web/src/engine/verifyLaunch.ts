@@ -46,6 +46,7 @@ const SETTLE_ABI = parseAbi([
 
 const FACTORY_CHECK_ABI = parseAbi([
   "function isLauncher(address) view returns (bool)",
+  "function launcherCount() view returns (uint256)",
 ]);
 
 export type VerificationStatus = "idle" | "verifying" | "verified" | "mismatch" | "unreachable";
@@ -91,6 +92,28 @@ export interface LiveReceiptVerificationReport {
     allZeroCleartexts: boolean;
     txSucceeded: boolean;
     targetMatchesLauncher: boolean;
+    verified: boolean;
+  } | null;
+  marginalRationing?: {
+    launcher: Address;
+    factoryBound: boolean;
+    executeBlock: number;
+    buyersRationed: boolean;
+    clearingTier: number;
+    priorityLots: number;
+    levelLots: number;
+    parity: ParityMathResult;
+    lpToDeadWei: bigint;
+    verified: boolean;
+  } | null;
+  bnbFactory?: {
+    factory: Address;
+    launcher: Address;
+    launcherCount: number;
+    factoryBound: boolean;
+    saltEndsWith7777: boolean;
+    stateCode: number;
+    orderCount: number;
     verified: boolean;
   } | null;
 }
@@ -353,8 +376,12 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
   const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
   const taxProof = LIVE_DEPLOYMENT.postLaunchTaxProof;
   const quorumProof = LIVE_DEPLOYMENT.subQuorumFailProof;
+  const marginalProof = LIVE_DEPLOYMENT.marginalRationingProof;
+  const bnbProof = LIVE_DEPLOYMENT.liveBnbFactoryProof;
   const usdFactory = (LIVE_DEPLOYMENT.contracts.find((c) => c.name === "FirstcallLauncherFactory (USD)")?.address ??
     "0xBE2A2bD902788b366250E962497a046158e6199d") as Address;
+  const bnbFactory = (LIVE_DEPLOYMENT.contracts.find((c) => c.name === "FirstcallLauncherFactory (BNB)")?.address ??
+    "0x431c32855261689a68be7175218C11Ee9D226408") as Address;
 
   if (!liveRun) {
     return {
@@ -534,20 +561,148 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
       });
     }
 
-    const allVerified = evaluateLiveVerificationInvariants({
-      factoryBound,
-      settledLauncher,
-      executeReceiptStatus: executeReceipt.status,
-      executeReceiptTo: executeReceipt.to,
-      settleReceiptStatus: settleReceipt.status,
-      settleReceiptTo: settleReceipt.to,
-      parity,
-      lpToDeadWei: poolLogs?.lpToDeadWei ?? null,
-      lpOtherWei: poolLogs?.lpOtherWei ?? null,
-      saltCheck,
-      taxDispatchVerified: taxDispatch ? taxDispatch.verified : true,
-      subQuorumVerified: subQuorum ? subQuorum.verified : true,
-    });
+    // Verify 6-Wallet Marginal Rationing settled launch (FCRL) live if recorded
+    let marginalRationing: LiveReceiptVerificationReport["marginalRationing"] = null;
+    if (marginalProof?.launcher && marginalProof.txs?.executeLaunchTaxTokenV2) {
+      const mrLauncher = marginalProof.launcher as Address;
+      const mrPool = marginalProof.launchedPool as Address;
+      const mrToken = marginalProof.launchedToken as Address;
+      const [mrBound, mrClearing, mrPoolTokWei, mrResTuple, mrToken0, mrExecRc] = await Promise.all([
+        client.readContract({
+          address: usdFactory,
+          abi: FACTORY_CHECK_ABI,
+          functionName: "isLauncher",
+          args: [mrLauncher],
+        }),
+        client.readContract({
+          address: mrLauncher,
+          abi: FIRSTCALL_LAUNCHER_ABI,
+          functionName: "clearingPriceWei",
+        }),
+        client.readContract({
+          address: mrLauncher,
+          abi: FIRSTCALL_LAUNCHER_ABI,
+          functionName: "poolTokenWei",
+        }),
+        client.readContract({
+          address: mrLauncher,
+          abi: FIRSTCALL_LAUNCHER_ABI,
+          functionName: "result",
+          args: [1n],
+        }),
+        client.readContract({
+          address: mrPool,
+          abi: PAIR_ABI,
+          functionName: "token0",
+        }),
+        client.getTransactionReceipt({ hash: marginalProof.txs.executeLaunchTaxTokenV2 as Hex }),
+      ]);
+      const mrLogs = extractOpeningPoolLogs(mrExecRc.logs, mrPool);
+      const mrParity = mrLogs
+        ? computeOpeningParityFromReserves({
+            tokenAddress: mrToken,
+            token0: mrToken0,
+            reserve0: mrLogs.initialReserve0,
+            reserve1: mrLogs.initialReserve1,
+            clearingPriceWei: mrClearing,
+            supplyLots: BigInt(mrResTuple[2]),
+            poolTokenWei: mrPoolTokWei,
+          })
+        : null;
+      if (mrParity && mrLogs) {
+        marginalRationing = {
+          launcher: mrLauncher,
+          factoryBound: mrBound,
+          executeBlock: Number(mrExecRc.blockNumber),
+          buyersRationed: Boolean(mrResTuple[3]),
+          clearingTier: Number(mrResTuple[1]),
+          priorityLots: Number(mrResTuple[4]),
+          levelLots: Number(mrResTuple[5]),
+          parity: mrParity,
+          lpToDeadWei: mrLogs.lpToDeadWei,
+          verified:
+            mrBound &&
+            isReceiptStatusSuccess(mrExecRc.status) &&
+            Boolean(mrResTuple[3]) &&
+            mrParity.exactParity &&
+            mrLogs.lpToDeadWei > 0n &&
+            mrLogs.lpOtherWei === 0n,
+        };
+      }
+    }
+
+    // Verify Live BNB Factory proof (launcherCount >= 1, 0x7777 salt lock, REFUNDING) if recorded
+    let bnbFactoryReport: LiveReceiptVerificationReport["bnbFactory"] = null;
+    if (bnbProof?.launcher) {
+      const bnbLauncher = bnbProof.launcher as Address;
+      const [bnbCount, bnbBound, bnbState, bnbOrderCount, bnbLockedSalt] = await Promise.all([
+        client.readContract({
+          address: bnbFactory,
+          abi: FACTORY_CHECK_ABI,
+          functionName: "launcherCount",
+        }),
+        client.readContract({
+          address: bnbFactory,
+          abi: FACTORY_CHECK_ABI,
+          functionName: "isLauncher",
+          args: [bnbLauncher],
+        }),
+        client.readContract({
+          address: bnbLauncher,
+          abi: FIRSTCALL_LAUNCHER_ABI,
+          functionName: "batchState",
+        }),
+        client.readContract({
+          address: bnbLauncher,
+          abi: FIRSTCALL_LAUNCHER_ABI,
+          functionName: "orderCount",
+        }),
+        client.readContract({
+          address: bnbLauncher,
+          abi: FIRSTCALL_LAUNCHER_ABI,
+          functionName: "lockedSalt",
+        }),
+      ]);
+      const bnbSaltCheck = await verifySaltLockOnChain({
+        launcherAddress: bnbLauncher,
+        lockedSalt: bnbLockedSalt,
+        batchState: Number(bnbState),
+        rpcUrl: rpcUrl ?? ARCHIVE_CHAIN_97_RPCS[0],
+      });
+      bnbFactoryReport = {
+        factory: bnbFactory,
+        launcher: bnbLauncher,
+        launcherCount: Number(bnbCount),
+        factoryBound: bnbBound,
+        saltEndsWith7777: bnbSaltCheck.endsWith7777,
+        stateCode: Number(bnbState),
+        orderCount: Number(bnbOrderCount),
+        verified:
+          Number(bnbCount) >= 1 &&
+          bnbBound &&
+          bnbSaltCheck.endsWith7777 &&
+          Number(bnbOrderCount) >= 3 &&
+          Number(bnbState) === 8,
+      };
+    }
+
+    const allVerified =
+      evaluateLiveVerificationInvariants({
+        factoryBound,
+        settledLauncher,
+        executeReceiptStatus: executeReceipt.status,
+        executeReceiptTo: executeReceipt.to,
+        settleReceiptStatus: settleReceipt.status,
+        settleReceiptTo: settleReceipt.to,
+        parity,
+        lpToDeadWei: poolLogs?.lpToDeadWei ?? null,
+        lpOtherWei: poolLogs?.lpOtherWei ?? null,
+        saltCheck,
+        taxDispatchVerified: taxDispatch ? taxDispatch.verified : true,
+        subQuorumVerified: subQuorum ? subQuorum.verified : true,
+      }) &&
+      (marginalRationing ? marginalRationing.verified : true) &&
+      (bnbFactoryReport ? bnbFactoryReport.verified : true);
 
     return {
       status: allVerified ? "verified" : "mismatch",
@@ -564,6 +719,8 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
       saltCheck,
       taxDispatch,
       subQuorum,
+      marginalRationing,
+      bnbFactory: bnbFactoryReport,
     };
   } catch (err) {
     return {

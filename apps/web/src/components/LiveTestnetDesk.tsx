@@ -46,6 +46,7 @@ import { verifySaltLockOnChain, type SaltVerificationResult } from "../engine/sa
 import type { LiveReceiptVerificationReport } from "../engine/verifyLaunch";
 import { FairLaunchHero } from "./FairLaunchHero";
 import { JudgeTour, type JudgeTargetTab } from "./JudgeTour";
+import { LifecyclePlayback } from "./LifecyclePlayback";
 
 function shortAddr(addr: string | null | undefined): string {
   if (!addr || addr.toLowerCase() === ZERO_ADDRESS) return "None";
@@ -112,6 +113,8 @@ export function LiveTestnetDesk({
 
   // Zero-wallet Guest Burner FHE Bid state
   const [faucetStatus, setFaucetStatus] = useState<FaucetStatus | null>(null);
+  const [liveUsdFactoryCount, setLiveUsdFactoryCount] = useState<number | null>(null);
+  const [liveBnbFactoryCount, setLiveBnbFactoryCount] = useState<number | null>(null);
   const [guestLots, setGuestLots] = useState<number>(250);
   const [guestTier, setGuestTier] = useState<number>(6);
   const [guestBusyStep, setGuestBusyStep] = useState<string | null>(null);
@@ -177,7 +180,7 @@ export function LiveTestnetDesk({
     }
   }, [defaultOpenLauncher, settledLauncher, refreshLauncher]);
 
-  // Probe same-origin Cloudflare Pages /api/faucet availability (skips jsdom test env)
+  // Probe same-origin Cloudflare Pages /api/faucet & /api/status availability (skips jsdom test env)
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)) return;
@@ -190,6 +193,28 @@ export function LiveTestnetDesk({
       })
       .catch(() => {
         // Local dev without Pages Functions falls back gracefully
+      });
+    fetch("/api/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          json: {
+            ok?: boolean;
+            factories?: { usd?: { launcherCount?: number }; bnb?: { launcherCount?: number } };
+          } | null
+        ) => {
+          if (json?.ok && json.factories) {
+            if (typeof json.factories.usd?.launcherCount === "number") {
+              setLiveUsdFactoryCount(json.factories.usd.launcherCount);
+            }
+            if (typeof json.factories.bnb?.launcherCount === "number") {
+              setLiveBnbFactoryCount(json.factories.bnb.launcherCount);
+            }
+          }
+        }
+      )
+      .catch(() => {
+        // Graceful fallback to recorded manifest counts
       });
   }, []);
 
@@ -1046,7 +1071,17 @@ export function LiveTestnetDesk({
         )}
       </section>
 
-      {/* 2. Zero-Wallet 3-Step On-Chain Receipt Verifier */}
+      {/* 2. Full End-to-End 3-Min Lifecycle Playback & Dual-Factory Live Verifier */}
+      <LifecyclePlayback
+        verification={verification}
+        liveUsdFactoryCount={liveUsdFactoryCount}
+        liveBnbFactoryCount={liveBnbFactoryCount}
+        onVerifyLive={onVerifyLive}
+        onStartGuestBid={scrollToGuestBid}
+        onNavigateTab={onNavigateTab}
+      />
+
+      {/* 3. Zero-Wallet 3-Step On-Chain Receipt Verifier */}
       <JudgeTour
         verification={verification}
         onVerifyLive={onVerifyLive}
@@ -1129,6 +1164,20 @@ export function LiveTestnetDesk({
                         "TaxProcessor.dispatch() Revenue Flow",
                         LIVE_DEPLOYMENT.postLaunchTaxProof.txs.taxProcessorDispatch,
                         "Flap keeper auto-dispatched 24.322697 USD creator + 2.560284 USD Flap fee (team Testnet USD swap)",
+                      ]
+                    : null,
+                  LIVE_DEPLOYMENT.marginalRationingProof?.txs.executeLaunchTaxTokenV2
+                    ? [
+                        "6-Wallet Marginal Rationing Launch (FCRL)",
+                        LIVE_DEPLOYMENT.marginalRationingProof.txs.executeLaunchTaxTokenV2,
+                        `buyersRationed=true (k*=${LIVE_DEPLOYMENT.marginalRationingProof.clearingTier}, 50% pro-rata across 3 marginal wallets, 0 wei spread, EIP-712 verified)`,
+                      ]
+                    : null,
+                  LIVE_DEPLOYMENT.liveBnbFactoryProof?.txs.createLauncher
+                    ? [
+                        "BNB Factory Live Launcher (FCBN · launcherCount=1)",
+                        LIVE_DEPLOYMENT.liveBnbFactoryProof.txs.createLauncher,
+                        "Native BNB Factory 0x431c...6408 cloned + 0x7777 salt locked + 3 cWBNB FHE bids + 100% EIP-712 refund verified",
                       ]
                     : null,
                 ]

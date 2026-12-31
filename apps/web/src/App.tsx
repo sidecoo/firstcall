@@ -41,6 +41,8 @@ const INITIAL_VERIFICATION: LiveReceiptVerificationReport = {
   saltCheck: null,
   taxDispatch: null,
   subQuorum: null,
+  marginalRationing: null,
+  bnbFactory: null,
 };
 
 export function App() {

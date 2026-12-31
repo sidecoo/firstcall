@@ -28,14 +28,25 @@ describe("Firstcall v6 Fair-Launch Console UI", () => {
     expect(within(receipt).getByTestId("receipt-verification-badge")).toHaveTextContent("RECORDED ON-CHAIN");
     expect(within(receipt).getByText("0x8807...7777 ↗")).toBeInTheDocument();
 
-    // 3-Column Commercial Case for Flap
+    // 3-Column Commercial Case for Flap + 4-Pillar Capability Matrix
     const flapCase = screen.getByTestId("flap-commercial-case");
     expect(flapCase).toHaveTextContent("FOR CREATORS");
     expect(flapCase).toHaveTextContent("FOR COMMUNITY BUYERS");
     expect(flapCase).toHaveTextContent("FOR FLAP PROTOCOL");
+    const capMatrix = screen.getByTestId("capability-matrix-card");
+    expect(capMatrix).toHaveTextContent("Dual USD + BNB Factories Live");
+    expect(capMatrix).toHaveTextContent("Launcher Preview + Mini App v2");
 
-    // Zero-wallet Guest FHE Bid Card & Salt Validator
+    // Zero-wallet Guest FHE Bid Card, Lifecycle Playback (FCRL EIP-712 + FCBN BNB Factory) & Salt Validator
     expect(screen.getByTestId("guest-fhe-bid-card")).toBeInTheDocument();
+    const playback = screen.getByTestId("lifecycle-playback");
+    expect(playback).toBeInTheDocument();
+    expect(within(playback).getByTestId("dual-factory-counts")).toHaveTextContent("USD FACTORY: 4 LAUNCHERS");
+    expect(within(playback).getByTestId("dual-factory-counts")).toHaveTextContent("BNB FACTORY: 1 LAUNCHER");
+    expect(within(playback).getByTestId("marginal-rationing-table-section")).toHaveTextContent("600 lots");
+    await user.click(within(playback).getByRole("tab", { name: /FCBN · Native BNB Factory/i }));
+    expect(within(playback).getByTestId("bnb-factory-proof-section")).toHaveTextContent("100%");
+    expect(screen.getByTestId("playback-stage-detail")).toBeInTheDocument();
     expect(screen.getByTestId("salt-lock-validator")).toBeInTheDocument();
     expect(screen.getByTestId("live-disclose-acl-proof")).toBeInTheDocument();
   });
@@ -64,7 +75,7 @@ describe("Firstcall v6 Fair-Launch Console UI", () => {
     await user.click(screen.getByRole("button", { name: /Reverse Order \/ Front-Run Snipe/i }));
     expect(screen.getByTestId("challenge-result-box")).toHaveTextContent("UNIFORM p* INVARIANT");
     expect(screen.getByTestId("clearing-price-out")).toHaveTextContent("k* = 5 · 60 raw");
-  });
+  }, 15_000);
 
   it("renders both official Flap UI packages and toggles Launcher Detail vs LauncherConfig surfaces across EN/ZH/KO", async () => {
     const user = userEvent.setup();

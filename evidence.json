@@ -112,10 +112,17 @@
     "at": "2026-12-31T00:57:40Z"
   },
   {
+    "kind": "launch",
+    "chain": "bsc-testnet",
+    "ref": "script/live-c1-proofs.mjs",
+    "what": "Live Chain-97 6-wallet marginal rationing settled launch (FCRL) on USD Factory 0xBE2A...199d (usdFactoryLauncherCount=4) + BNB Factory 0x431c...6408 live proof (launcherCount=1): (1) USD Launcher 0xAcf7F0f77E9b5802021FB5A03CD83Bb31a86Ae46 locked 0x7777 salt (tx 0x106d...346a), received 6 independent FHE bids across 4 tiers (L=12,9,6,2), settled via Zama KMS (tx 0x5010...cd8b, blk 151608662) at k*=6 (p*=1.194051 USD/lot, buyersRationed=true, priority=1,600, level=4,400, 50% marginal fill), launched vanity token FCRL 0xa9Bc...7777 + V2 pool 0x0161...1541 (execute tx 0x9d4d...dc54, blk 151608715, 0-wei opening spread, 100% distributable LP burned), claimed all 6 orders in 3 batch-2 txs, and verified all 6 bidders via real Zama KMS EIP-712 User Decryption (#0=900, #1=700, #2=600, #3=500, #4=300, #5=0 + 100% cUSD refund); (2) BNB Factory Launcher 0x3d68428a2b6E66F1d7bC1d48F361788957509d98 (create tx 0xc994...6142) pre-locked 0x7777 salt predicting 0xDeCC...7777 (tx 0x41e5...8283), executed 3 ConfidentialWBNB.wrapNative + 3 real FHE submitBuy orders + 6x clearStep + Zama KMS settle (tx 0x3dc5...c1c0, blk 151609525, 160B all-zero sub-floor mask <2.5 tBNB Portal floor -> REFUNDING) + 3/3 EIP-712 verified 100% cWBNB principal refunds",
+    "at": "2026-12-31T03:02:30Z"
+  },
+  {
     "kind": "ui",
     "chain": "local-web",
     "ref": "apps/web/",
-    "what": "v6 Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + hardened Cloudflare Pages Function /api/faucet (pre-reserved KV/Cache API rate limit, same-origin check, serialized pending-nonce queue, redacted error strings): 27/27 Vitest PASS, 15-second public-vs-sealed interactive hero comparison, Fair-Launch Receipt card, live Chain-97 RPC receipt parity verifier (checks OWNER_MISMATCH, receipt status 0x1, and launcher target), zero-wallet ephemeral burner FHE bid flow with timeout/retry UI, live CREATE2 0x7777 lockedSalt validator, adversarial simulator challenges, and strict COOP/COEP/CSP _headers",
-    "at": "2026-12-31T00:52:00Z"
+    "what": "Wave C1 Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + hardened Cloudflare Pages Functions (/api/faucet & read-only /api/status): Vitest PASS, 15-second public-vs-sealed comparison, 4-pillar objective capability matrix, interactive 6-stage Full End-to-End Lifecycle Playback across FCRL (6-wallet marginal rationing EIP-712 table), FCLV (settled + TaxProcessor), and FCBN (BNB Factory launcherCount=1), live Chain-97 dual-pool & dual-factory RPC parity verifier (recomputing 0 wei spread on both FCLV & FCRL), zero-wallet 19.8s ephemeral burner FHE bid flow, live CREATE2 0x7777 lockedSalt validator, adversarial simulator challenges, and strict COOP/COEP/CSP _headers",
+    "at": "2026-12-31T03:05:00Z"
   }
 ]

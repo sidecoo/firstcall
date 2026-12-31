@@ -430,6 +430,71 @@ export function FairLaunchHero({
           </article>
         </div>
       </section>
+
+      {/* 4. Objective 4-Pillar End-to-End Integration Summary */}
+      <section
+        className="card capability-card"
+        aria-labelledby="capability-matrix-heading"
+        data-testid="capability-matrix-card"
+      >
+        <div className="card-header" style={{ marginBottom: "10px" }}>
+          <div>
+            <h2 id="capability-matrix-heading" className="card-title">
+              Four Integrated Pillars Verified Live on BSC Testnet (Chain 97)
+            </h2>
+            <p className="card-desc">
+              Many prototypes isolate a single layer — fixed-price vaults without price discovery, standalone pages
+              without Flap host UI packages, or fork-only contracts. Firstcall ships all four layers together on the
+              same immutable v2 codebase.
+            </p>
+          </div>
+          <span className="badge badge-emerald">10/10 SOURCIFY · ZERO MOCK PORTALS</span>
+        </div>
+
+        <div className="capability-grid">
+          <article className="capability-tile">
+            <div className="capability-kicker">01 · REAL FLAP PORTAL V1.3.0</div>
+            <h3>Dual USD + BNB Factories Live</h3>
+            <p>
+              Both <code className="mono">FirstcallLauncherFactory (USD)</code> and{" "}
+              <code className="mono">FirstcallLauncherFactory (BNB)</code> are live on Chain 97 with{" "}
+              <code className="mono">Portal.launchTaxTokenV2</code> pools, <code className="mono">0x7777</code> salt
+              locks, burned LP, and live <code className="mono">TaxProcessor</code> fee payouts.
+            </p>
+          </article>
+
+          <article className="capability-tile">
+            <div className="capability-kicker">02 · ZAMA FHE 32-TIER CLEARING</div>
+            <h3>Uniform Price &amp; Marginal Rationing</h3>
+            <p>
+              6-step homomorphic clearing (<code className="mono">&lt;= 14.71M</code> HCU) proved live on Chain 97 for
+              both full fills and 6-wallet 50% marginal pro-rata rationing with EIP-712 user-decrypted receipts and{" "}
+              <code className="mono">0 wei</code> opening pool spread.
+            </p>
+          </article>
+
+          <article className="capability-tile">
+            <div className="capability-kicker">03 · ZERO-WALLET CHAIN-97 DESK</div>
+            <h3>19.8s Live Bid &amp; RPC Verifier</h3>
+            <p>
+              In-browser <code className="mono">@zama-fhe/sdk@3.9.2</code> WASM encryption plus hardened{" "}
+              <code className="mono">/api/faucet</code> and <code className="mono">/api/status</code> let any judge
+              broadcast a real FHE bid in 19.8s and recompute opening V2 reserves live.
+            </p>
+          </article>
+
+          <article className="capability-tile">
+            <div className="capability-kicker">04 · DUAL OFFICIAL FLAP UI PACKAGES</div>
+            <h3>Launcher Preview + Mini App v2</h3>
+            <p>
+              Packaged with official <code className="mono">flap-vault-component-template</code> v0.1.56:{" "}
+              <code className="mono">launcher-config-preview/v1</code> (<code className="mono">check-source</code>{" "}
+              PASS) and Format-7 Standalone Mini App v2 (<code className="mono">app:e2e 6/6</code> &amp;{" "}
+              <code className="mono">verify-package</code> PASS, submitted in Flap Dev Group).
+            </p>
+          </article>
+        </div>
+      </section>
     </div>
   );
 }

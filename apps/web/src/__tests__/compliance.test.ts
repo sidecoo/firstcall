@@ -93,7 +93,13 @@ describe("Security headers, Official Flap Dual ZIPs, and public artifact consist
       path.join(WEB_ROOT, "index.html"),
       ...collectFiles(path.join(WEB_ROOT, "src"), [".ts", ".tsx", ".css"]),
       ...collectFiles(path.join(WEB_ROOT, "functions"), [".ts"]),
-    ].filter((f) => !f.endsWith("compliance.test.ts") && !f.endsWith("app.test.tsx") && !f.endsWith("faucet.test.ts"));
+    ].filter(
+      (f) =>
+        !f.endsWith("compliance.test.ts") &&
+        !f.endsWith("app.test.tsx") &&
+        !f.endsWith("faucet.test.ts") &&
+        !f.endsWith("status.test.ts")
+    );
 
     const docFiles = [
       path.join(REPO_ROOT, "README.md"),
