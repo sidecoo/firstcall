@@ -88,62 +88,96 @@ export function FairLaunchHero({
 
   return (
     <div className="hero-stack" data-testid="fair-launch-hero">
-      {/* 1. 15-Second Hero Banner */}
+      {/* 1. 15-Second Hero Banner (Balanced 2-Column Desktop Grid with Visual Clearing Anchor) */}
       <section className="hero-banner" aria-labelledby="hero-headline">
-        <div className="hero-banner-main">
-          <div className="brand-eyebrow">
-            <span className="brand-dot" aria-hidden="true" />
-            <span>FIRSTCALL · SEALED-BID FAIR LAUNCHES ON FLAP POOL LAUNCH</span>
-          </div>
-          <h1 id="hero-headline" className="hero-headline">
-            Nobody sees your bid before the market opens.
-          </h1>
-          <p className="hero-sub">
-            Subscribers submit Zama FHE-encrypted orders across 32 price tiers. After close, one uniform clearing price{" "}
-            <code className="mono">p*</code> seeds the PancakeSwap V2 pool at{" "}
-            <strong>exact opening parity</strong> with <code className="mono">creatorBuyQuote = 0</code> and burned LP.
-          </p>
+        <div className="hero-banner-grid">
+          <div className="hero-banner-main">
+            <div className="brand-eyebrow">
+              <span className="brand-dot" aria-hidden="true" />
+              <span>FIRSTCALL · SEALED-BID FAIR LAUNCHES ON FLAP POOL LAUNCH</span>
+            </div>
+            <h1 id="hero-headline" className="hero-headline">
+              Nobody sees your bid before the market opens.
+            </h1>
+            <p className="hero-sub">
+              Subscribers submit Zama FHE-encrypted orders across 32 price tiers. After close, one uniform clearing
+              price <code className="mono">p*</code> seeds the PancakeSwap V2 pool at{" "}
+              <strong>exact opening parity</strong> with <code className="mono">creatorBuyQuote = 0</code> and burned
+              LP.
+            </p>
 
-          <div className="hero-cta-row">
-            <button
-              type="button"
-              className="btn btn-amber hero-cta-primary"
-              onClick={onStartGuestBid}
-              data-testid="hero-guest-bid-cta"
-            >
-              {bidCtaLabel}
-            </button>
-            <button
-              type="button"
-              className="btn btn-active"
-              onClick={onVerifyLive}
-              disabled={verification.status === "verifying"}
-              data-testid="hero-verify-live-cta"
-            >
-              {verification.status === "verifying"
-                ? "Verifying Chain-97 Receipts..."
-                : isLiveVerified
-                  ? "Re-Verify Chain-97 Launch"
-                  : "Verify Real Launch on Chain 97"}
-            </button>
-            <a
-              href={settledFlapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn"
-              style={{ textDecoration: "none" }}
-            >
-              Open Live Pool on Flap ↗
-            </a>
+            <div className="hero-cta-row">
+              <button
+                type="button"
+                className="btn btn-amber hero-cta-primary"
+                onClick={onStartGuestBid}
+                data-testid="hero-guest-bid-cta"
+              >
+                {bidCtaLabel}
+              </button>
+              <button
+                type="button"
+                className="btn btn-active"
+                onClick={onVerifyLive}
+                disabled={verification.status === "verifying"}
+                data-testid="hero-verify-live-cta"
+              >
+                {verification.status === "verifying"
+                  ? "Verifying Chain-97 Receipts..."
+                  : isLiveVerified
+                    ? "Re-Verify Chain-97 Launch"
+                    : "Verify Real Launch on Chain 97"}
+              </button>
+              <a
+                href={settledFlapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn"
+                style={{ textDecoration: "none" }}
+              >
+                Open Live Pool on Flap ↗
+              </a>
+            </div>
           </div>
+
+          {/* Right Hero Proof Visual: eliminates desktop whitespace & anchors core technical edge */}
+          <aside className="hero-visual-panel" aria-label="Firstcall uniform clearing proof summary">
+            <div className="hero-visual-kicker">32-TIER FHE UNIFORM CLEARING</div>
+            <div className="hero-visual-headline">
+              64 sealed bids → 1 clearing price → 0 wei spread
+            </div>
+            <div className="hero-visual-bars" aria-hidden="true">
+              {[22, 30, 38, 48, 56, 68, 76, 86, 100, 92, 82, 70, 54, 40, 28, 18].map((pct, i) => (
+                <span
+                  key={i}
+                  className={`hero-vbar ${i === 8 ? "hero-vbar-star" : i < 8 ? "hero-vbar-win" : ""}`}
+                  style={{ height: `${pct}%` }}
+                />
+              ))}
+            </div>
+            <div className="hero-visual-metrics">
+              <div>
+                <span className="mono hero-vm-val">50% Pro-Rata</span>
+                <span className="hero-vm-lbl">FCRL 6-wallet live EIP-712</span>
+              </div>
+              <div>
+                <span className="mono hero-vm-val">64 Wallets</span>
+                <span className="hero-vm-lbl">16-tier fork stress · 0 dust</span>
+              </div>
+              <div>
+                <span className="mono hero-vm-val">10/10 Sourcify</span>
+                <span className="hero-vm-lbl">Frozen immutable v2 clones</span>
+              </div>
+            </div>
+          </aside>
         </div>
 
         {/* 3 Real Mainnet-to-Firstcall Anchor Metrics */}
         <div className="hero-stat-strip" aria-label="Empirical launch context">
           <div className="hero-stat">
-            <span className="hero-stat-val">27,622</span>
-            <span className="hero-stat-label">BSC Mainnet Flap Launches (72h)</span>
-            <span className="hero-stat-foot">Empirical context: 9.3% external block-0 buys</span>
+            <span className="hero-stat-val">9.3% · +60.1 BNB</span>
+            <span className="hero-stat-label">72h Mainnet Block-0 Extraction (27,622 Launches)</span>
+            <span className="hero-stat-foot">979 first-block wallets measured on standard bonding curves</span>
           </div>
           <div className="hero-stat">
             <span className="hero-stat-val">87.7% → 0%</span>
@@ -151,9 +185,9 @@ export function FairLaunchHero({
             <span className="hero-stat-foot">Firstcall sets creatorBuyQuote = 0 on-chain</span>
           </div>
           <div className="hero-stat hero-stat-accent">
-            <span className="hero-stat-val">32-Tier FHE</span>
-            <span className="hero-stat-label">Uniform Clearing · Exact Parity</span>
-            <span className="hero-stat-foot">Live on Flap Portal v1.3.0 (Chain 97)</span>
+            <span className="hero-stat-val">0 wei Spread</span>
+            <span className="hero-stat-label">FCLV &amp; FCRL Live V2 Pools (Chain 97)</span>
+            <span className="hero-stat-foot">Opening pool price matches uniform clearing p*</span>
           </div>
         </div>
       </section>
@@ -380,121 +414,118 @@ export function FairLaunchHero({
         )}
       </div>
 
-      {/* 3. One-Page Commercial Case for Flap (3 Columns) */}
-      <section className="card flap-case-card" aria-labelledby="flap-case-heading" data-testid="flap-commercial-case">
-        <div className="card-header" style={{ marginBottom: "10px" }}>
-          <div>
-            <h2 id="flap-case-heading" className="card-title">
-              Why Flap Benefits From Listing Firstcall on Pool Launch
-            </h2>
-            <p className="card-desc">
-              Flap already captures massive launch demand. Firstcall adds an opt-in sealed-bid Pool Launch tier where
-              creators keep transparent tax revenue, buyers share one opening price, and Flap collects protocol fees on
-              every post-launch trade.
-            </p>
+      {/* 3. One-Page Commercial Case for Flap + 4 Unique Differentiators (Collapsible Accordion to Keep Page Compact) */}
+      <details className="fc-accordion card flap-case-card" data-testid="flap-commercial-case">
+        <summary>
+          <span>
+            <strong>Why Flap Benefits From Listing Firstcall</strong>{" "}
+            <span className="accordion-sub">— Creators, Community Buyers, Flap Protocol &amp; 4 Core Differentiators</span>
+          </span>
+        </summary>
+
+        <div className="fc-accordion-body">
+          <div className="flap-case-grid">
+            <article className="flap-case-col">
+              <div className="flap-case-tag">FOR CREATORS</div>
+              <h3>Zero Sniped-Launch Optics, Full Tax Economics + Split Vault</h3>
+              <p>
+                Launch directly through <code className="mono">Portal.launchTaxTokenV2</code> with{" "}
+                <code className="mono">creatorBuyQuote = 0</code>, pre-locked <code className="mono">0x7777</code>{" "}
+                vanity salt, and burned LP — earning transparent post-launch tax revenue via{" "}
+                <code className="mono">MARKETING</code> (<code className="mono">24.32 USD</code> verified live on Chain
+                97) or splitting fees proportionally via our additive <code className="mono">FirstcallTaxSplitVault</code>.
+              </p>
+            </article>
+
+            <article className="flap-case-col">
+              <div className="flap-case-tag">FOR COMMUNITY BUYERS</div>
+              <h3>Sealed Demand, Uniform Entry &amp; Principal Safety</h3>
+              <p>
+                Bid size and max price stay FHE-encrypted across 32 tiers until close. Every winner clears at one
+                uniform price <code className="mono">p*</code> matching opening V2 reserves. Below-quorum (&lt;3 funded
+                orders) or below-floor batches mask all 5 public fields to zero and return 100% of escrowed principal.
+              </p>
+            </article>
+
+            <article className="flap-case-col">
+              <div className="flap-case-tag">FOR FLAP PROTOCOL</div>
+              <h3>Zero New Custody Risk, Native Protocol Fee Flow</h3>
+              <p>
+                Uses unmodified Flap Portal, <code className="mono">TaxProcessor</code>, and PancakeSwap V2 pools —
+                Flap&apos;s keeper auto-dispatched <code className="mono">2.56 USD</code> in protocol fees on our
+                Chain-97 swap proof. Immutable launchers prevent admin key abuse, paired with official Flap Launcher +
+                Mini App v3 Sealed Bid Ticket support.
+              </p>
+            </article>
           </div>
-          <span className="badge badge-emerald">NATIVE FLAP PORTAL V1.3.0</span>
-        </div>
 
-        <div className="flap-case-grid">
-          <article className="flap-case-col">
-            <div className="flap-case-tag">FOR CREATORS</div>
-            <h3>Zero Sniped-Launch Optics, Full Tax Economics</h3>
-            <p>
-              Launch directly through <code className="mono">Portal.launchTaxTokenV2</code> with{" "}
-              <code className="mono">creatorBuyQuote = 0</code>, pre-locked <code className="mono">0x7777</code> vanity
-              salt, and burned LP — while earning transparent post-launch tax revenue via Flap&apos;s{" "}
-              <code className="mono">MARKETING</code> slot (<code className="mono">24.32 USD</code> verified live on
-              Chain 97 in Testnet USD).
-            </p>
-          </article>
+          <div
+            style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid var(--border-hairline)" }}
+            data-testid="capability-matrix-card"
+          >
+            <div className="card-header" style={{ marginBottom: "10px", paddingBottom: "8px" }}>
+              <div>
+                <h2 id="capability-matrix-heading" className="card-title">
+                  Firstcall&apos;s Four Unique Differentiators on Flap Pool Launch
+                </h2>
+                <p className="card-desc">
+                  32-tier homomorphic uniform clearing, 0 wei nominal opening spread, 50% marginal pro-rata rationing,
+                  and dual USD + BNB factories — verified end-to-end on immutable v2 contracts.
+                </p>
+              </div>
+              <span className="badge badge-emerald">10/10 SOURCIFY · DUAL QUOTE FACTORIES</span>
+            </div>
 
-          <article className="flap-case-col">
-            <div className="flap-case-tag">FOR COMMUNITY BUYERS</div>
-            <h3>Sealed Demand, Uniform Entry &amp; Principal Safety</h3>
-            <p>
-              Bid size and max price stay FHE-encrypted across 32 tiers until close. Every winner clears at one uniform
-              price <code className="mono">p*</code> matching opening V2 reserves. Below-quorum (&lt;3 funded orders) or
-              below-floor batches mask all 5 public fields to zero and return 100% of escrowed principal.
-            </p>
-          </article>
+            <div className="capability-grid">
+              <article className="capability-tile">
+                <div className="capability-kicker">01 · DUAL USD + BNB FACTORIES</div>
+                <h3>Dual USD + BNB Factories Live</h3>
+                <p>
+                  <code className="mono">FirstcallLauncherFactory (USD)</code> settled 2 live{" "}
+                  <code className="mono">0x7777</code> V2 pools (<code className="mono">FCLV</code>,{" "}
+                  <code className="mono">FCRL</code>) + <code className="mono">TaxProcessor</code> payouts on Chain
+                  97; <code className="mono">FirstcallLauncherFactory (BNB)</code> proved live Chain-97 clone,{" "}
+                  <code className="mono">0x7777</code> salt, 3 <code className="mono">cWBNB</code> FHE bids &amp; KMS{" "}
+                  <code className="mono">REFUNDING</code> (full <code className="mono">3.0 BNB</code> graduation
+                  verified on Chain-97 fork).
+                </p>
+              </article>
 
-          <article className="flap-case-col">
-            <div className="flap-case-tag">FOR FLAP PROTOCOL</div>
-            <h3>Zero New Custody Risk, Native Protocol Fee Flow</h3>
-            <p>
-              Uses unmodified Flap Portal, <code className="mono">TaxProcessor</code>, and PancakeSwap V2 pools — Flap&apos;s
-              keeper auto-dispatched <code className="mono">2.56 USD</code> in protocol fees on our Chain-97 swap proof.
-              Immutable launchers prevent admin key abuse, paired with official Flap Launcher + Mini App v2 UI packages.
-            </p>
-          </article>
-        </div>
-      </section>
+              <article className="capability-tile">
+                <div className="capability-kicker">02 · 32-TIER UNIFORM CLEARING</div>
+                <h3>Uniform Price &amp; 50% Marginal Rationing</h3>
+                <p>
+                  6-step homomorphic clearing (<code className="mono">&lt;= 14.71M</code> HCU) proved live on Chain 97
+                  for 6-wallet 50% marginal pro-rata rationing (<code className="mono">FCRL</code>, EIP-712 decrypted)
+                  and fork-stressed to <strong>64 wallets across 16 price tiers</strong> at{" "}
+                  <code className="mono">0 wei</code> opening pool spread.
+                </p>
+              </article>
 
-      {/* 4. Objective 4-Pillar End-to-End Integration Summary */}
-      <section
-        className="card capability-card"
-        aria-labelledby="capability-matrix-heading"
-        data-testid="capability-matrix-card"
-      >
-        <div className="card-header" style={{ marginBottom: "10px" }}>
-          <div>
-            <h2 id="capability-matrix-heading" className="card-title">
-              Four Integrated Pillars Verified Live on BSC Testnet (Chain 97)
-            </h2>
-            <p className="card-desc">
-              Many prototypes isolate a single layer — fixed-price vaults without price discovery, standalone pages
-              without Flap host UI packages, or fork-only contracts. Firstcall ships all four layers together on the
-              same immutable v2 codebase.
-            </p>
+              <article className="capability-tile">
+                <div className="capability-kicker">03 · IN-FLAP SEALED BID TICKET</div>
+                <h3>Zero-Wallet Bid + /seal Ticket Flow</h3>
+                <p>
+                  In-browser <code className="mono">@zama-fhe/sdk@3.9.2</code> WASM encryption powers both zero-wallet
+                  Chain-97 guest bids and wallet-bound <code className="mono">/seal</code> Sealed Bid Tickets pasted
+                  directly into Flap Mini App v3 for <code className="mono">sdk.writeContract</code> execution.
+                </p>
+              </article>
+
+              <article className="capability-tile">
+                <div className="capability-kicker">04 · ADDITIVE TAX-SPLIT VAULT &amp; UI</div>
+                <h3>Launcher Preview + Mini App v3</h3>
+                <p>
+                  Official <code className="mono">launcher-config-preview/v1</code> and Format-7 Standalone Mini App
+                  (v2 submitted + additive v3 with Sealed Bid Tickets) plus additive{" "}
+                  <code className="mono">FirstcallTaxSplitVault</code> splitting Flap creator tax revenue to
+                  contributors with zero changes to frozen contracts.
+                </p>
+              </article>
+            </div>
           </div>
-          <span className="badge badge-emerald">10/10 SOURCIFY · ZERO MOCK PORTALS</span>
         </div>
-
-        <div className="capability-grid">
-          <article className="capability-tile">
-            <div className="capability-kicker">01 · REAL FLAP PORTAL V1.3.0</div>
-            <h3>Dual USD + BNB Factories Live</h3>
-            <p>
-              Both <code className="mono">FirstcallLauncherFactory (USD)</code> and{" "}
-              <code className="mono">FirstcallLauncherFactory (BNB)</code> are live on Chain 97 with{" "}
-              <code className="mono">Portal.launchTaxTokenV2</code> pools, <code className="mono">0x7777</code> salt
-              locks, burned LP, and live <code className="mono">TaxProcessor</code> fee payouts.
-            </p>
-          </article>
-
-          <article className="capability-tile">
-            <div className="capability-kicker">02 · ZAMA FHE 32-TIER CLEARING</div>
-            <h3>Uniform Price &amp; Marginal Rationing</h3>
-            <p>
-              6-step homomorphic clearing (<code className="mono">&lt;= 14.71M</code> HCU) proved live on Chain 97 for
-              both full fills and 6-wallet 50% marginal pro-rata rationing with EIP-712 user-decrypted receipts and{" "}
-              <code className="mono">0 wei</code> opening pool spread.
-            </p>
-          </article>
-
-          <article className="capability-tile">
-            <div className="capability-kicker">03 · ZERO-WALLET CHAIN-97 DESK</div>
-            <h3>19.8s Live Bid &amp; RPC Verifier</h3>
-            <p>
-              In-browser <code className="mono">@zama-fhe/sdk@3.9.2</code> WASM encryption plus hardened{" "}
-              <code className="mono">/api/faucet</code> and <code className="mono">/api/status</code> let any judge
-              broadcast a real FHE bid in 19.8s and recompute opening V2 reserves live.
-            </p>
-          </article>
-
-          <article className="capability-tile">
-            <div className="capability-kicker">04 · DUAL OFFICIAL FLAP UI PACKAGES</div>
-            <h3>Launcher Preview + Mini App v2</h3>
-            <p>
-              Packaged with official <code className="mono">flap-vault-component-template</code> v0.1.56:{" "}
-              <code className="mono">launcher-config-preview/v1</code> (<code className="mono">check-source</code>{" "}
-              PASS) and Format-7 Standalone Mini App v2 (<code className="mono">app:e2e 6/6</code> &amp;{" "}
-              <code className="mono">verify-package</code> PASS, submitted in Flap Dev Group).
-            </p>
-          </article>
-        </div>
-      </section>
+      </details>
     </div>
   );
 }

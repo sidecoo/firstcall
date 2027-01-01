@@ -35,7 +35,7 @@ jobs:
         run: forge test --no-match-path "test/*Fork*.t.sol" -vv
 
   verify-flap-packages:
-    name: Verify Official Flap Launcher & Mini App v2 Packages
+    name: Verify Official Flap Launcher & Mini App Packages (v1/v2/v3)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -46,17 +46,22 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify exact SHA-256 of both official Flap UI ZIPs
+      - name: Verify exact SHA-256 of official Flap UI ZIPs (v1, v2 untouched + v3 additive)
         run: |
           EXPECTED_LAUNCHER="d286ffba798e319f360b6f46b679d8abb44a33aa3c85e9668c8fdd08ac4db8ad"
           ACTUAL_LAUNCHER="$(sha256sum widget/firstcall-launcher-config-preview-v1.zip | awk '{print $1}')"
           echo "Launcher ZIP SHA-256: $ACTUAL_LAUNCHER"
           test "$ACTUAL_LAUNCHER" = "$EXPECTED_LAUNCHER"
 
-          EXPECTED_MINIAPP="9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e"
-          ACTUAL_MINIAPP="$(sha256sum widget/firstcall-miniapp-v2.zip | awk '{print $1}')"
-          echo "Mini App v2 ZIP SHA-256: $ACTUAL_MINIAPP"
-          test "$ACTUAL_MINIAPP" = "$EXPECTED_MINIAPP"
+          EXPECTED_MINIAPP_V2="9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e"
+          ACTUAL_MINIAPP_V2="$(sha256sum widget/firstcall-miniapp-v2.zip | awk '{print $1}')"
+          echo "Mini App v2 ZIP SHA-256: $ACTUAL_MINIAPP_V2"
+          test "$ACTUAL_MINIAPP_V2" = "$EXPECTED_MINIAPP_V2"
+
+          EXPECTED_MINIAPP_V3="8650dbbc8a175fb8ccede2e33603970c1799279bce93360ceb92334ebe99bdf7"
+          ACTUAL_MINIAPP_V3="$(sha256sum widget/firstcall-miniapp-v3.zip | awk '{print $1}')"
+          echo "Mini App v3 ZIP SHA-256: $ACTUAL_MINIAPP_V3"
+          test "$ACTUAL_MINIAPP_V3" = "$EXPECTED_MINIAPP_V3"
 
       - name: Run official Flap launcher:check-source and app:verify-package
         run: |
@@ -66,7 +71,8 @@ jobs:
           mkdir -p src/vaults/firstcall
           cp -r "$GITHUB_WORKSPACE/widget/mini-app/." src/vaults/firstcall/
           npx --yes yarn@1.22.22 launcher:check-source "$GITHUB_WORKSPACE/widget/launcher-ui"
-          npx --yes yarn@1.22.22 app:verify-package "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v2.zip"
+          node scripts/vault-verify-package.mjs "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v2.zip" --self-contained
+          npx --yes yarn@1.22.22 app:verify-package "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v3.zip"
 
   web:
     name: Web Console Typecheck, Tests & Build

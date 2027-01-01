@@ -1,15 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, encodeFunctionData, parseAbi, type Address, type Hex } from "viem";
 import {
   evaluateSaltLock,
   predictFlapTokenAddress,
+  verifySaltLockOnChain,
 } from "../engine/saltVerifier";
 import {
+  ARCHIVE_CHAIN_97_RPCS,
+  classifyVerificationStatus,
   computeOpeningParityFromReserves,
   evaluateLiveVerificationInvariants,
   evaluateSubQuorumSettleProof,
   inspectSubQuorumSettleInput,
 } from "../engine/verifyLaunch";
+import { CHAIN_97_RPCS } from "../engine/chain97";
+import {
+  decodeSealedBidTicket,
+  encodeSealedBidTicket,
+  verifyTicketBinding,
+  type SealedBidTicket,
+} from "../engine/sealedTicket";
 import {
   HERO_DEFAULT_BIDDERS,
   runFairLaunchComparison,
@@ -333,5 +343,120 @@ describe("v6 Salt Validator, Live Receipt Parity Math & Permutation Invariance",
     });
     expect(wrongTarget.targetMatchesLauncher).toBe(false);
     expect(wrongTarget.verified).toBe(false);
+  });
+
+  it("places HTTPS-443 RPC first, falls back cleanly when first RPC returns blocked HTML, and classifies RPC_UNAVAILABLE as unreachable (never mismatch)", async () => {
+    // 1. Standard port 443 endpoint must be first in both lists (avoids :8545 firewall/AdGuard blocks)
+    expect(ARCHIVE_CHAIN_97_RPCS[0]).toBe("https://bsc-testnet.bnbchain.org");
+    expect(CHAIN_97_RPCS[0]).toBe("https://bsc-testnet.bnbchain.org");
+
+    // 2. RPC_UNAVAILABLE must ALWAYS classify as "unreachable", NEVER "mismatch"
+    expect(
+      classifyVerificationStatus({ allVerified: false, saltStatus: "RPC_UNAVAILABLE" }).status
+    ).toBe("unreachable");
+    expect(
+      classifyVerificationStatus({
+        allVerified: false,
+        saltStatus: "VALID_LOCKED_USED",
+        bnbSaltStatus: "RPC_UNAVAILABLE",
+      }).status
+    ).toBe("unreachable");
+    expect(
+      classifyVerificationStatus({ allVerified: false, saltStatus: "OWNER_MISMATCH" }).status
+    ).toBe("mismatch");
+
+    // 3. Simulate first RPC returning blocked HTML page while second RPC succeeds (using real Chain-97 RPC URLs)
+    const settledLauncher = LIVE_DEPLOYMENT.liveUsdPortalProof!.settledLauncher as Address;
+    const settledSalt = LIVE_DEPLOYMENT.liveUsdPortalProof!.lockedSalt as Hex;
+    const encodedGetSaltLock = encodeAbiParameters(
+      [{ type: "address" }, { type: "uint8" }, { type: "bool" }],
+      [settledLauncher, 0, true]
+    );
+    const encodedMulticall3 = encodeAbiParameters(
+      [
+        {
+          type: "tuple[]",
+          components: [
+            { name: "success", type: "bool" },
+            { name: "returnData", type: "bytes" },
+          ],
+        },
+      ],
+      [[{ success: true, returnData: encodedGetSaltLock }]]
+    );
+    const blockedSeedRpc = ARCHIVE_CHAIN_97_RPCS[1]; // :8545 seed simulated as blocked HTML
+    const healthyHttpsRpc = ARCHIVE_CHAIN_97_RPCS[0]; // HTTPS 443 fallback
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.startsWith(blockedSeedRpc)) {
+        return new Response("<!doctype html><html><body>403 Blocked by AdGuard</body></html>", {
+          status: 403,
+          headers: { "content-type": "text/html" },
+        });
+      }
+      const rawBody = typeof init?.body === "string" ? init.body : "{}";
+      const reqBody = JSON.parse(rawBody);
+      const mkRes = (item: { id?: number; params?: Array<{ to?: string }> }) => {
+        const toAddr = item.params?.[0]?.to?.toLowerCase() ?? "";
+        const result = toAddr === "0xca11bde05977b3631167028862be2a173976ca11" ? encodedMulticall3 : encodedGetSaltLock;
+        return {
+          jsonrpc: "2.0",
+          id: item.id ?? 1,
+          result,
+        };
+      };
+      const payload = Array.isArray(reqBody) ? reqBody.map(mkRes) : mkRes(reqBody);
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    try {
+      const res = await verifySaltLockOnChain({
+        launcherAddress: settledLauncher,
+        lockedSalt: settledSalt,
+        batchState: 9,
+        rpcUrls: [blockedSeedRpc, healthyHttpsRpc],
+      });
+      expect(res.status).toBe("VALID_LOCKED_USED");
+      expect(res.endsWith7777).toBe(true);
+      expect(res.creatorVetoClosed).toBe(true);
+      expect(mockFetch.mock.calls.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("encodes, decodes, and enforces wallet/launcher binding on FC1 Sealed Bid Tickets", () => {
+    const sample: SealedBidTicket = {
+      v: 1,
+      chainId: 97,
+      launcher: "0xA2Bb9bf629D193B272c3Df1e759278Da402A6749",
+      bidder: "0x83dCEFE4403086d2B2b0D8E9cE9F642D189B4eF9",
+      ladderId: ("0x" + "ab".repeat(32)) as Hex,
+      qHandle: ("0x" + "12".repeat(32)) as Hex,
+      lHandle: ("0x" + "34".repeat(32)) as Hex,
+      proof: "0xdeadbeef01020304",
+      requiredEscrowWei: "298512750000000000000",
+      createdAtSec: 1767270000,
+    };
+
+    const encoded = encodeSealedBidTicket(sample);
+    expect(encoded.startsWith("FC1:")).toBe(true);
+    const decoded = decodeSealedBidTicket(encoded);
+    expect(decoded).toEqual(sample);
+
+    expect(verifyTicketBinding(decoded, sample.launcher, sample.bidder).ok).toBe(true);
+    // Replay from a different wallet MUST be rejected
+    expect(
+      verifyTicketBinding(decoded, sample.launcher, "0x000000000000000000000000000000000000dEaD").ok
+    ).toBe(false);
+    // Wrong launcher MUST be rejected
+    expect(
+      verifyTicketBinding(decoded, "0xc0Df8A16E33711C6443CD0557224C721eb821E9E", sample.bidder).ok
+    ).toBe(false);
   });
 });

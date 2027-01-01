@@ -1,14 +1,20 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveTestnetDesk } from "./components/LiveTestnetDesk";
 import { SimulatorDesk } from "./components/SimulatorDesk";
 import { WidgetWorkbench } from "./components/WidgetWorkbench";
 import { VisibilityPanel } from "./components/VisibilityPanel";
 import { EvidenceLedger } from "./components/EvidenceLedger";
+import { SealTicketPage } from "./components/SealTicketPage";
 import { EVIDENCE_DATA, VISIBILITY_DATA } from "./engine/data";
 import {
   verifySettledLaunchLive,
   type LiveReceiptVerificationReport,
 } from "./engine/verifyLaunch";
+
+function isSealPathname(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.location.pathname.replace(/\/+$/, "") === "/seal";
+}
 
 type DeskTabId = "live" | "simulator" | "workbench" | "visibility" | "evidence";
 
@@ -21,7 +27,7 @@ interface DeskTabDef {
 const DESK_TABS: DeskTabDef[] = [
   { id: "live", label: "Fair Launch & Live Chain-97", count: "FHE" },
   { id: "simulator", label: "K=32 Simulator & Snipe Lab", count: "K=32" },
-  { id: "workbench", label: "Flap Official UI Packages", count: "2 PKGs" },
+  { id: "workbench", label: "Flap Official UI Packages", count: "v3 PKGs" },
   { id: "visibility", label: "Selective Visibility", count: String(VISIBILITY_DATA.facts.length) },
   { id: "evidence", label: "Evidence & Security", count: String(EVIDENCE_DATA.length) },
 ];
@@ -46,10 +52,29 @@ const INITIAL_VERIFICATION: LiveReceiptVerificationReport = {
 };
 
 export function App() {
+  const [routeMode, setRouteMode] = useState<"console" | "seal">(() =>
+    isSealPathname() ? "seal" : "console"
+  );
   const [activeTab, setActiveTab] = useState<DeskTabId>("live");
   const [verification, setVerification] =
     useState<LiveReceiptVerificationReport>(INITIAL_VERIFICATION);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    const onPopState = () => setRouteMode(isSealPathname() ? "seal" : "console");
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigateRoute = useCallback((target: "console" | "seal") => {
+    setRouteMode(target);
+    if (typeof window !== "undefined" && window.history?.pushState) {
+      const nextPath = target === "seal" ? "/seal" : "/";
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({}, "", nextPath);
+      }
+    }
+  }, []);
 
   const handleVerifyLive = useCallback(async () => {
     setVerification((prev) => ({ ...prev, status: "verifying", error: null }));
@@ -97,6 +122,18 @@ export function App() {
         <nav className="topbar-links" aria-label="External project links">
           <span className="badge badge-emerald">REAL FLAP PORTAL V1.3.0</span>
           <a
+            href={routeMode === "seal" ? "/" : "/seal"}
+            className={`badge ${routeMode === "seal" ? "badge-amber" : "badge-neutral"}`}
+            style={{ textDecoration: "none" }}
+            onClick={(e) => {
+              e.preventDefault();
+              navigateRoute(routeMode === "seal" ? "console" : "seal");
+            }}
+            data-testid="topbar-seal-link"
+          >
+            {routeMode === "seal" ? "← Main Console" : "Seal Bid Ticket (/seal)"}
+          </a>
+          <a
             href="https://github.com/sidecoo/firstcall"
             target="_blank"
             rel="noopener noreferrer"
@@ -117,7 +154,13 @@ export function App() {
         </nav>
       </header>
 
-      <div className="desk-tablist-wrap">
+      {routeMode === "seal" ? (
+        <main>
+          <SealTicketPage onBackHome={() => navigateRoute("console")} />
+        </main>
+      ) : (
+        <>
+          <div className="desk-tablist-wrap">
         <div
           role="tablist"
           aria-label="Firstcall console workspaces"
@@ -198,11 +241,13 @@ export function App() {
           {activeTab === "evidence" && <EvidenceLedger />}
         </div>
       </main>
+        </>
+      )}
 
       <footer className="desk-footer">
         <div>
           <strong>Firstcall</strong> · Immutable 32-tier FHE Launcher for Flap Pool Launch (<code>lf-v1</code>,{" "}
-          <code>launcher-config-preview/v1</code> &amp; Standalone Mini App v2) ·{" "}
+          <code>launcher-config-preview/v1</code> &amp; Standalone Mini App v2/v3) ·{" "}
           <a
             href="https://github.com/sidecoo/firstcall"
             target="_blank"

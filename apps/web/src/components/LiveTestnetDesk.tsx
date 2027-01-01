@@ -47,6 +47,8 @@ import type { LiveReceiptVerificationReport } from "../engine/verifyLaunch";
 import { FairLaunchHero } from "./FairLaunchHero";
 import { JudgeTour, type JudgeTargetTab } from "./JudgeTour";
 import { LifecyclePlayback } from "./LifecyclePlayback";
+import { BidderPerspectiveSwitcher } from "./BidderPerspectiveSwitcher";
+import { MiniAuctionPanel } from "./MiniAuctionPanel";
 
 function shortAddr(addr: string | null | undefined): string {
   if (!addr || addr.toLowerCase() === ZERO_ADDRESS) return "None";
@@ -290,18 +292,28 @@ export function LiveTestnetDesk({
   };
 
   /**
-   * Zero-Wallet One-Click Guest FHE Bid:
-   * Generates an ephemeral in-memory burner wallet -> drips gas via /api/faucet ->
-   * mints free Testnet USD -> approves & wraps cUSD -> authorizes Launcher operator ->
-   * encrypts (q, L) locally in browser WASM -> broadcasts real submitBuy on Chain 97.
+   * Zero-Wallet One-Click Guest FHE Bid (Hardened P1-1):
+   *   1. Generates ephemeral burner strictly in browser memory & encrypts (q, L) locally in WASM FIRST
+   *      (zero tBNB faucet waste if user navigates away or WASM init fails).
+   *   2. Requests gas-only 0.0018 tBNB drip from /api/faucet only AFTER encryption succeeds.
+   *   3. Uses explicit monotonic local nonce tracking across mint -> approve -> wrap -> setOperator -> submitBuy
+   *      so load-balanced RPC replicas can never trigger stale-nonce errors.
+   *   4. Captures exact stage-level diagnostics on any failure for rapid debugging.
    */
   const handleGuestBurnerBid = async () => {
     setGuestError(null);
     setGuestReceipt(null);
+    let currentStage = "init";
+    let burnerAddrDiag: string | null = null;
+    let faucetTxDiag: string | null = null;
+    let lastTxDiag: string | null = null;
+    const tStart = performance.now();
+
     try {
+      currentStage = "stage-1-load-launcher";
       let targetSnap = snapshot;
       if (!targetSnap || targetSnap.stateName !== "OPEN") {
-        setGuestBusyStep("Stage 1/6: Loading live Chain-97 OPEN Demo Launcher...");
+        setGuestBusyStep("Stage 1/5: Loading live Chain-97 OPEN Demo Launcher...");
         targetSnap = await readLiveLauncherSnapshot(defaultOpenLauncher);
         setSnapshot(targetSnap);
       }
@@ -316,16 +328,31 @@ export function LiveTestnetDesk({
       // Stage 1: Generate ephemeral burner account strictly in browser memory
       const burnerKey = generatePrivateKey();
       const burnerAccount = privateKeyToAccount(burnerKey);
-      const transport = fallback(CHAIN_97_RPCS.map((u) => http(u, { timeout: 20_000, retryCount: 1 })));
-      const pub = getPublicTestnetClient();
-      const burnerWallet = createWalletClient({
-        account: burnerAccount,
-        chain: bscTestnet,
-        transport,
+      burnerAddrDiag = burnerAccount.address;
+
+      // Stage 2: Encrypt (q, L) locally in browser WASM BEFORE touching the testnet gas faucet!
+      currentStage = "stage-2-wasm-encrypt";
+      let activeFhe = fheSession;
+      if (!activeFhe) {
+        setGuestBusyStep("Stage 2/5: Initializing @zama-fhe/sdk@3.9.2 WASM worker (encrypt-before-faucet)...");
+        activeFhe = await getOrInitializeBrowserFheSession({ walletAddress: null });
+        setFheSession(activeFhe);
+      }
+      setGuestBusyStep(
+        `Stage 2/5: Encrypting (q=${guestLots} lots, tier L=${guestTier}) locally in browser WASM...`
+      );
+      const enc = await activeFhe.encryptBid({
+        launcherAddress: targetSnap.launcherAddress,
+        bidderAddress: burnerAccount.address,
+        lots: guestLots,
+        limitTier: guestTier,
       });
 
-      // Stage 2: Request gas-only testnet drip from same-origin /api/faucet
-      setGuestBusyStep(`Stage 2/6: Funding ephemeral burner ${shortAddr(burnerAccount.address)} with gas-only tBNB...`);
+      // Stage 3: Request gas-only testnet drip from same-origin /api/faucet (only after encryption succeeded)
+      currentStage = "stage-3-faucet-drip";
+      setGuestBusyStep(
+        `Stage 3/5: Encrypted in ${(enc.encryptMs / 1000).toFixed(1)}s — funding burner ${shortAddr(burnerAccount.address)} via /api/faucet...`
+      );
       const faucetRes = await fetch("/api/faucet", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -339,11 +366,21 @@ export function LiveTestnetDesk({
       if (!faucetRes.ok || !faucetJson.ok) {
         throw new Error(
           faucetJson.error ??
-            "Testnet gas faucet unavailable. Connect a MetaMask/Rabby wallet on BSC Testnet below to submit."
+            `Testnet gas faucet unavailable (HTTP ${faucetRes.status}). Connect a MetaMask/Rabby wallet on BSC Testnet below to submit.`
         );
       }
+      faucetTxDiag = faucetJson.txHash ?? null;
+
+      const transport = fallback(CHAIN_97_RPCS.map((u) => http(u, { timeout: 20_000, retryCount: 1 })));
+      const pub = getPublicTestnetClient();
+      const burnerWallet = createWalletClient({
+        account: burnerAccount,
+        chain: bscTestnet,
+        transport,
+      });
 
       // Wait until burner wallet sees tBNB balance on RPC
+      currentStage = "stage-3b-wait-gas";
       const requiredGasWei = ORDER_FEE_WEI + 800_000_000_000_000n;
       let gasArrived = false;
       const deadlineMs = Date.now() + 30_000;
@@ -358,14 +395,20 @@ export function LiveTestnetDesk({
       if (!gasArrived) {
         const faucetRef = faucetJson.txHash ? ` (faucet tx ${shortAddr(faucetJson.txHash)})` : "";
         throw new Error(
-          `Testnet gas did not arrive within 30s${faucetRef}. RPC confirmation may be delayed — click Retry Guest FHE Bid below or connect your own BSC Testnet wallet.`
+          `Testnet gas did not arrive within 30s${faucetRef}. RPC confirmation may be delayed — click Retry Guest FHE Bid below.`
         );
       }
 
       const gasPrice = await pub.getGasPrice().catch(() => 100_000_000n);
       const effectiveGasPrice = gasPrice < 110_000_000n ? 110_000_000n : gasPrice;
+      let nextNonce = await pub.getTransactionCount({ address: burnerAccount.address, blockTag: "pending" });
 
-      const sendBurnerTx = async (tx: { to: Address; data: Hex; value?: bigint; gas?: bigint }) => {
+      const sendBurnerTx = async (
+        stepLabel: string,
+        tx: { to: Address; data: Hex; value?: bigint; gas?: bigint }
+      ) => {
+        currentStage = stepLabel;
+        const usedNonce = nextNonce++;
         const hash = await burnerWallet.sendTransaction({
           account: burnerAccount,
           chain: bscTestnet,
@@ -373,48 +416,29 @@ export function LiveTestnetDesk({
           data: tx.data,
           value: tx.value ?? 0n,
           gasPrice: effectiveGasPrice,
+          nonce: usedNonce,
           ...(tx.gas ? { gas: tx.gas } : {}),
         });
+        lastTxDiag = hash;
         const rc = await pub.waitForTransactionReceipt({ hash, timeout: 120_000 });
-        if (rc.status !== "success") throw new Error(`Burner tx reverted (${hash}).`);
+        if (rc.status !== "success") throw new Error(`${stepLabel} reverted on-chain (${hash}).`);
         return { hash, blockNumber: Number(rc.blockNumber) };
       };
 
-      // Stage 3: Mint & Approve free official Flap Testnet USD
+      // Stage 4: Mint, approve, wrap cUSD & authorize Launcher operator (explicit monotonic nonce)
       setGuestBusyStep(
-        `Stage 3/6: Minting & approving ${formatQuote(requiredWei, "USD")} free Testnet USD...`
+        `Stage 4/5: Minting, wrapping ${formatQuote(requiredWei, "cUSD")} & authorizing Launcher...`
       );
-      await sendBurnerTx(buildMintTestUsdTx(burnerAccount.address, requiredWei));
-      await sendBurnerTx(buildApproveQuoteTx(FLAP_TESTNET_USD, targetSnap.quoteWrapper, requiredWei));
-
-      // Stage 4: Wrap into confidential cUSD & authorize Launcher operator
-      setGuestBusyStep("Stage 4/6: Wrapping into confidential ERC-7984 cUSD & authorizing Launcher...");
-      await sendBurnerTx(buildWrapQuoteTx(targetSnap.quoteWrapper, burnerAccount.address, requiredWei));
+      await sendBurnerTx("stage-4a-mint-usd", buildMintTestUsdTx(burnerAccount.address, requiredWei));
+      await sendBurnerTx("stage-4b-approve-usd", buildApproveQuoteTx(FLAP_TESTNET_USD, targetSnap.quoteWrapper, requiredWei));
+      await sendBurnerTx("stage-4c-wrap-cusd", buildWrapQuoteTx(targetSnap.quoteWrapper, burnerAccount.address, requiredWei));
       const untilSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
-      await sendBurnerTx(buildSetOperatorTx(targetSnap.quoteWrapper, targetSnap.launcherAddress, untilSec));
+      await sendBurnerTx("stage-4d-set-operator", buildSetOperatorTx(targetSnap.quoteWrapper, targetSnap.launcherAddress, untilSec));
 
-      // Stage 5: Encrypt (q, L) locally in browser WASM via @zama-fhe/sdk (zero EIP-1193 dependency)
-      let activeFhe = fheSession;
-      if (!activeFhe) {
-        setGuestBusyStep("Stage 5/6: Initializing @zama-fhe/sdk v3.9.2 WASM worker...");
-        activeFhe = await getOrInitializeBrowserFheSession({ walletAddress: null });
-        setFheSession(activeFhe);
-      }
-      setGuestBusyStep(
-        `Stage 5/6: Encrypting (q=${guestLots} lots, limit tier L=${guestTier}) locally in browser WASM...`
-      );
-      const enc = await activeFhe.encryptBid({
-        launcherAddress: targetSnap.launcherAddress,
-        bidderAddress: burnerAccount.address,
-        lots: guestLots,
-        limitTier: guestTier,
-      });
-
-      // Stage 6: Broadcast real FHE ciphertext submitBuy on BSC Testnet (Chain 97)
-      setGuestBusyStep(
-        `Stage 6/6: Encrypted in ${(enc.encryptMs / 1000).toFixed(1)}s — broadcasting FHE submitBuy on Chain 97...`
-      );
+      // Stage 5: Broadcast real FHE ciphertext submitBuy on BSC Testnet (Chain 97)
+      setGuestBusyStep("Stage 5/5: Broadcasting real FHE submitBuy ciphertext on Chain 97...");
       const submitRes = await sendBurnerTx(
+        "stage-5-submit-buy",
         buildSubmitBuyTx({
           launcherAddress: targetSnap.launcherAddress,
           ladderId: targetSnap.ladderId,
@@ -441,7 +465,18 @@ export function LiveTestnetDesk({
         newOrderCount: refreshed?.orderCount ?? null,
       });
     } catch (err) {
-      setGuestError(err instanceof Error ? err.message : "Guest burner FHE bid failed.");
+      const elapsedMs = Math.round(performance.now() - tStart);
+      const baseMsg = err instanceof Error ? err.message : "Guest burner FHE bid failed.";
+      const diagBits = [
+        `stage=${currentStage}`,
+        `elapsed=${(elapsedMs / 1000).toFixed(1)}s`,
+        burnerAddrDiag ? `burner=${shortAddr(burnerAddrDiag)}` : null,
+        faucetTxDiag ? `faucetTx=${shortAddr(faucetTxDiag)}` : null,
+        lastTxDiag ? `lastTx=${shortAddr(lastTxDiag)}` : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+      setGuestError(`${baseMsg} [${diagBits}]`);
     } finally {
       setGuestBusyStep(null);
     }
@@ -832,10 +867,10 @@ export function LiveTestnetDesk({
               >
                 {shortAddr(defaultOpenLauncher)}
               </a>{" "}
-              holds <strong>2 Demo Seed Bids</strong> (team-seeded test orders) and a pre-locked{" "}
-              <code className="mono">0x7777</code> vanity salt. Click once below to generate an ephemeral in-memory
-              burner wallet, auto-drip gas-only <code className="mono">0.0018 tBNB</code>, wrap free Flap Testnet USD,
-              encrypt <code className="mono">(q, L)</code> in your browser, and submit a real on-chain FHE bid.
+              holds <strong>{snapshot ? snapshot.orderCount : 4} live encrypted bids</strong> (2 team-seeded Demo Seed
+              Bids + verified zero-wallet guest bids) and a pre-locked <code className="mono">0x7777</code> vanity salt.
+              Click once below to encrypt <code className="mono">(q, L)</code> in your browser FIRST, auto-drip gas-only{" "}
+              <code className="mono">0.0018 tBNB</code>, wrap free Flap Testnet USD, and submit a real on-chain FHE bid.
             </p>
           </div>
           <div className="proof-pill-row">
@@ -921,7 +956,7 @@ export function LiveTestnetDesk({
             <span className="badge badge-neutral">Seed #0: Demo Seed Bid (Encrypted)</span>
             <span className="badge badge-neutral">Seed #1: Demo Seed Bid (Encrypted)</span>
             <span className="badge badge-emerald">
-              Current On-Chain Orders: {snapshot ? snapshot.orderCount : "2+"} (State: {snapshot?.stateName ?? "OPEN"})
+              Current On-Chain Orders: {snapshot ? snapshot.orderCount : "4"} (State: {snapshot?.stateName ?? "OPEN"})
             </span>
           </div>
 
@@ -1071,39 +1106,65 @@ export function LiveTestnetDesk({
         )}
       </section>
 
-      {/* 2. Full End-to-End 3-Min Lifecycle Playback & Dual-Factory Live Verifier */}
-      <LifecyclePlayback
-        verification={verification}
-        liveUsdFactoryCount={liveUsdFactoryCount}
-        liveBnbFactoryCount={liveBnbFactoryCount}
-        onVerifyLive={onVerifyLive}
-        onStartGuestBid={scrollToGuestBid}
-        onNavigateTab={onNavigateTab}
+      {/* 2. Interactive 6-Bidder Perspective Switcher (Attack B) */}
+      <BidderPerspectiveSwitcher />
+
+      {/* 2b. 60-Second Live Mini-Auction & Browser EIP-712 Self-Decryption (Attack B) */}
+      <MiniAuctionPanel
+        wallet={wallet}
+        fheSession={fheSession}
+        onSessionReady={setFheSession}
+        onConnectWallet={() => void handleConnect()}
       />
 
-      {/* 3. Zero-Wallet 3-Step On-Chain Receipt Verifier */}
-      <JudgeTour
-        verification={verification}
-        onVerifyLive={onVerifyLive}
-        onNavigateTab={onNavigateTab ?? (() => {})}
-      />
+      {/* 3. Full End-to-End 3-Min Lifecycle Playback & Dual-Factory Live Verifier (Collapsible) */}
+      <details className="fc-accordion card">
+        <summary>
+          <span>
+            <strong>Full End-to-End Lifecycle Playback &amp; Dual-Factory Verifier</strong>{" "}
+            <span className="accordion-sub">— FCRL 6-wallet 50% pro-rata · FCLV · FCBN BNB Factory (6 stages)</span>
+          </span>
+        </summary>
+        <div className="fc-accordion-body">
+          <LifecyclePlayback
+            verification={verification}
+            liveUsdFactoryCount={liveUsdFactoryCount}
+            liveBnbFactoryCount={liveBnbFactoryCount}
+            onVerifyLive={onVerifyLive}
+            onStartGuestBid={scrollToGuestBid}
+            onNavigateTab={onNavigateTab}
+          />
+        </div>
+      </details>
 
-      {/* 3. Live disclose() Auditor ACL Proof + Full Lifecycle Hash Index */}
+      {/* 4. Zero-Wallet 3-Step On-Chain Receipt Verifier (Collapsible) */}
+      <details className="fc-accordion card">
+        <summary>
+          <span>
+            <strong>Zero-Wallet 3-Step On-Chain Receipt Verifier</strong>{" "}
+            <span className="accordion-sub">— 0 wei spread · TaxProcessor dispatch · &lt;3 privacy gate &amp; Flap UI packages</span>
+          </span>
+        </summary>
+        <div className="fc-accordion-body">
+          <JudgeTour
+            verification={verification}
+            onVerifyLive={onVerifyLive}
+            onNavigateTab={onNavigateTab ?? (() => {})}
+          />
+        </div>
+      </details>
+
+      {/* 5. Live disclose() Auditor ACL Proof + Full Lifecycle Hash Index (Collapsible for Compact Mobile Layout) */}
       {liveRun && (
-        <section className="card" aria-labelledby="live-proof-heading">
-          <div className="card-header">
-            <div>
-              <h2 id="live-proof-heading" className="card-title">
-                Chain-97 Transaction Index &amp; Selective Auditor ACL Proof
-              </h2>
-              <p className="card-desc">
-                Complete on-chain audit trail on Flap Pool Launch Portal <code className="mono">0x00004210...0000</code>{" "}
-                (Testnet USD quote, zero mock portals) plus live <code className="mono">disclose()</code> positive &amp;
-                negative ACL verification on Zama fhEVM.
-              </p>
-            </div>
-            <span className="badge badge-emerald">SETTLED + ACL VERIFIED</span>
-          </div>
+        <details className="fc-accordion card" data-testid="live-proof-accordion">
+          <summary>
+            <span>
+              <strong>Chain-97 Transaction Index &amp; Selective Auditor ACL Proof</strong>{" "}
+              <span className="accordion-sub">— 11 verified lifecycle txs + live disclose(0, auditor) ACL check</span>
+            </span>
+          </summary>
+
+          <div className="fc-accordion-body">
 
           {discloseProof && (
             <div className="callout callout-emerald" style={{ marginBottom: "12px" }} data-testid="live-disclose-acl-proof">
@@ -1201,28 +1262,27 @@ export function LiveTestnetDesk({
               </tbody>
             </table>
           </div>
-        </section>
+          </div>
+        </details>
       )}
 
-      {/* 4. Bring Your Own Browser Wallet (MetaMask / Rabby / Binance Wallet) */}
-      <section className="card" aria-labelledby="live-bid-heading">
-        <div className="card-header">
-          <div>
-            <h2 id="live-bid-heading" className="card-title">
-              Connect Your Own Wallet — Full Chain-97 FHE Bidding &amp; Post-Claim Transfer
-            </h2>
-            <p className="card-desc">
-              Prefer MetaMask, Rabby, or Binance Wallet? Connect on BSC Testnet (Chain 97) to inspect any Launcher,
-              run multi-step or guided FHE bidding (requires wallet signatures for each approval/wrap/bid step), or
-              test post-claim <code className="mono">ERC7984.confidentialTransfer</code>.
-            </p>
-          </div>
-          <div className="proof-pill-row">
+      {/* 6. Bring Your Own Browser Wallet (Collapsible for Compact Mobile Layout) */}
+      <details className="fc-accordion card" data-testid="byow-accordion">
+        <summary>
+          <span>
+            <strong>Connect Your Own Wallet — Full Chain-97 Bidding &amp; Confidential Transfer</strong>{" "}
+            <span className="accordion-sub">
+              — MetaMask / Rabby / Binance Wallet guided FHE bid, permissionless claim &amp; ERC-7984 transfer
+            </span>
+          </span>
+        </summary>
+
+        <div className="fc-accordion-body">
+          <div className="proof-pill-row" style={{ marginBottom: "12px" }}>
             <span className={`badge ${crossOriginIsolated ? "badge-emerald" : "badge-amber"}`}>
               {crossOriginIsolated ? "WASM MULTI-THREAD READY" : "SINGLE-THREAD FALLBACK"}
             </span>
           </div>
-        </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", marginBottom: "14px" }}>
           <button type="button" className="btn btn-active" onClick={handleConnect} disabled={Boolean(busyAction)}>
@@ -1490,7 +1550,8 @@ export function LiveTestnetDesk({
             </button>
           </div>
         </div>
-      </section>
+        </div>
+      </details>
     </div>
   );
 }

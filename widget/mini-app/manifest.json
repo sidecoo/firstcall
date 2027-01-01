@@ -32,6 +32,16 @@
       ]
     },
     {
+      "id": "firstcall-bnb-factory",
+      "chainId": 97,
+      "address": "0x431c32855261689a68be7175218C11Ee9D226408",
+      "read": [
+        "function launcherCount() view returns (uint256)",
+        "function quoteCreationFee() view returns (uint256)",
+        "function launchers(uint256) view returns (address)"
+      ]
+    },
+    {
       "id": "firstcall-settled-launcher",
       "chainId": 97,
       "address": "0xc0Df8A16E33711C6443CD0557224C721eb821E9E",
@@ -54,15 +64,37 @@
       ]
     },
     {
+      "id": "firstcall-fcrl-launcher",
+      "chainId": 97,
+      "address": "0xAcf7F0f77E9b5802021FB5A03CD83Bb31a86Ae46",
+      "allow": [
+        "function claim(uint256[] ids)"
+      ],
+      "read": [
+        "function batchState() view returns (uint256)",
+        "function orderCount() view returns (uint256)",
+        "function clearingPriceWei() view returns (uint256)",
+        "function raisedWei() view returns (uint256)",
+        "function launchedToken() view returns (address)",
+        "function launchedPool() view returns (address)",
+        "function result(uint64 id) view returns ((bool ok, uint8 k, uint64 volume, bool buyersRationed, uint64 priority, uint64 level))"
+      ]
+    },
+    {
       "id": "firstcall-open-launcher",
       "chainId": 97,
       "address": "0xA2Bb9bf629D193B272c3Df1e759278Da402A6749",
+      "allow": [
+        "function submitBuy(bytes32 ladderId, uint64 maxBatchId, bytes32 q, bytes32 limit, bytes proof) payable returns (uint256)"
+      ],
+      "maxValueWei": "100000000000000",
       "read": [
         "function batchState() view returns (uint256)",
         "function orderCount() view returns (uint256)",
         "function closeAt() view returns (uint256)",
         "function lockedSalt() view returns (bytes32)",
-        "function creator() view returns (address)"
+        "function creator() view returns (address)",
+        "function info(uint64 id) view returns (uint8 state, uint64 closeAt, uint64 source, bytes32 ladderId, uint8 phase, uint8 cursor)"
       ]
     },
     {
@@ -77,13 +109,60 @@
       ]
     },
     {
+      "id": "firstcall-fcbn-launcher",
+      "chainId": 97,
+      "address": "0x3d68428a2b6E66F1d7bC1d48F361788957509d98",
+      "read": [
+        "function batchState() view returns (uint256)",
+        "function orderCount() view returns (uint256)",
+        "function lockedSalt() view returns (bytes32)"
+      ]
+    },
+    {
       "id": "firstcall-fclv-token",
       "chainId": 97,
       "address": "0x8807C62935c2C4B854da9B77Eb1208488e177777",
       "read": [
         "function buyTaxRate() view returns (uint16)",
-        "function sellTaxRate() view returns (uint16)",
-        "function totalSupply() view returns (uint256)"
+        "function sellTaxRate() view returns (uint16)"
+      ]
+    },
+    {
+      "id": "firstcall-fcrl-token",
+      "chainId": 97,
+      "address": "0xa9Bc73db3aF336d47E1Bd7b4f8284DadDc2F7777",
+      "read": [
+        "function buyTaxRate() view returns (uint16)",
+        "function sellTaxRate() view returns (uint16)"
+      ]
+    },
+    {
+      "id": "firstcall-testnet-usd",
+      "chainId": 97,
+      "address": "0x190C989D5665a0e404B444b53CAE9AbCfb600157",
+      "allow": [
+        "function mint(address to, uint256 amount)",
+        "function approve(address spender, uint256 amount) returns (bool)"
+      ],
+      "approvalSpenders": [
+        "0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7"
+      ],
+      "maxApprovalWei": "50000000000000000000000",
+      "read": [
+        "function balanceOf(address account) view returns (uint256)",
+        "function allowance(address owner, address spender) view returns (uint256)"
+      ]
+    },
+    {
+      "id": "firstcall-cusd-wrapper",
+      "chainId": 97,
+      "address": "0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7",
+      "allow": [
+        "function wrap(address to, uint256 amount) returns (bytes32)",
+        "function setOperator(address operator, uint48 until)"
+      ],
+      "read": [
+        "function isOperator(address holder, address spender) view returns (bool)"
       ]
     }
   ]

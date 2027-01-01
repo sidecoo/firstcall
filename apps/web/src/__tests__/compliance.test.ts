@@ -51,14 +51,17 @@ describe("Security headers, Official Flap Dual ZIPs, and public artifact consist
     expect(viteConfig).toContain("https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com");
   });
 
-  it("verifies both official Flap UI ZIP archives (launcher-config-preview/v1 & Mini App v2) with exact SHA-256 and contract bindings", () => {
+  it("verifies official Flap UI ZIP archives (launcher-config-preview/v1, Mini App v2 untouched, Mini App v3 additive) with exact SHA-256 and contract bindings", () => {
     const launcherZip = path.join(WIDGET_DIR, "firstcall-launcher-config-preview-v1.zip");
-    const miniAppZip = path.join(WIDGET_DIR, "firstcall-miniapp-v2.zip");
+    const miniAppV2Zip = path.join(WIDGET_DIR, "firstcall-miniapp-v2.zip");
+    const miniAppV3Zip = path.join(WIDGET_DIR, "firstcall-miniapp-v3.zip");
     expect(fs.existsSync(launcherZip)).toBe(true);
-    expect(fs.existsSync(miniAppZip)).toBe(true);
+    expect(fs.existsSync(miniAppV2Zip)).toBe(true);
+    expect(fs.existsSync(miniAppV3Zip)).toBe(true);
 
     expect(sha256File(launcherZip)).toBe(dualPkgSummary.launcherConfigPreviewPackage.sha256);
-    expect(sha256File(miniAppZip)).toBe(dualPkgSummary.miniAppV2Package.sha256);
+    expect(sha256File(miniAppV2Zip)).toBe(dualPkgSummary.miniAppV2Package.sha256);
+    expect(sha256File(miniAppV3Zip)).toBe(dualPkgSummary.miniAppV3Package.sha256);
 
     expect(launcherManifest.schemaVersion).toBe(2);
     expect(launcherManifest.configContract).toBe("launcher-config-preview/v1");
@@ -120,12 +123,14 @@ describe("Security headers, Official Flap Dual ZIPs, and public artifact consist
     const forbiddenFactDrift = [
       /6-mutant/i,
       /22\s*\/\s*22/,
+      /23\s*\/\s*23/,
       /23-row/i,
     ];
 
     const allowedWebUrls = new Set([
       "https://github.com/sidecoo/firstcall",
       "https://firstcall.sidecoo.com",
+      "https://firstcall.sidecoo.com/seal",
       "https://firstcall-app.pages.dev",
       "https://youtu.be/HgnGjawBHWU",
       "https://bsc-testnet-rpc.publicnode.com",
@@ -140,6 +145,7 @@ describe("Security headers, Official Flap Dual ZIPs, and public artifact consist
     const allowedWebPrefixes = [
       "https://testnet.bscscan.com",
       "https://abc.flap.sh",
+      "https://github.com/flap-sh/flap-vault-component-template/pull/87",
       "https://faucet-rl.firstcall.internal/",
     ];
 
@@ -172,7 +178,7 @@ describe("Security headers, Official Flap Dual ZIPs, and public artifact consist
     const readmeText = fs.readFileSync(path.join(REPO_ROOT, "README.md"), "utf8");
     const threatText = fs.readFileSync(path.join(REPO_ROOT, "THREAT-MODEL.md"), "utf8");
     const sideChannelText = fs.readFileSync(path.join(REPO_ROOT, "docs", "SIDE-CHANNEL-AUDIT.md"), "utf8");
-    expect(readmeText).toContain("23/23 PASS");
+    expect(readmeText).toContain("25/25 PASS");
     expect(readmeText).toContain("test_fork_postClearingInvalidSaltVetoBlockedByRealPortal");
     expect(threatText).toContain("test_fork_postClearingInvalidSaltVetoBlockedByRealPortal");
     expect(sideChannelText).toContain("9 distinct price tiers");

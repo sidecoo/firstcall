@@ -102,6 +102,20 @@ export const firstcallLauncherAbi = [
   },
   {
     type: "function",
+    name: "info",
+    stateMutability: "view",
+    inputs: [{ name: "id", type: "uint64" }],
+    outputs: [
+      { name: "state", type: "uint8" },
+      { name: "closeAt", type: "uint64" },
+      { name: "source", type: "uint64" },
+      { name: "ladderId", type: "bytes32" },
+      { name: "phase", type: "uint8" },
+      { name: "cursor", type: "uint8" },
+    ],
+  },
+  {
+    type: "function",
     name: "result",
     stateMutability: "view",
     inputs: [{ name: "id", type: "uint64" }],
@@ -151,6 +165,19 @@ export const firstcallLauncherAbi = [
   },
   {
     type: "function",
+    name: "submitBuy",
+    stateMutability: "payable",
+    inputs: [
+      { name: "ladderId", type: "bytes32" },
+      { name: "maxBatchId", type: "uint64" },
+      { name: "q", type: "bytes32" },
+      { name: "limit", type: "bytes32" },
+      { name: "proof", type: "bytes" },
+    ],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
     name: "claim",
     stateMutability: "nonpayable",
     inputs: [{ name: "ids", type: "uint256[]" }],
@@ -173,11 +200,50 @@ export const firstcallTokenAbi = [
     inputs: [],
     outputs: [{ name: "", type: "uint16" }],
   },
+] as const;
+
+export const firstcallTestUsdAbi = [
   {
     type: "function",
-    name: "totalSupply",
+    name: "mint",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [],
+  },
+] as const;
+
+export const firstcallCUsdAbi = [
+  {
+    type: "function",
+    name: "isOperator",
     stateMutability: "view",
-    inputs: [],
-    outputs: [{ name: "", type: "uint256" }],
+    inputs: [
+      { name: "holder", type: "address" },
+      { name: "spender", type: "address" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+  },
+  {
+    type: "function",
+    name: "wrap",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bytes32" }],
+  },
+  {
+    type: "function",
+    name: "setOperator",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "operator", type: "address" },
+      { name: "until", type: "uint48" },
+    ],
+    outputs: [],
   },
 ] as const;

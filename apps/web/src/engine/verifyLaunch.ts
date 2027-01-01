@@ -21,12 +21,13 @@ import { LIVE_DEPLOYMENT } from "./data";
 import { verifySaltLockOnChain, type SaltVerificationResult } from "./saltVerifier";
 
 /**
- * Archive-capable BSC Testnet RPCs that retain historical December 2026 receipts
- * (publicnode prunes older receipts, so historical receipt verification queries BNBChain seeds first).
+ * Archive-capable BSC Testnet RPCs that retain historical December 2026 receipts.
+ * Standard HTTPS port 443 (`bsc-testnet.bnbchain.org`) is queried FIRST so corporate
+ * firewalls, proxies, and ad-blockers that block `:8545` never trigger false failures.
  */
 export const ARCHIVE_CHAIN_97_RPCS = [
-  "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
   "https://bsc-testnet.bnbchain.org",
+  "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
   "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
 ] as const;
 
@@ -353,10 +354,33 @@ export function inspectSubQuorumSettleInput(inputData: Hex): {
   return { cleartextsBytes, allZeroCleartexts: false };
 }
 
-function makeArchiveClient(rpcUrl?: string) {
-  const transport = rpcUrl
-    ? http(rpcUrl, { timeout: 15_000, retryCount: 2 })
-    : fallback(ARCHIVE_CHAIN_97_RPCS.map((url) => http(url, { timeout: 15_000, retryCount: 1 })));
+export function classifyVerificationStatus(params: {
+  allVerified: boolean;
+  saltStatus: SaltVerificationResult["status"] | null | undefined;
+  bnbSaltStatus?: SaltVerificationResult["status"] | null | undefined;
+}): { status: VerificationStatus; error: string | null } {
+  if (params.saltStatus === "RPC_UNAVAILABLE" || params.bnbSaltStatus === "RPC_UNAVAILABLE") {
+    return {
+      status: "unreachable",
+      error:
+        "Live Chain-97 RPC could not reach Portal.getSaltLock() on all fallback endpoints. Showing recorded on-chain snapshot.",
+    };
+  }
+  if (params.allVerified) {
+    return { status: "verified", error: null };
+  }
+  return {
+    status: "mismatch",
+    error: "One or more on-chain checks did not match expected invariants.",
+  };
+}
+
+function makeArchiveClient(rpcUrl?: string, rpcUrls?: readonly string[]) {
+  const urls = rpcUrl ? [rpcUrl] : rpcUrls && rpcUrls.length > 0 ? rpcUrls : ARCHIVE_CHAIN_97_RPCS;
+  const transport =
+    urls.length === 1
+      ? http(urls[0], { timeout: 15_000, retryCount: 2 })
+      : fallback(urls.map((url) => http(url, { timeout: 15_000, retryCount: 1 })));
   return createPublicClient({
     chain: bscTestnet,
     transport,
@@ -372,7 +396,10 @@ function makeArchiveClient(rpcUrl?: string) {
  *   5. `TaxProcessor.dispatch()` receipt ERC-20 `Transfer` logs (creator marketing + Flap protocol fee)
  *   6. Sub-quorum `<3` Launcher live state + `settle()` tx 160-byte all-zero cleartexts
  */
-export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveReceiptVerificationReport> {
+export async function verifySettledLaunchLive(
+  rpcUrl?: string,
+  rpcUrls?: readonly string[]
+): Promise<LiveReceiptVerificationReport> {
   const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
   const taxProof = LIVE_DEPLOYMENT.postLaunchTaxProof;
   const quorumProof = LIVE_DEPLOYMENT.subQuorumFailProof;
@@ -402,7 +429,7 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
     };
   }
 
-  const client = makeArchiveClient(rpcUrl);
+  const client = makeArchiveClient(rpcUrl, rpcUrls);
   try {
     const chainId = await client.getChainId();
     if (chainId !== CHAIN_97_ID) {
@@ -502,7 +529,8 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
       launcherAddress: settledLauncher,
       lockedSalt,
       batchState: Number(batchStateRaw),
-      rpcUrl: rpcUrl ?? ARCHIVE_CHAIN_97_RPCS[0],
+      rpcUrl,
+      rpcUrls: rpcUrl ? undefined : (rpcUrls ?? ARCHIVE_CHAIN_97_RPCS),
     });
 
     // Decode live TaxProcessor.dispatch() ERC-20 USD Transfer events
@@ -633,6 +661,7 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
 
     // Verify Live BNB Factory proof (launcherCount >= 1, 0x7777 salt lock, REFUNDING) if recorded
     let bnbFactoryReport: LiveReceiptVerificationReport["bnbFactory"] = null;
+    let bnbSaltStatus: SaltVerificationResult["status"] | null = null;
     if (bnbProof?.launcher) {
       const bnbLauncher = bnbProof.launcher as Address;
       const [bnbCount, bnbBound, bnbState, bnbOrderCount, bnbLockedSalt] = await Promise.all([
@@ -667,8 +696,10 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
         launcherAddress: bnbLauncher,
         lockedSalt: bnbLockedSalt,
         batchState: Number(bnbState),
-        rpcUrl: rpcUrl ?? ARCHIVE_CHAIN_97_RPCS[0],
+        rpcUrl,
+        rpcUrls: rpcUrl ? undefined : (rpcUrls ?? ARCHIVE_CHAIN_97_RPCS),
       });
+      bnbSaltStatus = bnbSaltCheck.status;
       bnbFactoryReport = {
         factory: bnbFactory,
         launcher: bnbLauncher,
@@ -681,6 +712,8 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
           Number(bnbCount) >= 1 &&
           bnbBound &&
           bnbSaltCheck.endsWith7777 &&
+          bnbSaltCheck.status !== "OWNER_MISMATCH" &&
+          bnbSaltCheck.status !== "RPC_UNAVAILABLE" &&
           Number(bnbOrderCount) >= 3 &&
           Number(bnbState) === 8,
       };
@@ -704,11 +737,17 @@ export async function verifySettledLaunchLive(rpcUrl?: string): Promise<LiveRece
       (marginalRationing ? marginalRationing.verified : true) &&
       (bnbFactoryReport ? bnbFactoryReport.verified : true);
 
+    const classified = classifyVerificationStatus({
+      allVerified,
+      saltStatus: saltCheck.status,
+      bnbSaltStatus,
+    });
+
     return {
-      status: allVerified ? "verified" : "mismatch",
-      verifiedAtIso: new Date().toISOString(),
+      status: classified.status,
+      verifiedAtIso: classified.status === "unreachable" ? null : new Date().toISOString(),
       chainId,
-      error: allVerified ? null : "One or more on-chain checks did not match expected invariants.",
+      error: classified.error,
       factoryBound,
       executeBlock: Number(executeReceipt.blockNumber),
       settleBlock: Number(settleReceipt.blockNumber),

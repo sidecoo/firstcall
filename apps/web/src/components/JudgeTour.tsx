@@ -645,9 +645,10 @@ export function JudgeTour({ verification, onVerifyLive, onNavigateTab }: JudgeTo
                   <li>
                     <span className="check-ok">PKG 2</span>
                     <span>
-                      <strong>Standalone Mini App v2</strong> (<code className="mono">flap.sh/apps/firstcall</code>):
+                      <strong>Standalone Mini App v2 &amp; v3</strong> (<code className="mono">flap.sh/apps/firstcall</code>):
                       packaged via official <code className="mono">yarn app:package</code> (Format-7, 6/6 PC/iPad/H5
-                      guest &amp; connected E2E PASS, PR #87 Zama runtime ready).
+                      guest &amp; connected E2E PASS; proposed multi-value <code className="mono">euint64+euint8</code>{" "}
+                      &amp; mini-app support on Flap PR #87; ships Sealed Bid Ticket flow inside Flap Mini App v3 today).
                     </span>
                   </li>
                 </ul>

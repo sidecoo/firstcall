@@ -22,10 +22,15 @@ export const ZERO_HANDLE: Hex =
   "0x0000000000000000000000000000000000000000000000000000000000000000";
 
 export const CHAIN_97_RPCS = [
+  "https://bsc-testnet.bnbchain.org",
   "https://bsc-testnet-rpc.publicnode.com",
   "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
   "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
 ] as const;
+
+export const USD_FACTORY_97: Address = "0xBE2A2bD902788b366250E962497a046158e6199d";
+export const BNB_FACTORY_97: Address = "0x431c32855261689a68be7175218C11Ee9D226408";
+export const CUSD_97: Address = "0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7";
 
 export const FLAP_TESTNET_USD: Address = "0x190C989D5665a0e404B444b53CAE9AbCfb600157";
 export const FLAP_TESTNET_PORTAL: Address = "0x000042108465206185A077Edc3F3fd2b49060000";
@@ -91,9 +96,29 @@ export const FIRSTCALL_LAUNCHER_ABI = parseAbi([
   "function prices(uint64 id) view returns (uint64[])",
   "function result(uint64 id) view returns (bool ok, uint8 k, uint64 volume, bool buyersRationed, uint64 priority, uint64 level)",
   "function submitBuy(bytes32 ladderId, uint64 maxBatchId, bytes32 q, bytes32 limit, bytes proof) payable returns (uint256)",
+  "function clearStep(uint64 id)",
+  "function settle(uint64 id, bytes cleartexts, bytes proof)",
+  "function handles(uint64 id) view returns (bytes32[])",
+  "function requestUnwrap()",
+  "function requestId() view returns (bytes32)",
+  "function finalizeUnwrap(bytes proof)",
+  "function execute(bytes32 salt) payable",
+  "function receipt(uint256 id) view returns ((address owner, uint64 batch, bool buy, bool claimed, bytes32 limit, bytes32 requested, bytes32 q, bytes32 need, bytes32 escrow, bytes32 fill, bytes32 delivered, bytes32 payment, bytes32 refund, bytes32 baseDebt, bytes32 quoteDebt))",
   "function claim(uint256[] ids)",
   "function claimRefund(uint256 id)",
   "function lockSaltEarly(bytes32 salt) payable",
+  "function withdraw(address to)",
+]);
+
+export const FLAP_PORTAL_MINI_ABI = parseAbi([
+  "function newLauncher(address launcherFactory, bytes data) payable returns (address)",
+  "function SALT_LOCK_FEE() view returns (uint256)",
+]);
+
+export const FIRSTCALL_FACTORY_MINI_ABI = parseAbi([
+  "function quoteCreationFee() view returns (uint256)",
+  "function launcherCount() view returns (uint256)",
+  "function launchers(uint256) view returns (address)",
 ]);
 
 export interface Eip1193Provider {
@@ -201,10 +226,12 @@ export function getActiveEip1193Provider(): Eip1193Provider | null {
   return getDiscoveredWallets()[0]?.provider ?? null;
 }
 
-function makePublicTestnetClient(rpcUrl?: string) {
-  const transport = rpcUrl
-    ? http(rpcUrl, { timeout: 15_000, retryCount: 2 })
-    : fallback(CHAIN_97_RPCS.map((url) => http(url, { timeout: 15_000, retryCount: 1 })));
+function makePublicTestnetClient(rpcUrl?: string, rpcUrls?: readonly string[]) {
+  const urls = rpcUrl ? [rpcUrl] : rpcUrls && rpcUrls.length > 0 ? rpcUrls : CHAIN_97_RPCS;
+  const transport =
+    urls.length === 1
+      ? http(urls[0], { timeout: 15_000, retryCount: 2 })
+      : fallback(urls.map((url) => http(url, { timeout: 15_000, retryCount: 1 })));
   return createPublicClient({
     chain: bscTestnet,
     transport,
@@ -214,14 +241,14 @@ function makePublicTestnetClient(rpcUrl?: string) {
 
 let cachedDefaultPublicClient: ReturnType<typeof makePublicTestnetClient> | null = null;
 
-export function getPublicTestnetClient(rpcUrl?: string) {
-  if (!rpcUrl) {
+export function getPublicTestnetClient(rpcUrl?: string, rpcUrls?: readonly string[]) {
+  if (!rpcUrl && (!rpcUrls || rpcUrls.length === 0)) {
     if (!cachedDefaultPublicClient) {
       cachedDefaultPublicClient = makePublicTestnetClient();
     }
     return cachedDefaultPublicClient;
   }
-  return makePublicTestnetClient(rpcUrl);
+  return makePublicTestnetClient(rpcUrl, rpcUrls);
 }
 
 export function getActiveWalletClient(account: Address): WalletClient {

@@ -285,10 +285,10 @@ export function LifecyclePlayback({
           </p>
         </div>
 
-        <div className="proof-pill-row">
-          <span className="badge badge-emerald" data-testid="dual-factory-counts">
-            USD FACTORY: {usdCountDisplay} LAUNCHERS · BNB FACTORY: {bnbCountDisplay} LAUNCHER
-            {bnbCountDisplay === 1 ? "" : "S"}
+        <div className="proof-pill-row" data-testid="dual-factory-counts">
+          <span className="badge badge-emerald">USD FACTORY: {usdCountDisplay} LAUNCHERS</span>
+          <span className="badge badge-emerald">
+            BNB FACTORY: {bnbCountDisplay} LAUNCHER{bnbCountDisplay === 1 ? "" : "S"}
           </span>
           <button
             type="button"

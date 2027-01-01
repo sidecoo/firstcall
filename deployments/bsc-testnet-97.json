@@ -182,7 +182,8 @@
       "openDemoTeamSeedBid_0": "0xc4555bf05cb8823c317d3f3869066c2a83124431bc3c082d8dbe122e52478c5f",
       "openDemoTeamSeedBid_1": "0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5",
       "openDemoZeroWalletGuestFaucet": "0x50bd23092503b426ad30fc5fd7874a0229cc84d3949813ad96fe0d112b2b08fb",
-      "openDemoZeroWalletGuestBid_2": "0x74ab918e2ba348b976047d26ba181c8460756a5f2368514e7ee205fed07797bf"
+      "openDemoZeroWalletGuestBid_2": "0x74ab918e2ba348b976047d26ba181c8460756a5f2368514e7ee205fed07797bf",
+      "openDemoZeroWalletGuestBid_3": "0xd735d4dd1ebd8536021ffad3cdea19ad12c1de3bdb7e30fbf57685d142607210"
     }
   },
   "postLaunchTaxProof": {
@@ -324,6 +325,22 @@
       "txHash": "0xebc5e141e935003e443123934947f09e8965cea90cb4674e7b5bbd77717a9cd5",
       "blockNumber": 149410764,
       "gasUsed": 5888112,
+      "logCount": 242,
+      "topic0Fingerprint": "0xa6b965ddd0b1c660ebad7c63e69b3d5ed10403e9819eebf986480abdcfc1ac4a"
+    },
+    {
+      "label": "40-Day Open Demo · Live Guest Bid #2 (warm)",
+      "txHash": "0x74ab918e2ba348b976047d26ba181c8460756a5f2368514e7ee205fed07797bf",
+      "blockNumber": 151592996,
+      "gasUsed": 5888076,
+      "logCount": 242,
+      "topic0Fingerprint": "0xa6b965ddd0b1c660ebad7c63e69b3d5ed10403e9819eebf986480abdcfc1ac4a"
+    },
+    {
+      "label": "40-Day Open Demo · Live Guest Bid #3 (warm)",
+      "txHash": "0xd735d4dd1ebd8536021ffad3cdea19ad12c1de3bdb7e30fbf57685d142607210",
+      "blockNumber": 151884411,
+      "gasUsed": 5888088,
       "logCount": 242,
       "topic0Fingerprint": "0xa6b965ddd0b1c660ebad7c63e69b3d5ed10403e9819eebf986480abdcfc1ac4a"
     },

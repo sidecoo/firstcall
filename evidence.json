@@ -52,8 +52,8 @@
     "kind": "audit",
     "chain": "bsc-testnet",
     "ref": "docs/SIDE-CHANNEL-AUDIT.md",
-    "what": "Live Chain-97 Gas & Event Log side-channel isomorphism audit across all 7 live submitBuy receipts (cold slot #0: 5,804,966-5,804,970 gas / 244 logs / identical topic-0 fingerprint; warm slots #1+: 5,888,088-5,888,112 gas, max 24-gas delta / 242 logs / identical topic-0 fingerprint) plus live disclose(0, auditor) tx 0xe70f...1385 confirming Zama ACL persistAllowed(auditor)=true vs unauthorized=false, and live openDemo lockSaltEarly tx 0x4ebb...f9f9 locking 0x8635...7777",
-    "at": "2026-12-30T06:40:00Z"
+    "what": "Live Chain-97 Gas & Event Log side-channel isomorphism audit across all 15 live USD submitBuy receipts (4 cold slot #0: 5,804,958-5,804,970 gas / 244 logs / identical topic-0 fingerprint; 11 warm slots #1+: 5,888,064-5,888,112 gas, max 48-gas delta / 242 logs / identical topic-0 fingerprint, including live zero-wallet guest bids #2 0x74ab...97bf and #3 0xd735...7210) plus 3 live BNB cWBNB bids on FCBN (18 total live Chain-97 submitBuy txs), 64-wallet 16-tier offline stress audit (60-gas warm delta), live disclose(0, auditor) tx 0xe70f...1385 confirming Zama ACL persistAllowed(auditor)=true vs unauthorized=false, and live openDemo lockSaltEarly tx 0x4ebb...f9f9 locking 0x8635...7777",
+    "at": "2027-01-01T13:55:00Z"
   },
   {
     "kind": "proof",
@@ -119,10 +119,31 @@
     "at": "2026-12-31T03:02:30Z"
   },
   {
+    "kind": "test",
+    "chain": "local-fhevm",
+    "ref": "test/FirstcallScaleAndVault.t.sol",
+    "what": "64-wallet 16-tier uniform clearing stress test (window=60s, k*=10, p*=75, buyersRationed=true 50% marginal pro-rata, 0 wei opening spread, 32x batch-2 claims, 0 dust, warm submitBuy gas 6,133,666-6,133,726 with 60-gas max delta across 16 price tiers) + standalone immutable FirstcallTaxSplitVault (contracts/extensions/FirstcallTaxSplitVault.sol, 3,260 B runtime, zero edits to frozen contracts) splitting multi-wave ERC-20 and native BNB post-launch creator fees",
+    "at": "2027-01-01T13:40:00Z"
+  },
+  {
+    "kind": "test",
+    "chain": "bsc-testnet-fork",
+    "ref": "test/FirstcallTaxSplitFork.t.sol",
+    "what": "Real BSC Testnet (Chain 97) Flap Portal v1.3.0 + PancakeSwap V2 + Flap TaxProcessor fork E2E proof for standalone additive FirstcallTaxSplitVault (test_fork_taxSplitVaultWithRealFlapPortalAndTaxProcessor PASS): vault acted as creator on unmodified FirstcallLauncher, launched 0x7777 token 0x0d650c9FeA779c0a75B9A2CF167E0e1651B57777, executed real V2 buy/sell swaps, dispatched Flap TaxProcessor 0xF19663fff8c4F28b81305BB73e28860A9502F081 delivering 30.206882888628552649 USD directly to FirstcallTaxSplitVault, and split 60/25/15 cleanly via pull claims (Contributor A 18.124129733177131589 USD)",
+    "at": "2027-01-01T14:11:15Z"
+  },
+  {
+    "kind": "package",
+    "chain": "flap-workbench",
+    "ref": "widget/firstcall-miniapp-v3.zip",
+    "what": "Additive Official Flap Standalone Mini App v3 source package (Format Version 7, route /apps/firstcall, template v0.1.57 / @flapsdk/vault-runtime@0.1.57 gitHead f1bb7f7a...): SHA-256 8650dbbc8a175fb8ccede2e33603970c1799279bce93360ceb92334ebe99bdf7 (26,534 B), leaving submitted v1 and v2 ZIPs untouched; adds In-Flap Sealed Bid Ticket execution (/seal -> submitBuy via sdk.writeContract with maxValueWei & approval caps) and all Wave C live proofs (4 USD + 1 BNB launchers, FCRL 6-wallet 50% pro-rata 0 wei spread, FCBN native BNB factory); yarn app:check PASS (0 blocking / 11 non-blocking warnings), yarn app:e2e PASS (6/6 PC/iPad/H5 guest & connected, 0 blocking, 0 warning), yarn app:package PASS, yarn app:verify-package PASS; upstream multi-value euint64+euint8 & mini-app review posted on Flap PR #87 (#issuecomment-8282299532)",
+    "at": "2027-01-01T13:57:52Z"
+  },
+  {
     "kind": "ui",
     "chain": "local-web",
     "ref": "apps/web/",
-    "what": "Wave C1 Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + hardened Cloudflare Pages Functions (/api/faucet & read-only /api/status): Vitest PASS, 15-second public-vs-sealed comparison, 4-pillar objective capability matrix, interactive 6-stage Full End-to-End Lifecycle Playback across FCRL (6-wallet marginal rationing EIP-712 table), FCLV (settled + TaxProcessor), and FCBN (BNB Factory launcherCount=1), live Chain-97 dual-pool & dual-factory RPC parity verifier (recomputing 0 wei spread on both FCLV & FCRL), zero-wallet 19.8s ephemeral burner FHE bid flow, live CREATE2 0x7777 lockedSalt validator, adversarial simulator challenges, and strict COOP/COEP/CSP _headers",
-    "at": "2026-12-31T03:05:00Z"
+    "what": "Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + hardened Cloudflare Pages Functions (/api/faucet & read-only /api/status): 31/31 Vitest PASS, HTTPS-443-first Chain-97 RPC fallback classifying RPC_UNAVAILABLE strictly as unreachable (never mismatch), /seal wallet-and-launcher-bound Sealed Bid Ticket generator, 60-second live mini-auction with browser EIP-712 self-decryption, interactive 6-Bidder Perspective Switcher on real Chain-97 FCRL, encrypt-before-faucet guest bid hardening with monotonic nonce tracking (verified live bid #3 0xd735...7210), realistic Flap bonding curve benchmark, mobile 0px overflow & native <details> vertical compression, and strict COOP/COEP/CSP _headers",
+    "at": "2027-01-01T13:58:00Z"
   }
 ]

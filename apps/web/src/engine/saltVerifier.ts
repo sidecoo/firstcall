@@ -139,12 +139,14 @@ export function evaluateSaltLock(params: {
 
 /**
  * Live Chain-97 RPC validator reading Portal.getSaltLock(lockedSalt).
+ * Uses the full HTTPS-443-first fallback RPC list unless a single `rpcUrl` is explicitly forced.
  */
 export async function verifySaltLockOnChain(params: {
   launcherAddress: Address;
   lockedSalt: Hex;
   batchState?: number;
   rpcUrl?: string;
+  rpcUrls?: readonly string[];
 }): Promise<SaltVerificationResult> {
   if (!params.lockedSalt || params.lockedSalt.toLowerCase() === ZERO_HANDLE) {
     return evaluateSaltLock({
@@ -156,7 +158,7 @@ export async function verifySaltLockOnChain(params: {
     });
   }
   try {
-    const client = getPublicTestnetClient(params.rpcUrl);
+    const client = getPublicTestnetClient(params.rpcUrl, params.rpcUrls);
     const [owner, , used] = await client.readContract({
       address: FLAP_TESTNET_PORTAL,
       abi: PORTAL_SALT_ABI,

@@ -220,8 +220,8 @@ export function EvidenceLedger() {
         <div className="outcome-grid">
           <div className="metric-box">
             <div className="metric-box-label">Offline + Fork Suites</div>
-            <div className="metric-box-value">23/23 + Fork PASS</div>
-            <div className="metric-box-sub">19 Unit · 3 HCU · 1 Diff + Portal Fork E2E (BNB, USD, Salt Veto, 12-Wallet)</div>
+            <div className="metric-box-value">25/25 + Fork PASS</div>
+            <div className="metric-box-sub">19 Unit · 3 HCU · 1 Diff · 2 Scale/TaxSplitVault (64-Wallet) + Portal Fork E2E</div>
           </div>
           <div className="metric-box">
             <div className="metric-box-label">Differential Fuzzing</div>

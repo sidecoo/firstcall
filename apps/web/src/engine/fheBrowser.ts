@@ -36,6 +36,14 @@ export interface BrowserFheSession {
     inputProof: Hex;
     encryptMs: number;
   }>;
+  decryptPublicValues(handles: readonly Hex[]): Promise<{
+    abiEncodedClearValues: Hex;
+    decryptionProof: Hex;
+    clearValues: Record<string, unknown>;
+  }>;
+  decryptUserHandles(
+    items: ReadonlyArray<{ encryptedValue: Hex; contractAddress: Address }>
+  ): Promise<Record<string, bigint>>;
   clearCache(): Promise<void>;
   dispose(): void;
 }
@@ -138,8 +146,11 @@ async function idbClearKey(): Promise<void> {
 export function getOrInitializeBrowserFheSession(options?: {
   rpcUrl?: string;
   walletAddress?: Address | null;
+  localWalletClient?: unknown;
 }): Promise<BrowserFheSession> {
-  const key = (options?.walletAddress ?? "readonly").toLowerCase();
+  const key = options?.localWalletClient
+    ? `local:${(options?.walletAddress ?? "ephemeral").toLowerCase()}`
+    : (options?.walletAddress ?? "readonly").toLowerCase();
   if (singletonPromise && singletonSignerKey === key) {
     return singletonPromise;
   }
@@ -177,16 +188,18 @@ export function getOrInitializeBrowserFheSession(options?: {
 export async function initializeBrowserZamaSdk(options?: {
   rpcUrl?: string;
   walletAddress?: Address | null;
+  localWalletClient?: unknown;
 }): Promise<BrowserFheSession> {
   const startedAt = performance.now();
   const rpcUrl = options?.rpcUrl ?? CHAIN_97_RPCS[0];
   const signerAddress = options?.walletAddress ?? null;
+  const localWalletClient = options?.localWalletClient ?? null;
   const isolated = typeof window !== "undefined" ? Boolean(window.crossOriginIsolated) : false;
 
   const [
     { createConfig, ZamaSDK },
     { bscTestnet: bscTestnetFhe },
-    { createConfig: createViemConfig, ViemProvider },
+    { createConfig: createViemConfig, ViemProvider, ViemSigner },
     { web },
   ] = await Promise.all([
     import("@zama-fhe/sdk"),
@@ -227,6 +240,19 @@ export async function initializeBrowserZamaSdk(options?: {
       timeout: 120_000,
       ...(cachedKeyBytes ? { fheEncryptionKey: cachedKeyBytes as never } : {}),
     });
+
+    if (localWalletClient) {
+      return new ZamaSDK(
+        createConfig({
+          chains: [fheChain as typeof bscTestnetFhe],
+          provider: new ViemProvider({ publicClient }),
+          signer: new ViemSigner({ walletClient: localWalletClient as never }),
+          permitTTL: 1,
+          transportKeyPairTTL: 86_400,
+          relayers: { [fheChain.id]: relayerCfg },
+        })
+      );
+    }
 
     const ethereum = signerAddress ? getActiveEip1193Provider() : null;
     if (signerAddress && ethereum) {
@@ -383,6 +409,31 @@ export async function initializeBrowserZamaSdk(options?: {
         inputProof: result.inputProof,
         encryptMs,
       };
+    },
+    async decryptPublicValues(handles) {
+      const res = await activeSdk.decryption.decryptPublicValues([...handles], { timeout: 90_000 });
+      return {
+        abiEncodedClearValues: res.abiEncodedClearValues as Hex,
+        decryptionProof: res.decryptionProof as Hex,
+        clearValues: (res.clearValues ?? {}) as Record<string, unknown>,
+      };
+    },
+    async decryptUserHandles(items) {
+      if (!signerAddress && !localWalletClient) {
+        throw new Error("Connect a BSC Testnet wallet (or use a local burner signer) to sign EIP-712 user decryption.");
+      }
+      const res = await activeSdk.decryption.decryptValues(
+        items.map((item) => ({
+          encryptedValue: item.encryptedValue,
+          contractAddress: item.contractAddress,
+        })),
+        { timeout: 90_000 }
+      );
+      const out: Record<string, bigint> = {};
+      for (const [k, v] of Object.entries(res as Record<string, unknown>)) {
+        out[k] = typeof v === "bigint" ? v : BigInt(String(v ?? 0));
+      }
+      return out;
     },
     async clearCache() {
       await activeSdk.permits.clear();

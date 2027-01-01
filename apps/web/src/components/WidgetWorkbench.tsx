@@ -138,6 +138,7 @@ export function WidgetWorkbench() {
   const liveRun = LIVE_DEPLOYMENT.liveUsdPortalProof;
   const pkgLauncher = dualPackageSummaryRaw.launcherConfigPreviewPackage;
   const pkgMiniApp = dualPackageSummaryRaw.miniAppV2Package;
+  const pkgMiniAppV3 = dualPackageSummaryRaw.miniAppV3Package;
   const manifest = launcherUiManifestRaw;
   const messagesByLocale = launcherUiI18nRaw as Record<WidgetLocale, Record<string, string>>;
 
@@ -214,7 +215,7 @@ export function WidgetWorkbench() {
           </div>
           <div className="proof-pill-row">
             <span className="badge badge-emerald">LAUNCHER:PACKAGE PASS</span>
-            <span className="badge badge-emerald">MINI APP V2 · FORMAT-{pkgMiniApp.packageFormatVersion} PASS</span>
+            <span className="badge badge-emerald">MINI APP V2 + V3 · FORMAT-{pkgMiniAppV3.packageFormatVersion} PASS</span>
             <span className="badge badge-amber">PREVIEW LINK PENDING FLAP REVIEW</span>
           </div>
         </div>
@@ -247,7 +248,7 @@ export function WidgetWorkbench() {
 
           <div className="tour-kv-card" data-testid="pkg-miniapp-v2">
             <div className="tour-kv-title">
-              <strong>Package 2 — Standalone Mini App v2 (<code>{pkgMiniApp.publicRoute}</code>)</strong>
+              <strong>Package 2 — Mini App v2 (Submitted Baseline)</strong>
               <span className="badge badge-emerald">FORMAT-{pkgMiniApp.packageFormatVersion} · 6/6 E2E PASS</span>
             </div>
             <dl className="receipt-dl" style={{ marginTop: "8px" }}>
@@ -265,17 +266,43 @@ export function WidgetWorkbench() {
               </div>
               <div className="receipt-row">
                 <dt>Runtime &amp; Gates</dt>
-                <dd className="mono">{pkgMiniApp.runtimePackageName}@{pkgMiniApp.runtimePackageVersion} · verify PASS</dd>
+                <dd className="mono">{pkgMiniApp.runtimePackageName}@{pkgMiniApp.runtimePackageVersion} · untouched</dd>
               </div>
             </dl>
           </div>
         </div>
 
+        <div className="tour-kv-card" data-testid="pkg-miniapp-v3" style={{ marginTop: "14px" }}>
+          <div className="tour-kv-title">
+            <strong>Package 3 — Mini App v3 Additive (<code>{pkgMiniAppV3.publicRoute}</code> · Sealed Bid Tickets + Wave C)</strong>
+            <span className="badge badge-emerald">TEMPLATE v{pkgMiniAppV3.templateVersion} · 6/6 E2E &amp; VERIFY PASS</span>
+          </div>
+          <dl className="receipt-dl" style={{ marginTop: "8px" }}>
+            <div className="receipt-row">
+              <dt>Additive Archive</dt>
+              <dd className="mono">{pkgMiniAppV3.packageFile} ({pkgMiniAppV3.bytes.toLocaleString("en-US")} B)</dd>
+            </div>
+            <div className="receipt-row">
+              <dt>SHA-256</dt>
+              <dd className="mono">{pkgMiniAppV3.sha256.slice(0, 14)}...{pkgMiniAppV3.sha256.slice(-10)}</dd>
+            </div>
+            <div className="receipt-row">
+              <dt>New Capabilities</dt>
+              <dd>In-Flap Sealed Bid Ticket execution (<code>/seal</code> → <code>sdk.writeContract</code>) + live <code>FCRL</code> 50% pro-rata &amp; <code>FCBN</code> BNB factory proofs</dd>
+            </div>
+            <div className="receipt-row">
+              <dt>Runtime &amp; Gates</dt>
+              <dd className="mono">{pkgMiniAppV3.runtimePackageName}@{pkgMiniAppV3.runtimePackageVersion} · app:check + app:e2e 6/6 + verify PASS</dd>
+            </div>
+          </dl>
+        </div>
+
         <div className="callout callout-emerald" style={{ marginTop: "12px", fontSize: "12.5px" }}>
-          <strong>Aligned with Flap PR #87 (<code>@flapsdk/vault-runtime/zama</code>):</strong>{" "}
-          Our Standalone Mini App v2 (<code>widget/mini-app/Component.tsx</code>) already detects host{" "}
-          <code>sdk.encryptUint64()</code> and <code>sdk.decryptPublicValues()</code> so native in-host Zama FHE
-          bidding activates seamlessly once PR #87 ships from canary to Flap&apos;s stable host runtime.
+          <strong>Flap PR #87 Upstream Alignment &amp; In-Flap Sealed Bid Tickets:</strong>{" "}
+          Proposed multi-value <code>euint64+euint8</code> &amp; <code>mode: &quot;mini-app&quot;</code> support on
+          Flap PR #87 (<code>useZamaVault.ts</code> currently requires <code>!manifest.mode</code>, a bound Vault, and
+          single <code>euint64</code>); ships wallet-and-launcher-bound <strong>Sealed Bid Ticket</strong> flow (
+          <code>/seal</code> → <code>sdk.writeContract</code>) inside Flap Mini App v3 today.
         </div>
       </section>
 

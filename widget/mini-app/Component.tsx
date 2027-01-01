@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Lock, RefreshCcw, ShieldCheck, Wallet } from "lucide-react";
-import { formatEther } from "viem";
-import { ZERO_ADDRESS, useFlapSdk, useMiniAppRouter, type Address } from "@/src/sdk";
+import { CheckCircle2, Lock, RefreshCcw, ShieldCheck, Ticket, Wallet } from "lucide-react";
+import { formatEther, type Hex } from "viem";
+import { ZERO_ADDRESS, erc20Abi, useFlapSdk, useMiniAppRouter, type Address } from "@/src/sdk";
 import {
   Alert,
   Button,
@@ -19,14 +19,28 @@ import {
   TxButton,
   type TxButtonState,
 } from "@/src/ui";
-import { firstcallFactoryAbi, firstcallLauncherAbi, firstcallTokenAbi } from "./VaultABI";
+import {
+  firstcallCUsdAbi,
+  firstcallFactoryAbi,
+  firstcallLauncherAbi,
+  firstcallTestUsdAbi,
+  firstcallTokenAbi,
+} from "./VaultABI";
 
 const FACTORY_USD = "0xBE2A2bD902788b366250E962497a046158e6199d" as Address;
+const FACTORY_BNB = "0x431c32855261689a68be7175218C11Ee9D226408" as Address;
 const SETTLED_LAUNCHER = "0xc0Df8A16E33711C6443CD0557224C721eb821E9E" as Address;
+const FCRL_LAUNCHER = "0xAcf7F0f77E9b5802021FB5A03CD83Bb31a86Ae46" as Address;
 const OPEN_LAUNCHER = "0xA2Bb9bf629D193B272c3Df1e759278Da402A6749" as Address;
 const SUBQUORUM_LAUNCHER = "0x0ccFB469A3C5A6A16074Cfa3602f8D0903B3937F" as Address;
+const FCBN_LAUNCHER = "0x3d68428a2b6E66F1d7bC1d48F361788957509d98" as Address;
 const FCLV_TOKEN = "0x8807C62935c2C4B854da9B77Eb1208488e177777" as Address;
+const FCRL_TOKEN = "0xa9Bc73db3aF336d47E1Bd7b4f8284DadDc2F7777" as Address;
+const TESTNET_USD = "0x190C989D5665a0e404B444b53CAE9AbCfb600157" as Address;
+const CUSD_WRAPPER = "0xF426A94A8f6B6c2D6195a417Abc4d1ffcb0436f7" as Address;
 const ZERO_BYTES32 = "0x0000000000000000000000000000000000000000000000000000000000000000";
+const ORDER_FEE_WEI = 100_000_000_000_000n;
+const MAX_BATCH_ID = 18_446_744_073_709_551_615n;
 
 interface ReceiptTuple {
   owner: Address;
@@ -50,9 +64,22 @@ interface OrderClaimRecord {
   claimed: boolean;
 }
 
+interface ParsedSealedTicket {
+  v: 1;
+  chainId: 97;
+  launcher: Address;
+  bidder: Address;
+  ladderId: Hex;
+  qHandle: Hex;
+  lHandle: Hex;
+  proof: Hex;
+  requiredEscrowWei: bigint;
+}
+
 interface FirstcallAppState {
   liveRpc: boolean;
-  factoryLauncherCount: bigint;
+  usdFactoryCount: bigint;
+  bnbFactoryCount: bigint;
   settledState: number;
   settledOrders: bigint;
   clearingPriceWei: bigint;
@@ -64,16 +91,25 @@ interface FirstcallAppState {
   wrappedToken: Address | null;
   buyTaxBps: number;
   sellTaxBps: number;
+  fcrlState: number;
+  fcrlOrders: bigint;
+  fcrlRaisedWei: bigint;
+  fcrlRationed: boolean;
+  fcrlToken: Address;
   openState: number;
   openOrders: bigint;
   openSaltLocked: boolean;
   subQuorumState: number;
+  fcbnState: number;
+  fcbnOrders: bigint;
+  fcbnSaltLocked: boolean;
   settledOrderRecords: Record<string, OrderClaimRecord>;
 }
 
 const FALLBACK_STATE: FirstcallAppState = {
   liveRpc: false,
-  factoryLauncherCount: 3n,
+  usdFactoryCount: 4n,
+  bnbFactoryCount: 1n,
   settledState: 9,
   settledOrders: 3n,
   clearingPriceWei: 1_159_273_000_000_000_000n,
@@ -85,11 +121,18 @@ const FALLBACK_STATE: FirstcallAppState = {
   wrappedToken: null,
   buyTaxBps: 300,
   sellTaxBps: 500,
+  fcrlState: 9,
+  fcrlOrders: 6n,
+  fcrlRaisedWei: 3_582_153_000_000_000_000_000n,
+  fcrlRationed: true,
+  fcrlToken: FCRL_TOKEN,
   openState: 1,
-  openOrders: 2n,
+  openOrders: 4n,
   openSaltLocked: true,
   subQuorumState: 8,
-  // Recorded Chain-97 snapshot: all 3 settled FCLV orders (#0-#2) are already claimed on-chain
+  fcbnState: 8,
+  fcbnOrders: 3n,
+  fcbnSaltLocked: true,
   settledOrderRecords: {
     "0": { id: 0, hasOwner: true, claimed: true },
     "1": { id: 1, hasOwner: true, claimed: true },
@@ -118,13 +161,67 @@ function parseLauncherQuery(search: string): Address | null {
   return null;
 }
 
-type FocusKind = "settled" | "open" | "subquorum" | "custom";
+function decodeTicketString(raw: string): ParsedSealedTicket | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    let jsonStr = trimmed;
+    if (trimmed.startsWith("FC1:")) {
+      const b64 = trimmed.slice(4).trim().replace(/-/g, "+").replace(/_/g, "/");
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      jsonStr = atob(padded);
+    }
+    const obj = JSON.parse(jsonStr) as Record<string, unknown>;
+    const addrRe = /^0x[0-9a-fA-F]{40}$/;
+    const b32Re = /^0x[0-9a-fA-F]{64}$/;
+    const hexRe = /^0x(?:[0-9a-fA-F]{2})+$/;
+    if (
+      obj.v !== 1 ||
+      obj.chainId !== 97 ||
+      typeof obj.launcher !== "string" ||
+      !addrRe.test(obj.launcher) ||
+      typeof obj.bidder !== "string" ||
+      !addrRe.test(obj.bidder) ||
+      typeof obj.ladderId !== "string" ||
+      !b32Re.test(obj.ladderId) ||
+      typeof obj.qHandle !== "string" ||
+      !b32Re.test(obj.qHandle) ||
+      typeof obj.lHandle !== "string" ||
+      !b32Re.test(obj.lHandle) ||
+      typeof obj.proof !== "string" ||
+      !hexRe.test(obj.proof)
+    ) {
+      return null;
+    }
+    const escrowRaw =
+      typeof obj.requiredEscrowWei === "string" && /^[0-9]+$/.test(obj.requiredEscrowWei)
+        ? BigInt(obj.requiredEscrowWei)
+        : 500_000_000_000_000_000_000n;
+    return {
+      v: 1,
+      chainId: 97,
+      launcher: obj.launcher as Address,
+      bidder: obj.bidder as Address,
+      ladderId: obj.ladderId as Hex,
+      qHandle: obj.qHandle as Hex,
+      lHandle: obj.lHandle as Hex,
+      proof: obj.proof as Hex,
+      requiredEscrowWei: escrowRaw > 0n ? escrowRaw : 500_000_000_000_000_000_000n,
+    };
+  } catch {
+    return null;
+  }
+}
+
+type FocusKind = "settled" | "fcrl" | "open" | "fcbn" | "subquorum" | "custom";
 
 function classifyLauncherFocus(addr: Address | null): FocusKind {
   if (!addr) return "settled";
   const lower = addr.toLowerCase();
   if (lower === SETTLED_LAUNCHER.toLowerCase()) return "settled";
+  if (lower === FCRL_LAUNCHER.toLowerCase()) return "fcrl";
   if (lower === OPEN_LAUNCHER.toLowerCase()) return "open";
+  if (lower === FCBN_LAUNCHER.toLowerCase()) return "fcbn";
   if (lower === SUBQUORUM_LAUNCHER.toLowerCase()) return "subquorum";
   return "custom";
 }
@@ -137,13 +234,32 @@ export default function FirstcallMiniApp() {
 
   const [data, setData] = useState<FirstcallAppState>(FALLBACK_STATE);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Claim state
   const [orderIdInput, setOrderIdInput] = useState("0");
   const [claimState, setClaimState] = useState<TxButtonState>("idle");
   const [claimFeedback, setClaimFeedback] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
 
+  // In-Flap Sealed Bid Ticket state
+  const [ticketInput, setTicketInput] = useState("");
+  const [prepState, setPrepState] = useState<TxButtonState>("idle");
+  const [bidState, setBidState] = useState<TxButtonState>("idle");
+  const [ticketFeedback, setTicketFeedback] = useState<string | null>(null);
+  const [ticketError, setTicketError] = useState<string | null>(null);
+
   const requestedLauncher = useMemo(() => parseLauncherQuery(router.search), [router.search]);
   const focusKind = useMemo(() => classifyLauncherFocus(requestedLauncher), [requestedLauncher]);
+
+  const parsedTicket = useMemo(() => decodeTicketString(ticketInput), [ticketInput]);
+  const ticketLauncherMismatch =
+    parsedTicket !== null && parsedTicket.launcher.toLowerCase() !== OPEN_LAUNCHER.toLowerCase();
+  const ticketWalletMismatch =
+    parsedTicket !== null &&
+    wallet.isConnected &&
+    wallet.address !== undefined &&
+    parsedTicket.bidder.toLowerCase() !== wallet.address.toLowerCase();
+  const ticketReadyToSubmit = parsedTicket !== null && !ticketLauncherMismatch && !ticketWalletMismatch;
 
   const hasHostZamaAdapter =
     typeof (sdk as unknown as Record<string, unknown>).encryptUint64 === "function" ||
@@ -181,7 +297,8 @@ export default function FirstcallMiniApp() {
     setRefreshing(true);
     try {
       const [
-        factoryCount,
+        usdCount,
+        bnbCount,
         settledStateRaw,
         settledOrders,
         clearingPriceWei,
@@ -192,12 +309,21 @@ export default function FirstcallMiniApp() {
         wrappedToken,
         buyTaxRaw,
         sellTaxRaw,
+        fcrlStateRaw,
+        fcrlOrders,
+        fcrlRaisedWei,
+        fcrlRes,
+        fcrlToken,
         openStateRaw,
         openOrders,
         openLockedSalt,
         subStateRaw,
+        fcbnStateRaw,
+        fcbnOrders,
+        fcbnLockedSalt,
       ] = await Promise.all([
         sdk.readContract<bigint>({ address: FACTORY_USD, abi: firstcallFactoryAbi, functionName: "launcherCount" }),
+        sdk.readContract<bigint>({ address: FACTORY_BNB, abi: firstcallFactoryAbi, functionName: "launcherCount" }),
         sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
         sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "orderCount" }),
         sdk.readContract<bigint>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "clearingPriceWei" }),
@@ -213,10 +339,23 @@ export default function FirstcallMiniApp() {
         sdk.readContract<Address>({ address: SETTLED_LAUNCHER, abi: firstcallLauncherAbi, functionName: "wrappedToken" }),
         sdk.readContract<number>({ address: FCLV_TOKEN, abi: firstcallTokenAbi, functionName: "buyTaxRate" }),
         sdk.readContract<number>({ address: FCLV_TOKEN, abi: firstcallTokenAbi, functionName: "sellTaxRate" }),
+        sdk.readContract<bigint>({ address: FCRL_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
+        sdk.readContract<bigint>({ address: FCRL_LAUNCHER, abi: firstcallLauncherAbi, functionName: "orderCount" }),
+        sdk.readContract<bigint>({ address: FCRL_LAUNCHER, abi: firstcallLauncherAbi, functionName: "raisedWei" }),
+        sdk.readContract<ClearingResultTuple>({
+          address: FCRL_LAUNCHER,
+          abi: firstcallLauncherAbi,
+          functionName: "result",
+          args: [1n],
+        }),
+        sdk.readContract<Address>({ address: FCRL_LAUNCHER, abi: firstcallLauncherAbi, functionName: "launchedToken" }),
         sdk.readContract<bigint>({ address: OPEN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
         sdk.readContract<bigint>({ address: OPEN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "orderCount" }),
         sdk.readContract<string>({ address: OPEN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "lockedSalt" }),
         sdk.readContract<bigint>({ address: SUBQUORUM_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
+        sdk.readContract<bigint>({ address: FCBN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "batchState" }),
+        sdk.readContract<bigint>({ address: FCBN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "orderCount" }),
+        sdk.readContract<string>({ address: FCBN_LAUNCHER, abi: firstcallLauncherAbi, functionName: "lockedSalt" }),
       ]);
 
       const countNum = Math.min(Number(settledOrders), 16);
@@ -254,7 +393,8 @@ export default function FirstcallMiniApp() {
 
       setData({
         liveRpc: true,
-        factoryLauncherCount: factoryCount,
+        usdFactoryCount: usdCount,
+        bnbFactoryCount: bnbCount,
         settledState: Number(settledStateRaw),
         settledOrders,
         clearingPriceWei,
@@ -266,10 +406,18 @@ export default function FirstcallMiniApp() {
         wrappedToken,
         buyTaxBps: Number(buyTaxRaw),
         sellTaxBps: Number(sellTaxRaw),
+        fcrlState: Number(fcrlStateRaw),
+        fcrlOrders,
+        fcrlRaisedWei,
+        fcrlRationed: Boolean(fcrlRes.buyersRationed),
+        fcrlToken,
         openState: Number(openStateRaw),
         openOrders,
         openSaltLocked: openLockedSalt !== ZERO_BYTES32,
         subQuorumState: Number(subStateRaw),
+        fcbnState: Number(fcbnStateRaw),
+        fcbnOrders,
+        fcbnSaltLocked: fcbnLockedSalt !== ZERO_BYTES32,
         settledOrderRecords,
       });
     } catch {
@@ -312,6 +460,102 @@ export default function FirstcallMiniApp() {
 
   const handleSelectLauncher = (addr: Address) => {
     router.replace(`/?launcher=${addr}`);
+  };
+
+  const handlePrepareCUsd = async () => {
+    if (!wallet.isConnected || wallet.isWrongNetwork || !wallet.address || !parsedTicket || !ticketReadyToSubmit) {
+      return;
+    }
+    setTicketError(null);
+    setTicketFeedback(null);
+    setPrepState("simulating");
+    try {
+      const escrowWei = parsedTicket.requiredEscrowWei;
+      const untilSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
+
+      const simMint = await sdk.simulateContract({
+        address: TESTNET_USD,
+        abi: firstcallTestUsdAbi,
+        functionName: "mint",
+        args: [wallet.address, escrowWei],
+      });
+      setPrepState("writing");
+      const hMint = await sdk.writeContract(simMint.request);
+      setPrepState("confirming");
+      await sdk.waitForTx(hMint);
+
+      const simApp = await sdk.simulateContract({
+        address: TESTNET_USD,
+        abi: erc20Abi,
+        functionName: "approve",
+        args: [CUSD_WRAPPER, escrowWei],
+      });
+      const hApp = await sdk.writeContract(simApp.request);
+      await sdk.waitForTx(hApp);
+
+      const simWrap = await sdk.simulateContract({
+        address: CUSD_WRAPPER,
+        abi: firstcallCUsdAbi,
+        functionName: "wrap",
+        args: [wallet.address, escrowWei],
+      });
+      const hWrap = await sdk.writeContract(simWrap.request);
+      await sdk.waitForTx(hWrap);
+
+      const simOp = await sdk.simulateContract({
+        address: CUSD_WRAPPER,
+        abi: firstcallCUsdAbi,
+        functionName: "setOperator",
+        args: [OPEN_LAUNCHER, untilSec],
+      });
+      const hOp = await sdk.writeContract(simOp.request);
+      await sdk.waitForTx(hOp);
+
+      setPrepState("success");
+      setTicketFeedback(t("ticketPrepSuccess"));
+    } catch {
+      setPrepState("failed");
+      setTicketError(t("ticketFailed"));
+    }
+  };
+
+  const handleSubmitSealedTicket = async () => {
+    if (!wallet.isConnected || wallet.isWrongNetwork || !parsedTicket || !ticketReadyToSubmit) {
+      return;
+    }
+    setTicketError(null);
+    setTicketFeedback(null);
+    setBidState("simulating");
+    try {
+      const simulated = await sdk.simulateContract({
+        address: OPEN_LAUNCHER,
+        abi: firstcallLauncherAbi,
+        functionName: "submitBuy",
+        args: [
+          parsedTicket.ladderId,
+          MAX_BATCH_ID,
+          parsedTicket.qHandle,
+          parsedTicket.lHandle,
+          parsedTicket.proof,
+        ],
+        value: ORDER_FEE_WEI,
+      });
+      setBidState("writing");
+      const hash = await sdk.writeContract(simulated.request);
+      setBidState("confirming");
+      const receipt = await sdk.waitForTx(hash);
+      if (receipt.status !== "success") {
+        setBidState("failed");
+        setTicketError(t("ticketFailed"));
+        return;
+      }
+      setBidState("success");
+      setTicketFeedback(`${t("ticketSuccess")} (${shortHex(hash)})`);
+      await loadLiveState();
+    } catch {
+      setBidState("failed");
+      setTicketError(t("ticketFailed"));
+    }
   };
 
   const handleClaim = async () => {
@@ -390,11 +634,25 @@ export default function FirstcallMiniApp() {
                 {t("focusTabSettled")}
               </Button>
               <Button
+                variant={focusKind === "fcrl" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => handleSelectLauncher(FCRL_LAUNCHER)}
+              >
+                {t("focusTabFcrl")}
+              </Button>
+              <Button
                 variant={focusKind === "open" ? "primary" : "secondary"}
                 size="sm"
                 onClick={() => handleSelectLauncher(OPEN_LAUNCHER)}
               >
                 {t("focusTabOpen")}
+              </Button>
+              <Button
+                variant={focusKind === "fcbn" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => handleSelectLauncher(FCBN_LAUNCHER)}
+              >
+                {t("focusTabFcbn")}
               </Button>
               <Button
                 variant={focusKind === "subquorum" ? "primary" : "secondary"}
@@ -418,20 +676,93 @@ export default function FirstcallMiniApp() {
                   <div>
                     {focusKind === "open"
                       ? t("focusOpenNote")
-                      : focusKind === "subquorum"
-                        ? t("focusSubQuorumNote")
-                        : t("focusCustomNote")}
+                      : focusKind === "fcrl"
+                        ? t("focusFcrlNote")
+                        : focusKind === "fcbn"
+                          ? t("focusFcbnNote")
+                          : focusKind === "subquorum"
+                            ? t("focusSubQuorumNote")
+                            : t("focusCustomNote")}
                   </div>
                 </div>
               </Alert>
             )}
 
-            {/* Compact Metric Strip */}
+            {/* Compact Metric Strip (All Wave C Live Proofs: 4 USD + 1 BNB Launchers, FCLV + FCRL 0 wei spread) */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Metric label={t("metricClearingPrice")} value={`${fmtUsd(data.clearingPriceWei)} / lot`} />
-              <Metric label={t("metricRaised")} value={fmtUsd(data.raisedWei)} />
+              <Metric label={t("metricRaised")} value={fmtUsd(data.fcrlRaisedWei)} />
               <Metric label={t("metricSpread")} value={spreadDisplay} />
-              <Metric label={t("metricFactoryCount")} value={data.factoryLauncherCount.toString()} />
+              <Metric
+                label={t("metricFactoryCount")}
+                value={`${data.usdFactoryCount.toString()} USD / ${data.bnbFactoryCount.toString()} BNB`}
+              />
+            </div>
+
+            {/* Attack A: In-Flap Sealed Bid Ticket Execution Panel */}
+            <div className="rounded-xl border border-amber-500/40 bg-slate-900/80 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Ticket className="h-4 w-4 text-amber-400" />
+                  <span>{t("ticketTitle")}</span>
+                </div>
+                <StatusBadge tone={ticketReadyToSubmit ? "success" : "neutral"}>
+                  {ticketReadyToSubmit ? t("ticketValidBadge") : t("ticketInvalidBadge")}
+                </StatusBadge>
+              </div>
+              <p className="text-xs text-slate-300">{t("ticketDesc")}</p>
+
+              <div className="space-y-1.5">
+                <label htmlFor="firstcall-sealed-ticket" className="block text-xs text-slate-300">
+                  {t("ticketInputLabel")}
+                </label>
+                <Input
+                  id="firstcall-sealed-ticket"
+                  value={ticketInput}
+                  onChange={(e) => {
+                    setTicketInput(e.target.value);
+                    setTicketError(null);
+                    setTicketFeedback(null);
+                  }}
+                  placeholder={t("ticketPlaceholder")}
+                />
+              </div>
+
+              {ticketInput.trim().length > 0 && !parsedTicket && (
+                <Alert variant="warning">{t("ticketParseError")}</Alert>
+              )}
+              {ticketLauncherMismatch && <Alert variant="danger">{t("ticketWrongLauncher")}</Alert>}
+              {ticketWalletMismatch && <Alert variant="danger">{t("ticketWrongWallet")}</Alert>}
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!wallet.isConnected ? (
+                  <Button onClick={() => wallet.connect()}>{t("connectWallet")}</Button>
+                ) : wallet.isWrongNetwork ? (
+                  <Button onClick={() => void wallet.switchChain()}>{t("switchChain")}</Button>
+                ) : (
+                  <>
+                    <TxButton
+                      className="max-w-full whitespace-normal text-center"
+                      state={prepState}
+                      disabled={!ticketReadyToSubmit}
+                      onClick={() => void handlePrepareCUsd()}
+                    >
+                      {t("ticketPrepBtn")}
+                    </TxButton>
+                    <TxButton
+                      className="max-w-full whitespace-normal text-center"
+                      state={bidState}
+                      disabled={!ticketReadyToSubmit}
+                      onClick={() => void handleSubmitSealedTicket()}
+                    >
+                      {t("ticketSubmitBtn")}
+                    </TxButton>
+                  </>
+                )}
+              </div>
+
+              {ticketFeedback && <Alert variant="success">{ticketFeedback}</Alert>}
+              {ticketError && <Alert variant="danger">{ticketError}</Alert>}
             </div>
 
             {/* Primary Action Panel: Permissionless Encrypted Allocation Claim */}
@@ -526,17 +857,25 @@ export default function FirstcallMiniApp() {
               {claimError && <Alert variant="danger">{claimError}</Alert>}
             </div>
 
-            {/* Compact Runtime Facts */}
+            {/* Compact Runtime Facts — Complete Wave C Coverage */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <DetailTile
                 label={t("settledTitle")}
                 value={`${stateLabel(data.settledState)} · ${t("labelTaxFlowVal")}`}
               />
               <DetailTile
+                label={t("fcrlTitle")}
+                value={`${stateLabel(data.fcrlState)} · ${t("fcrlVal")}`}
+              />
+              <DetailTile
                 label={t("openDemoTitle")}
                 value={`${stateLabel(data.openState)} · ${data.openOrders.toString()} orders · ${
                   data.openSaltLocked ? t("labelSaltLocked") : t("labelSaltUnlocked")
                 }`}
+              />
+              <DetailTile
+                label={t("fcbnTitle")}
+                value={`${stateLabel(data.fcbnState)} · ${t("fcbnVal")}`}
               />
               <DetailTile
                 label={t("subQuorumTitle")}
@@ -559,6 +898,13 @@ export default function FirstcallMiniApp() {
                 <span className="flex items-center gap-1.5 font-mono text-slate-100">
                   {shortHex(data.launchedToken)}
                   <CopyButton value={data.launchedToken} />
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-slate-400">{t("labelFcrlToken")}</span>
+                <span className="flex items-center gap-1.5 font-mono text-slate-100">
+                  {shortHex(data.fcrlToken)}
+                  <CopyButton value={data.fcrlToken} />
                 </span>
               </div>
               {data.launchedPool && (

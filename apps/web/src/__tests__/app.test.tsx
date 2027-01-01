@@ -28,17 +28,26 @@ describe("Firstcall v6 Fair-Launch Console UI", () => {
     expect(within(receipt).getByTestId("receipt-verification-badge")).toHaveTextContent("RECORDED ON-CHAIN");
     expect(within(receipt).getByText("0x8807...7777 ↗")).toBeInTheDocument();
 
-    // 3-Column Commercial Case for Flap + 4-Pillar Capability Matrix
+    // 3-Column Commercial Case for Flap + 4-Pillar Differentiators Matrix + Hero Clearing Visual
     const flapCase = screen.getByTestId("flap-commercial-case");
     expect(flapCase).toHaveTextContent("FOR CREATORS");
     expect(flapCase).toHaveTextContent("FOR COMMUNITY BUYERS");
     expect(flapCase).toHaveTextContent("FOR FLAP PROTOCOL");
+    expect(hero).toHaveTextContent("64 sealed bids → 1 clearing price → 0 wei spread");
     const capMatrix = screen.getByTestId("capability-matrix-card");
     expect(capMatrix).toHaveTextContent("Dual USD + BNB Factories Live");
-    expect(capMatrix).toHaveTextContent("Launcher Preview + Mini App v2");
+    expect(capMatrix).toHaveTextContent("Launcher Preview + Mini App v3");
 
-    // Zero-wallet Guest FHE Bid Card, Lifecycle Playback (FCRL EIP-712 + FCBN BNB Factory) & Salt Validator
+    // 6-Bidder Perspective Switcher toggles between Public masked view and Bidder #2 50% pro-rata fill
+    const switcher = screen.getByTestId("bidder-perspective-switcher");
+    expect(within(switcher).getByTestId("perspective-active-panel")).toHaveTextContent("ACL DENIED TO PUBLIC");
+    await user.click(within(switcher).getByRole("tab", { name: /Bidder #2/i }));
+    expect(within(switcher).getByTestId("perspective-active-panel")).toHaveTextContent("600 lots");
+    expect(within(switcher).getByTestId("perspective-active-panel")).toHaveTextContent("ACL AUTHORIZED");
+
+    // Zero-wallet Guest FHE Bid Card, 60s Mini-Auction Panel, Lifecycle Playback & Salt Validator
     expect(screen.getByTestId("guest-fhe-bid-card")).toBeInTheDocument();
+    expect(screen.getByTestId("mini-auction-60s-panel")).toBeInTheDocument();
     const playback = screen.getByTestId("lifecycle-playback");
     expect(playback).toBeInTheDocument();
     expect(within(playback).getByTestId("dual-factory-counts")).toHaveTextContent("USD FACTORY: 4 LAUNCHERS");
@@ -49,6 +58,12 @@ describe("Firstcall v6 Fair-Launch Console UI", () => {
     expect(screen.getByTestId("playback-stage-detail")).toBeInTheDocument();
     expect(screen.getByTestId("salt-lock-validator")).toBeInTheDocument();
     expect(screen.getByTestId("live-disclose-acl-proof")).toBeInTheDocument();
+
+    // Topbar /seal link opens Sealed Bid Ticket Generator page and navigates back
+    await user.click(screen.getByTestId("topbar-seal-link"));
+    expect(screen.getByTestId("seal-ticket-page")).toHaveTextContent("Seal an FHE Bid Ticket for Flap Mini App");
+    await user.click(screen.getByRole("button", { name: /Back to Full Console/i }));
+    expect(screen.getByTestId("fair-launch-hero")).toBeInTheDocument();
   });
 
   it("switches to K=32 Simulator and executes all 3 'Try to Snipe / Break It' adversarial challenges", async () => {
@@ -85,6 +100,8 @@ describe("Firstcall v6 Fair-Launch Console UI", () => {
     expect(screen.getByTestId("pkg-launcher-preview")).toHaveTextContent("firstcall-launcher-config-preview-v1.zip");
     expect(screen.getByTestId("pkg-miniapp-v2")).toHaveTextContent("firstcall-miniapp-v2.zip");
     expect(screen.getByTestId("pkg-miniapp-v2")).toHaveTextContent("FORMAT-7");
+    expect(screen.getByTestId("format6-package-card").textContent).not.toMatch(/activates seamlessly/i);
+    expect(screen.getByTestId("format6-package-card")).toHaveTextContent("Proposed multi-value");
 
     const stage = screen.getByTestId("widget-live-stage");
     expect(within(stage).getByText("Firstcall Pool Launch")).toBeInTheDocument();

@@ -33,5 +33,30 @@
     "appE2ePassed": true,
     "appE2eChecks": "6/6 (pc/ipad/h5 guest & connected, 0 blocking, 0 warning)",
     "verifyPackagePassed": true
+  },
+  "miniAppV3Package": {
+    "packageFile": "widget/firstcall-miniapp-v3.zip",
+    "sha256": "8650dbbc8a175fb8ccede2e33603970c1799279bce93360ceb92334ebe99bdf7",
+    "bytes": 26534,
+    "packageKind": "flap-vault-ui-source-package",
+    "packageFormatVersion": 7,
+    "packageMarkerFile": "flap-vault-package.json",
+    "templateVersion": "0.1.57",
+    "runtimePackageName": "@flapsdk/vault-runtime",
+    "runtimePackageVersion": "0.1.57",
+    "runtimePackageGitHead": "f1bb7f7afe4e7018a29ade15cd9841fca4036f1f",
+    "artifactId": "vaultui_firstcall_01MB2TVDG7PY5MT64RTDWAPHE6",
+    "slug": "firstcall",
+    "publicRoute": "/apps/firstcall",
+    "walletChains": [97],
+    "features": [
+      "All Wave C live Chain-97 proofs (4 USD + 1 BNB launchers, FCRL 6-wallet 50% pro-rata 0 wei spread, FCBN native BNB factory)",
+      "In-Flap Sealed Bid Ticket execution (paste wallet-and-launcher-bound FC1 ticket from /seal -> submitBuy via sdk.writeContract)"
+    ],
+    "appCheckPassed": true,
+    "appCheckSummary": "0 blocking / 11 non-blocking warnings (manual-review/standalone-wallet, 1 per declared contract)",
+    "appE2ePassed": true,
+    "appE2eChecks": "6/6 (pc/ipad/h5 guest & connected, 0 blocking, 0 warning)",
+    "verifyPackagePassed": true
   }
 }
