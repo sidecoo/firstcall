@@ -132,7 +132,7 @@ describe("Security headers, Official Flap Dual ZIPs, and public artifact consist
       "https://firstcall.sidecoo.com",
       "https://firstcall.sidecoo.com/seal",
       "https://firstcall-app.pages.dev",
-      "https://youtu.be/HgnGjawBHWU",
+      "https://youtu.be/k4CjIkIkKo0",
       "https://bsc-testnet-rpc.publicnode.com",
       "https://bsc-testnet.bnbchain.org",
       "https://data-seed-prebsc-1-s1.bnbchain.org:8545",

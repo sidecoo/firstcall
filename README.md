@@ -11,7 +11,7 @@ Bidders submit FHE-encrypted `(quantity, max price tier)` orders. After close, t
 - **Official Flap UI Package #1 (`launcher-config-preview/v1`, untouched baseline):** [`widget/firstcall-launcher-config-preview-v1.zip`](widget/firstcall-launcher-config-preview-v1.zip) (`13,619 B`, `SHA-256: d286ffba798e319f360b6f46b679d8abb44a33aa3c85e9668c8fdd08ac4db8ad`, `yarn launcher:check-source` + `yarn launcher:package` **PASS** · Submitted in Flap Dev Group for preview link issuance; pending Flap review)
 - **Official Flap UI Package #2 (Standalone Mini App v2 — Submitted Baseline, untouched):** [`widget/firstcall-miniapp-v2.zip`](widget/firstcall-miniapp-v2.zip) (`21,687 B`, `SHA-256: 9ee1f3c958e4fe036753d7400c4417609a98c129ed9bbd62b0e0acbfabe99f6e`, Format Version 7, `v0.1.56` · Submitted in Flap Dev Group)
 - **Official Flap UI Package #3 (Standalone Mini App v3 Additive — `/apps/firstcall`, Template `v0.1.57`):** [`widget/firstcall-miniapp-v3.zip`](widget/firstcall-miniapp-v3.zip) (`26,534 B`, `SHA-256: 8650dbbc8a175fb8ccede2e33603970c1799279bce93360ceb92334ebe99bdf7`, `yarn app:check` 0 blocking / 11 non-blocking warnings, `yarn app:e2e` 6/6 PASS, `yarn app:verify-package` **PASS** · Proposed multi-value `euint64+euint8` & mini-app support on [Flap PR #87](https://github.com/flap-sh/flap-vault-component-template/pull/87#issuecomment-8282299532); ships wallet-bound Sealed Bid Ticket flow inside Flap Mini App today · [Submission Guide](widget/FLAP-SUBMISSION.md))
-- **Demo Video:** https://youtu.be/HgnGjawBHWU
+- **Demo Video:** https://youtu.be/k4CjIkIkKo0
 - **Repository:** https://github.com/sidecoo/firstcall (CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml))
 - **License:** [MIT](LICENSE)
 
