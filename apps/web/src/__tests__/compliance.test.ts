@@ -139,7 +139,6 @@ describe("Security headers, Official Flap Dual ZIPs, and public artifact consist
       "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
       "https://ethereum-sepolia-rpc.publicnode.com",
       "https://sepolia.drpc.org",
-      "https://rpc.sepolia.org",
       "https://relayer.testnet.zama.org",
     ]);
     const allowedWebPrefixes = [

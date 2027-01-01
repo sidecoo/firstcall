@@ -57,7 +57,6 @@ const KEY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const SEPOLIA_KEY_VERIFICATION_RPCS = [
   "https://ethereum-sepolia-rpc.publicnode.com",
   "https://sepolia.drpc.org",
-  "https://rpc.sepolia.org",
 ] as const;
 
 interface CachedKeyEntry {
