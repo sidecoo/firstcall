@@ -72,7 +72,8 @@ jobs:
           cp -r "$GITHUB_WORKSPACE/widget/mini-app/." src/vaults/firstcall/
           npx --yes yarn@1.22.22 launcher:check-source "$GITHUB_WORKSPACE/widget/launcher-ui"
           node scripts/vault-verify-package.mjs "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v2.zip" --self-contained
-          npx --yes yarn@1.22.22 app:verify-package "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v3.zip"
+          node scripts/vault-verify-package.mjs "$GITHUB_WORKSPACE/widget/firstcall-miniapp-v3.zip" --self-contained
+          npx --yes yarn@1.22.22 app:check firstcall
 
   web:
     name: Web Console Typecheck, Tests & Build
