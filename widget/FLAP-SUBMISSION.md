@@ -1,6 +1,6 @@
 # Flap Artifact Workbench Submission Guide — Firstcall
 
-This directory contains **two official Flap UI packages** built and verified directly with `flap-sh/flap-vault-component-template` (`v0.1.56` / `@flapsdk/vault-runtime@0.1.56`, `gitHead: 1665d136efe89c63c761bf6f531c8da693db17f6`), correctly aligned to Firstcall's architecture as an `lf-v1` Pool Launch Launcher (note: `FCLV` uses Flap's native `MARKETING` + `DEFLATION` tax slots rather than a `pl-v1` launch Vault, so `Portal.getLaunchVault(FCLV) == address(0)` — the Launcher UI and Standalone Mini App v2 packages below supersede the earlier Format-6 Vault UI experiment).
+This directory contains **three official Flap UI packages** built and verified directly with `flap-sh/flap-vault-component-template` (`v0.1.56` / `@flapsdk/vault-runtime@0.1.56` for Launcher v1 & Mini App v2 baseline; `v0.1.57` / `@flapsdk/vault-runtime@0.1.57` for additive Mini App v3), correctly aligned to Firstcall's architecture as an `lf-v1` Pool Launch Launcher (note: `FCLV` uses Flap's native `MARKETING` + `DEFLATION` tax slots rather than a `pl-v1` launch Vault, so `Portal.getLaunchVault(FCLV) == address(0)` — the Launcher v1 and Format-7 Standalone Mini App v2/v3 packages below supersede the earlier Format-6 Vault UI experiment). Official Flap Workbench Creation Preview & Detail Preview links are currently pending Flap Workbench publication (not yet approved by Flap).
 
 ## Official Verified Deliverables
 

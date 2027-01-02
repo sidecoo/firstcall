@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../App";
+import { FairLaunchHero } from "../components/FairLaunchHero";
 import { Launcher } from "@repo/widget/launcher-ui/Component";
 import launcherI18n from "@repo/widget/launcher-ui/i18n.json";
 import { EVIDENCE_DATA, LIVE_DEPLOYMENT, VISIBILITY_DATA } from "../engine/data";
@@ -176,5 +177,44 @@ describe("Firstcall v6 Fair-Launch Console UI", () => {
     await user.click(within(tour).getByRole("button", { name: /Next: <3 Privacy Gate & UI Packages/i }));
     expect(within(tour).getByTestId("tour-quorum-receipt")).toHaveTextContent("160 bytes of all zeros");
     expect(within(tour).getByTestId("tour-format6-evidence")).toHaveTextContent("Standalone Mini App v2");
+  });
+
+  it("degrades honestly with alert banner and retry CTA when BSC Testnet RPC is unreachable", async () => {
+    const user = userEvent.setup();
+    const onVerify = vi.fn();
+
+    render(
+      <FairLaunchHero
+        verification={{
+          status: "unreachable",
+          verifiedAtIso: null,
+          chainId: null,
+          error: "Live Chain-97 RPC unreachable (timeout). Showing recorded on-chain snapshot.",
+          factoryBound: null,
+          executeBlock: null,
+          settleBlock: null,
+          parity: null,
+          lpMintedToDeadWei: null,
+          lpMinLiquidityLockedWei: null,
+          lpOtherRecipientWei: null,
+          saltCheck: null,
+          taxDispatch: null,
+          subQuorum: null,
+        }}
+        openOrderCount={null}
+        onVerifyLive={onVerify}
+        onStartGuestBid={() => {}}
+        onJumpToSimulator={() => {}}
+      />
+    );
+
+    const banner = screen.getByTestId("hero-rpc-degraded-banner");
+    expect(banner).toHaveAttribute("role", "alert");
+    expect(banner).toHaveTextContent("BSC Testnet RPC Unreachable (Honest Fallback Active)");
+    expect(screen.getByTestId("receipt-verification-badge")).toHaveTextContent("RPC UNREACHABLE · RECORDED");
+    expect(screen.getByTestId("receipt-spread-value")).toHaveTextContent("0 wei (recorded)");
+
+    await user.click(screen.getByTestId("hero-retry-rpc-btn"));
+    expect(onVerify).toHaveBeenCalledTimes(1);
   });
 });

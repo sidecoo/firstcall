@@ -94,16 +94,16 @@ export function FairLaunchHero({
           <div className="hero-banner-main">
             <div className="brand-eyebrow">
               <span className="brand-dot" aria-hidden="true" />
-              <span>FIRSTCALL · SEALED-BID FAIR LAUNCHES ON FLAP POOL LAUNCH</span>
+              <span>FIRSTCALL · SEALED-BID FAIR LAUNCH VAULT ON FLAP POOL LAUNCH</span>
             </div>
             <h1 id="hero-headline" className="hero-headline">
               Nobody sees your bid before the market opens.
             </h1>
             <p className="hero-sub">
-              Subscribers submit Zama FHE-encrypted orders across 32 price tiers. After close, one uniform clearing
-              price <code className="mono">p*</code> seeds the PancakeSwap V2 pool at{" "}
-              <strong>exact opening parity</strong> with <code className="mono">creatorBuyQuote = 0</code> and burned
-              LP.
+              Sealed-bid fair token launches on Flap Pool Launch using Zama FHE across 32 price tiers. Every winning
+              buyer clears at one uniform price <code className="mono">p*</code> that seeds PancakeSwap V2 at{" "}
+              <strong>0 wei opening spread</strong> with <code className="mono">creatorBuyQuote = 0</code> and 100%
+              distributable LP burned.
             </p>
 
             <div className="hero-cta-row">
@@ -138,6 +138,15 @@ export function FairLaunchHero({
                 Open Live Pool on Flap ↗
               </a>
             </div>
+
+            <div className="hero-quick-flow mono" aria-label="Under 60-second verification flow">
+              <span>60s Path:</span>
+              <span>1. Verify Chain-97 Parity</span>
+              <span aria-hidden="true">→</span>
+              <span>2. Send Zero-Wallet FHE Bid</span>
+              <span aria-hidden="true">→</span>
+              <span>3. Inspect 6-Bidder &amp; 60s Demo</span>
+            </div>
           </div>
 
           {/* Right Hero Proof Visual: eliminates desktop whitespace & anchors core technical edge */}
@@ -171,6 +180,48 @@ export function FairLaunchHero({
             </div>
           </aside>
         </div>
+
+        {/* Live RPC Verification / Honest Degradation Status Banner */}
+        {verification.status === "verified" && verification.parity && (
+          <div
+            className="callout callout-emerald hero-rpc-banner"
+            role="status"
+            data-testid="hero-rpc-status-banner"
+          >
+            <span>
+              <strong>Live Chain-97 RPC Verified (blk #{verification.executeBlock}):</strong> Opening V2 reserves match{" "}
+              <code className="mono">p*</code> with{" "}
+              <code className="mono">{verification.parity.spreadPerLotWei.toString()} wei</code> spread, 100%
+              distributable LP burned, TaxProcessor &amp; &lt;3 privacy gate verified live.
+            </span>
+          </div>
+        )}
+
+        {(verification.status === "unreachable" || verification.status === "mismatch") && (
+          <div
+            className="callout callout-crimson hero-rpc-banner"
+            role="alert"
+            data-testid="hero-rpc-degraded-banner"
+          >
+            <span>
+              <strong>
+                {verification.status === "unreachable"
+                  ? "BSC Testnet RPC Unreachable (Honest Fallback Active):"
+                  : "Chain-97 Verification Mismatch:"}
+              </strong>{" "}
+              {verification.error ??
+                "Public BSC Testnet RPC endpoints did not respond. Displaying recorded on-chain snapshot; all BscScan links remain independently verifiable."}
+            </span>
+            <button
+              type="button"
+              className="btn"
+              onClick={onVerifyLive}
+              data-testid="hero-retry-rpc-btn"
+            >
+              Retry Live RPC
+            </button>
+          </div>
+        )}
 
         {/* 3 Real Mainnet-to-Firstcall Anchor Metrics */}
         <div className="hero-stat-strip" aria-label="Empirical launch context">

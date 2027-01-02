@@ -101,7 +101,7 @@ Firstcall directly removes the block-0 price advantage: `creatorBuyQuote = 0`, a
 | WBNB | `0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd` | `0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c` (resolved via `LaunchVaultAddresses`) |
 | Factory Enablement & Audit | Permissionless on testnet | Independent smart-contract & FHE audit + Flap team `setLauncherFactoryMultiplier(factory, bps, true)` |
 | Zama fhEVM Stack | BSC Testnet fhEVM coprocessor & KMS | Mainnet Zama fhEVM coprocessor & production KMS SLA |
-| UI Binding | Flap default form (`lf-v1`) + official dual packages (`launcher-config-preview/v1` & Standalone Mini App v2 Format-7) built via `flap-vault-component-template` v0.1.56 | Production Workbench listing + standalone `/apps/firstcall` Mini App |
+| UI Binding | Flap default form (`lf-v1`) + official packages (`launcher-config-preview/v1` & Standalone Mini App v2/v3 Format-7, `flap-vault-component-template` v0.1.56 / v0.1.57; official Workbench Creation Preview & Detail Preview links pending Flap publication) | Production Workbench listing + standalone `/apps/firstcall` Mini App |
 
 ## 8. Verification Evidence
 

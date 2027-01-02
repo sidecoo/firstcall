@@ -198,25 +198,26 @@ export function WidgetWorkbench() {
 
   return (
     <div className="panel-stack">
-      {/* Official Flap Dual Packages Card (Package 1: launcher-config-preview/v1 + Package 2: Mini App v2 Format-7) */}
+      {/* Official Flap UI Packages Card (Launcher v1 + Mini App v2 baseline + Mini App v3 additive) */}
       <section className="card" aria-labelledby="flap-dual-packages-heading" data-testid="format6-package-card">
         <div className="card-header">
           <div>
             <h2 id="flap-dual-packages-heading" className="card-title">
-              Official Flap Dual UI Packages (Template v{pkgMiniApp.templateVersion})
+              Official Flap UI Packages — Launcher v1 &amp; Mini App v2/v3 (Templates v{pkgMiniApp.templateVersion} / v{pkgMiniAppV3.templateVersion})
             </h2>
             <p className="card-desc">
               Built directly with official <code>flap-sh/flap-vault-component-template</code> scripts to match
               Firstcall&apos;s architecture as an <code>lf-v1</code> Pool Launch Launcher (note:{" "}
               <code>FCLV</code> uses native <code>MARKETING</code>/<code>DEFLATION</code> tax slots, so{" "}
-              <code>Portal.getLaunchVault(FCLV) == 0x0</code>). Submission status: packaged &amp; locally verified for
-              Flap Dev Group preview link issuance (not yet approved by Flap).
+              <code>Portal.getLaunchVault(FCLV) == 0x0</code> — superseding earlier Format-6 Vault UI packaging).
+              Submission status: packaged &amp; locally verified; official Flap Workbench Creation Preview &amp; Detail
+              Preview links are currently pending Flap Workbench publication (not yet approved by Flap).
             </p>
           </div>
           <div className="proof-pill-row">
             <span className="badge badge-emerald">LAUNCHER:PACKAGE PASS</span>
             <span className="badge badge-emerald">MINI APP V2 + V3 · FORMAT-{pkgMiniAppV3.packageFormatVersion} PASS</span>
-            <span className="badge badge-amber">PREVIEW LINK PENDING FLAP REVIEW</span>
+            <span className="badge badge-amber">PREVIEW LINKS PENDING FLAP PUBLICATION</span>
           </div>
         </div>
 
@@ -525,8 +526,10 @@ export function WidgetWorkbench() {
                 <li>
                   <span className="check-ok">PASS</span>
                   <span>
-                    Companion Standalone Mini App v2 (<code>widget/firstcall-miniapp-v2.zip</code>, Format Version 7)
-                    passed <code>app:check</code>, 6/6 Playwright <code>app:e2e</code>, and{" "}
+                    Companion Standalone Mini App v2 (<code>widget/firstcall-miniapp-v2.zip</code>, untouched baseline,
+                    v{pkgMiniApp.templateVersion}) and additive Mini App v3 (
+                    <code>widget/firstcall-miniapp-v3.zip</code>, v{pkgMiniAppV3.templateVersion}, Format Version 7)
+                    both passed <code>app:check</code>, 6/6 Playwright <code>app:e2e</code>, and{" "}
                     <code>app:verify-package</code>.
                   </span>
                 </li>

@@ -538,7 +538,7 @@ export function JudgeTour({ verification, onVerifyLive, onNavigateTab }: JudgeTo
         )}
       </div>
 
-      {/* Step 3: <3 Orders Privacy Gate & Official Flap Dual UI Packages */}
+      {/* Step 3: <3 Orders Privacy Gate & Official Flap UI Packages */}
       <div
         role="tabpanel"
         aria-labelledby="tour-tab-quorum"
@@ -547,7 +547,7 @@ export function JudgeTour({ verification, onVerifyLive, onNavigateTab }: JudgeTo
         {activeStep.id === "quorum" && (
           <div className="tour-step-body" data-testid="tour-panel-quorum">
             <div className="tour-step-head">
-              <h3>Step 3 — &lt;3 Orders Privacy Gate &amp; Official Flap Dual UI Packages</h3>
+              <h3>Step 3 — &lt;3 Orders Privacy Gate &amp; Official Flap UI Packages</h3>
               <span className={`badge ${verification.subQuorum?.verified ? "badge-emerald" : "badge-neutral"}`}>
                 {verification.subQuorum?.verified
                   ? "LIVE 160B ALL-ZERO VERIFIED"
@@ -626,12 +626,14 @@ export function JudgeTour({ verification, onVerifyLive, onNavigateTab }: JudgeTo
 
               <div className="tour-kv-card" data-testid="tour-format6-evidence">
                 <div className="tour-kv-title">
-                  <strong>Official Flap UI Dual Packages (Template v0.1.56)</strong>
+                  <strong>Official Flap UI Packages (Launcher v1 + Mini App v2 &amp; v3)</strong>
                   <span className="badge badge-emerald">CHECK + E2E + VERIFY PASS</span>
                 </div>
                 <p className="tour-kv-desc">
                   Built directly with official <code className="mono">flap-sh/flap-vault-component-template</code>{" "}
-                  scripts for Flap Dev Group review (not yet approved by Flap):
+                  scripts (Templates <code className="mono">v0.1.56</code> / <code className="mono">v0.1.57</code>).
+                  Official Flap Workbench Creation Preview &amp; Detail Preview links are currently pending Flap
+                  Workbench publication (not yet approved by Flap):
                 </p>
                 <ul className="checklist">
                   <li>

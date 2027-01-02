@@ -325,7 +325,7 @@ export function EvidenceLedger() {
                 <th scope="row">Firstcall (32-Tier FHE + Flap Pool Launch)</th>
                 <td data-label="Privacy">Single-phase Zama FHE (q, L, escrow, fills, refunds)</td>
                 <td data-label="Discovery"><strong>32-tier uniform p*</strong> in 6 bounded FHE steps (&lt;= 14.71M HCU)</td>
-                <td data-label="Parity"><strong>0 wei nominal opening spread</strong> + 160B all-zero &lt;3 abort + official Flap dual UI packages</td>
+                <td data-label="Parity"><strong>0 wei nominal opening spread</strong> + 160B all-zero &lt;3 abort + official Flap Launcher v1 &amp; Mini App v2/v3 packages</td>
               </tr>
             </tbody>
           </table>

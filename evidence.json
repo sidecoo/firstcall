@@ -143,7 +143,7 @@
     "kind": "ui",
     "chain": "local-web",
     "ref": "apps/web/",
-    "what": "Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + hardened Cloudflare Pages Functions (/api/faucet & read-only /api/status): 31/31 Vitest PASS, HTTPS-443-first Chain-97 RPC fallback classifying RPC_UNAVAILABLE strictly as unreachable (never mismatch), /seal wallet-and-launcher-bound Sealed Bid Ticket generator, 60-second live mini-auction with browser EIP-712 self-decryption, interactive 6-Bidder Perspective Switcher on real Chain-97 FCRL, encrypt-before-faucet guest bid hardening with monotonic nonce tracking (verified live bid #3 0xd735...7210), realistic Flap bonding curve benchmark, mobile 0px overflow & native <details> vertical compression, and strict COOP/COEP/CSP _headers",
+    "what": "Fair-Launch Console built with Vite + React 19 + viem + @zama-fhe/sdk@3.9.2 + hardened Cloudflare Pages Functions (/api/faucet & read-only /api/status): 32/32 Vitest PASS, HTTPS-443-first Chain-97 RPC fallback classifying RPC_UNAVAILABLE strictly as unreachable (never mismatch) with honest UI alert/retry degradation, /seal wallet-and-launcher-bound Sealed Bid Ticket generator, 60-second live mini-auction with browser EIP-712 self-decryption, interactive 6-Bidder Perspective Switcher on real Chain-97 FCRL, encrypt-before-faucet guest bid hardening with monotonic nonce tracking (verified live bid #3 0xd735...7210), realistic Flap bonding curve benchmark, mobile 0px overflow & native <details> vertical compression, and strict COOP/COEP/CSP _headers",
     "at": "2027-01-01T13:58:00Z"
   }
 ]

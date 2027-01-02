@@ -137,6 +137,7 @@ export function LiveTestnetDesk({
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [rpcDegraded, setRpcDegraded] = useState<string | null>(null);
   const [lastTxHash, setLastTxHash] = useState<Hex | null>(null);
 
   const crossOriginIsolated = typeof window !== "undefined" ? Boolean(window.crossOriginIsolated) : false;
@@ -158,6 +159,7 @@ export function LiveTestnetDesk({
     try {
       const snap = await readLiveLauncherSnapshot(addr as Address);
       setSnapshot(snap);
+      setRpcDegraded(null);
       const saltRes = await verifySaltLockOnChain({
         launcherAddress: snap.launcherAddress,
         lockedSalt: snap.lockedSalt,
@@ -165,7 +167,14 @@ export function LiveTestnetDesk({
       });
       setSaltCheck(saltRes);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to read live Chain-97 Launcher state.");
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "BSC Testnet (Chain 97) RPC did not respond.";
+      setRpcDegraded(
+        `Live Chain-97 RPC unreachable (${msg}). Showing recorded on-chain proof values; retry when RPC recovers.`
+      );
+      setErrorMessage(msg);
     }
   }, []);
 
@@ -894,6 +903,27 @@ export function LiveTestnetDesk({
           </div>
         </div>
 
+        {/* Honest Degradation Notice when BSC Testnet RPC fails on live launcher fetch */}
+        {rpcDegraded && (
+          <div
+            className="callout callout-amber hero-rpc-banner"
+            role="status"
+            style={{ marginBottom: "14px" }}
+            data-testid="guest-rpc-degraded-banner"
+          >
+            <span>
+              <strong>BSC Testnet RPC Unavailable (Recorded Fallback):</strong> {rpcDegraded}
+            </span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void refreshLauncher(defaultOpenLauncher)}
+            >
+              Retry RPC Read
+            </button>
+          </div>
+        )}
+
         {/* Live lockedSalt Validator Banner (Zero-Redeploy Salt-Veto Defense) */}
         <div
           className={`callout ${
@@ -955,8 +985,10 @@ export function LiveTestnetDesk({
           <div className="guest-seed-pills">
             <span className="badge badge-neutral">Seed #0: Demo Seed Bid (Encrypted)</span>
             <span className="badge badge-neutral">Seed #1: Demo Seed Bid (Encrypted)</span>
-            <span className="badge badge-emerald">
-              Current On-Chain Orders: {snapshot ? snapshot.orderCount : "4"} (State: {snapshot?.stateName ?? "OPEN"})
+            <span className={`badge ${snapshot ? "badge-emerald" : "badge-amber"}`}>
+              {snapshot
+                ? `Live On-Chain Orders: ${snapshot.orderCount} (State: ${snapshot.stateName})`
+                : "Recorded Orders: 4 (State: OPEN · awaiting live RPC)"}
             </span>
           </div>
 
